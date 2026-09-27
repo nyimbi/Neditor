@@ -33,3 +33,6 @@ test-results
 *.njsproj
 *.sln
 *.sw?
+
+# zvec-grep local workspace index
+.zvec-grep/
