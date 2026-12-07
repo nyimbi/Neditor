@@ -24,7 +24,7 @@ toc: true
 ## System Context
 
 The platform is a local-first document workbench. All editing and compilation
-happen on the author's device — no background cloud sync, no server-side
+happen on the author's device: no background cloud sync, no server-side
 rendering pipeline.
 
 ```mermaid
@@ -69,6 +69,6 @@ Consequences: No server dependency; offline-first by design; test coverage via c
 
 ## Key Design Constraints
 
-1. All computation is local — no network calls during compilation.
-2. Output is deterministic — same source produces identical artifacts.
-3. Diagnostics are structured — severity, line, column, suggestion.
+1. All computation is local: no network calls during compilation.
+2. Output is deterministic: same source produces identical artifacts.
+3. Diagnostics are structured: severity, line, column, suggestion.

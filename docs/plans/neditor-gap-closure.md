@@ -2,7 +2,7 @@
 
 ## Context
 
-`docs/neditor-sota-research.md` documents a comprehensive gap analysis comparing NEditor against Obsidian, Zettlr, Notion, Bear, Logseq, and Scrivener. The research identified ~40 missing features across knowledge management, scientific writing, interface design, and AI workflows. This plan closes every achievable gap — deferring only features requiring architectural overhauls (CRDT real-time collaboration, browser extension web clipper, mobile app, cloud sync, plugin API).
+`docs/neditor-sota-research.md` documents a comprehensive gap analysis comparing NEditor against Obsidian, Zettlr, Notion, Bear, Logseq, and Scrivener. The research identified ~40 missing features across knowledge management, scientific writing, interface design, and AI workflows. This plan closes every achievable gap; deferring only features requiring architectural overhauls (CRDT real-time collaboration, browser extension web clipper, mobile app, cloud sync, plugin API).
 
 **First task of implementation:** Copy the final plan into `docs/plans/neditor-gap-closure.md`.
 
@@ -13,16 +13,16 @@
 - **Frontend:** Single `src/App.vue` (37,562 lines), Vue 3 + Pinia, CodeMirror 6, no component files
 - **Backend:** Tauri 2 + Rust, ~103 modules, rich transform/export/citation infrastructure
 - **Existing infrastructure to reuse:**
-  - `backlinks.rs` — `find_backlinks(target, workspace_root)` exists (full directory scan)
-  - `bibliography.rs` — 11 built-in citation styles, CSL-JSON parser, `cslStyle` front-matter alias already wired
-  - `qualityRecommendations.ts` — readability stub (long-paragraph heuristic only)
-  - `cli_ipc.rs` — IPC queue for single-instance routing
-  - `snapshot.rs` — atomic write, 200-snapshot LRU
+  - `backlinks.rs`: `find_backlinks(target, workspace_root)` exists (full directory scan)
+  - `bibliography.rs`: 11 built-in citation styles, CSL-JSON parser, `cslStyle` front-matter alias already wired
+  - `qualityRecommendations.ts`: readability stub (long-paragraph heuristic only)
+  - `cli_ipc.rs`: IPC queue for single-instance routing
+  - `snapshot.rs`: atomic write, 200-snapshot LRU
 - **Dependencies installed:** CodeMirror 6, KaTeX 0.17, Pinia 3, Vue 3. No d3, no citeproc-js, no readability library.
 
 ---
 
-## Sprint 1 — High Value, No New Dependencies
+## Sprint 1: High Value, No New Dependencies
 
 ### 1.1 Readability Analysis (Flesch-Kincaid)
 
@@ -70,7 +70,7 @@ pub struct ReadabilityStats {
 Implementation in new `src-tauri/src/daily_notes.rs`:
 - Creates `<workspace_root>/daily-notes/<YYYY-MM-DD>.md` if not exists
 - Default template front-matter: `date`, `type: daily-note`, `tags: [journal]`
-- Body: `# Journal — YYYY-MM-DD\n\n## Today\n\n\n## Notes\n\n\n## Tasks\n- [ ] \n`
+- Body: `# Journal, YYYY-MM-DD\n\n## Today\n\n\n## Notes\n\n\n## Tasks\n- [ ] \n`
 - Links to previous/next day in front-matter as `previous:` / `next:`
 - Returns the file path so frontend can open it as a tab
 
@@ -103,7 +103,7 @@ Rust `find_backlinks(target_path, workspace_root)` already exists in `backlinks.
   - "Unlinked mentions" sub-section: call new `find_unlinked_mentions` command (see §1.4)
 - Activity bar: add `'backlinks'` to `ACTIVITY_GROUPS` "document" group
 
-**New Rust command:** `find_unlinked_mentions(title: String, workspace_root: String) -> Vec<BacklinkResult>` — same scan as `find_backlinks` but matches the document title string (not `[[...]]` syntax) in plain text that is NOT already wrapped in `[[]]`.
+**New Rust command:** `find_unlinked_mentions(title: String, workspace_root: String) -> Vec<BacklinkResult>`; same scan as `find_backlinks` but matches the document title string (not `[[...]]` syntax) in plain text that is NOT already wrapped in `[[]]`.
 
 ---
 
@@ -248,7 +248,7 @@ export const WORKFLOW_PRESETS: WorkflowPreset[] = [
 
 ### 1.9 Context-Sensitive Slash Command Categories
 
-**Frontend changes (App.vue) — modify `SLASH_CMDS` array and slash picker UI:**
+**Frontend changes (App.vue): modify `SLASH_CMDS` array and slash picker UI:**
 - Add `category` field to each slash command: `'insert' | 'ai' | 'data' | 'template' | 'block'`
 - Group the picker display by category with headers
 - Context awareness: detect if cursor is in a table → show "Data" category first; in a code block → show "Code" first
@@ -259,15 +259,15 @@ export const WORKFLOW_PRESETS: WorkflowPreset[] = [
 ### 1.10 Feature Discovery Nudges
 
 **Store additions (`documents.ts`):**
-- `featureUsageCounts: Record<string, number>` — persisted, incremented per feature use
-- `dismissedNudges: string[]` — persisted
+- `featureUsageCounts: Record<string, number>`, persisted, incremented per feature use
+- `dismissedNudges: string[]`, persisted
 
 **Frontend changes (App.vue):**
-- `checkNudge(feature: string)` — after incrementing count, check if a tip should surface
+- `checkNudge(feature: string)`; after incrementing count, check if a tip should surface
 - Tip definitions:
   - After 3rd Transform Palette click: "Tip: ⌘⇧T opens the Transform Palette"
   - After 5th manual save: "Tip: Enable Autosave in Settings"
-  - After 3rd AI paste cleanup: "Tip: ABScribe inline variations available — select text then ⌘⌥A"
+  - After 3rd AI paste cleanup: "Tip: ABScribe inline variations available, select text then ⌘⌥A"
   - After first daily note: "Tip: ⌘⇧D opens today's journal entry"
 - Display: transient status bar message (4 seconds, dismissible with ✕)
 
@@ -278,16 +278,16 @@ export const WORKFLOW_PRESETS: WorkflowPreset[] = [
 **New file:** `src/lib/academicTemplates.ts`
 
 Templates to add:
-- **IMRaD structured abstract** — Background / Methods / Results / Conclusions
-- **Journal article shell** — Abstract, Keywords, Introduction, Methods, Results, Discussion, Conclusion, Acknowledgements, References
-- **Lab notebook entry** — Date, Protocol, Hypothesis, Materials, Procedure, Observations, Results, Discussion
-- **NIH Specific Aims page** — ~1 page with Opening Statement, Specific Aim 1/2/3, Innovation, Impact
-- **NSF Project Summary** — Overview, Intellectual Merit, Broader Impacts
-- **EU Horizon section** — Excellence, Impact, Implementation
-- **Peer review response letter** — Dear Editors / Dear Reviewers, per-reviewer/per-comment accordion structure
-- **Author metadata block** — transform: `author-block` with ORCID, affiliation, email, corresponding author flag
-- **Data availability statement** — standardized boilerplate variants (open, restricted, on request)
-- **Structured abstract** — 4-field form-style front-matter
+- **IMRaD structured abstract**: Background / Methods / Results / Conclusions
+- **Journal article shell**: Abstract, Keywords, Introduction, Methods, Results, Discussion, Conclusion, Acknowledgements, References
+- **Lab notebook entry**: Date, Protocol, Hypothesis, Materials, Procedure, Observations, Results, Discussion
+- **NIH Specific Aims page**: ~1 page with Opening Statement, Specific Aim 1/2/3, Innovation, Impact
+- **NSF Project Summary**: Overview, Intellectual Merit, Broader Impacts
+- **EU Horizon section**: Excellence, Impact, Implementation
+- **Peer review response letter**: Dear Editors / Dear Reviewers, per-reviewer/per-comment accordion structure
+- **Author metadata block**: transform: `author-block` with ORCID, affiliation, email, corresponding author flag
+- **Data availability statement**: standardized boilerplate variants (open, restricted, on request)
+- **Structured abstract**: 4-field form-style front-matter
 
 Register all these in the existing templates sidebar panel and command palette.
 
@@ -297,7 +297,7 @@ Register all these in the existing templates sidebar panel and command palette.
 
 **Store additions (`documents.ts`):**
 - `wordCountTarget: number | null` (per-document, stored in front-matter)
-- `sessionWordCount: number` — computed from session start baseline
+- `sessionWordCount: number`, computed from session start baseline
 - `writingGoalDeadline: string | null`
 
 **Frontend changes (App.vue):**
@@ -308,11 +308,11 @@ Register all these in the existing templates sidebar panel and command palette.
 
 ---
 
-## Sprint 2 — Moderate Complexity
+## Sprint 2: Moderate Complexity
 
 ### 2.1 Knowledge Graph Visualization
 
-**New dependency:** `d3` (MIT, well-established — update `docs/dependency-admission.md`)
+**New dependency:** `d3` (MIT, well-established, update `docs/dependency-admission.md`)
 ```
 pnpm add d3 @types/d3
 ```
@@ -343,7 +343,7 @@ Implementation: batch scan all `.md` files, extract `[[...]]` links → build ad
 
 ### 2.2 ABScribe Inline AI Variation Pattern
 
-**Frontend changes (App.vue) — new `inlineVariations` system:**
+**Frontend changes (App.vue): new `inlineVariations` system:**
 
 State refs:
 ```typescript
@@ -374,16 +374,16 @@ Built as part of the daily notes sidebar panel (§1.2):
 - Days with `.md` files in `daily-notes/` folder are highlighted
 - Today is outlined in accent color
 - Prev/Next month navigation
-- No new dependency — pure CSS grid
+- No new dependency: pure CSS grid
 
-Rust: `list_daily_notes(workspace_root: String, year: u16, month: u8) -> Vec<String>` — returns list of dates (YYYY-MM-DD) that have note files.
+Rust: `list_daily_notes(workspace_root: String, year: u16, month: u8) -> Vec<String>`; returns list of dates (YYYY-MM-DD) that have note files.
 
 ---
 
 ### 2.4 Document Favorites / Pinned Files
 
 **Store additions (`documents.ts`):**
-- `pinnedFiles: string[]` — list of absolute paths, persisted
+- `pinnedFiles: string[]`, list of absolute paths, persisted
 
 **Frontend changes (App.vue):**
 - Files panel: "Pinned" section at top of workspace browser
@@ -399,14 +399,14 @@ Command palette action: "Set up PARA workspace"
 - Creates a `_PARA-INDEX.md` document explaining each folder
 - Optionally moves existing files: asks user which category
 
-Frontend only — uses existing `invoke('save_file_as', ...)` to create index docs.
+Frontend only: uses existing `invoke('save_file_as', ...)` to create index docs.
 
 ---
 
 ### 2.6 Project Tracking per Document Set
 
 **Store additions:**
-- Per-document: `wordCountTarget`, `deadline`, `projectStatus` — stored in front-matter
+- Per-document: `wordCountTarget`, `deadline`, `projectStatus`, stored in front-matter
 - `projectDashboard: boolean` flag
 
 **New Rust command:** `collect_document_set_stats(paths: Vec<String>) -> DocumentSetStats`
@@ -422,9 +422,9 @@ Returns: total words, done count, deadline nearest, status distribution (draft/r
 
 The `cslStyle` front-matter key is already wired in `compiler_support.rs`. Extension:
 
-**New Rust command:** `list_installed_csl_styles(csl_dir: Option<String>) -> Vec<CslStyleInfo>` — scans Pandoc's `~/.pandoc/csl/` (or user-configured path) for `.csl` files, returns `{id, title, filename}`.
+**New Rust command:** `list_installed_csl_styles(csl_dir: Option<String>) -> Vec<CslStyleInfo>`; scans Pandoc's `~/.pandoc/csl/` (or user-configured path) for `.csl` files, returns `{id, title, filename}`.
 
-**New Rust command:** `download_csl_style(url: String, dest_dir: String) -> String` — downloads a `.csl` file from a URL the user provides (not guessed).
+**New Rust command:** `download_csl_style(url: String, dest_dir: String) -> String`; downloads a `.csl` file from a URL the user provides (not guessed).
 
 **Frontend changes (App.vue):**
 - References sidebar: replace the 12-option `<select>` with a searchable dropdown that includes:
@@ -449,13 +449,13 @@ The `cslStyle` front-matter key is already wired in `compiler_support.rs`. Exten
 - Review sidebar: new "Style Guide" sub-panel
 - Runs client-side (JS regex scan of document text)
 - Shows flagged phrases with suggestions inline
-- New Tauri command not needed — pure frontend
+- New Tauri command not needed: pure frontend
 
 ---
 
 ### 2.9 Unlinked Mentions (Already Planned in §1.3)
 
-Implemented as part of the backlinks panel — see §1.3 `find_unlinked_mentions` command.
+Implemented as part of the backlinks panel: see §1.3 `find_unlinked_mentions` command.
 
 ---
 
@@ -469,7 +469,7 @@ Implemented as part of the backlinks panel — see §1.3 `find_unlinked_mentions
 
 ---
 
-## Sprint 3 — High Complexity
+## Sprint 3: High Complexity
 
 ### 3.1 Track Changes / Suggestion Mode
 
@@ -495,7 +495,7 @@ Normal text <!--suggest-delete:id123-->deleted text<!--/suggest-delete--> more t
 
 ### 3.2 Block References (`![[doc#heading]]`)
 
-**Syntax:** `![[path/to/doc.md#heading-id]]` — embed the content of a specific heading section.
+**Syntax:** `![[path/to/doc.md#heading-id]]`; embed the content of a specific heading section.
 
 **New Rust command:** `resolve_block_reference(workspace_root: String, ref_path: String, heading_id: String) -> String`
 - Reads target file, finds heading, extracts content until next same-level heading
@@ -526,8 +526,8 @@ Normal text <!--suggest-delete:id123-->deleted text<!--/suggest-delete--> more t
 **New view mode:** `'canvas'` added to `store.mode`
 
 **New store fields:**
-- `canvasNodes: CanvasNode[]` — `{id, type: 'document'|'note'|'image', x, y, w, h, content}`
-- `canvasEdges: CanvasEdge[]` — `{id, source, target, label}`
+- `canvasNodes: CanvasNode[]`; `{id, type: 'document'|'note'|'image', x, y, w, h, content}`
+- `canvasEdges: CanvasEdge[]`, `{id, source, target, label}`
 - Persisted to `<workspace>.neditor-canvas.json`
 
 **Frontend changes:**
@@ -537,7 +537,7 @@ Normal text <!--suggest-delete:id123-->deleted text<!--/suggest-delete--> more t
 - "Add current document to canvas" button
 - New Tauri command: `save_canvas_state`, `load_canvas_state`
 
-No new JS library needed — pure CSS/SVG positioning.
+No new JS library needed: pure CSS/SVG positioning.
 
 ---
 
@@ -545,7 +545,7 @@ No new JS library needed — pure CSS/SVG positioning.
 
 **New template** (in `src/lib/academicTemplates.ts`): structured response letter template (already in Sprint 1.11).
 
-**New functionality:** "Import reviewer comments" — pastes raw reviewer text, parser extracts numbered comments, creates response scaffold.
+**New functionality:** "Import reviewer comments"; pastes raw reviewer text, parser extracts numbered comments, creates response scaffold.
 
 **New Rust command:** `parse_reviewer_comments(text: String) -> Vec<ReviewerComment>`
 - Identifies common reviewer comment patterns: "Comment 1:", "Reviewer 1:", "1.", "RC1:", etc.
@@ -557,9 +557,9 @@ No new JS library needed — pure CSS/SVG positioning.
 
 | Feature | Reason Deferred |
 |---|---|
-| Real-time collaboration | Requires CRDT backend (Automerge/Yjs) — architectural overhaul |
-| PDF annotation | Requires PDF.js or native PDF renderer — new product surface |
-| Plugin API | Requires stable internal API design — multi-quarter effort |
+| Real-time collaboration | Requires CRDT backend (Automerge/Yjs), architectural overhaul |
+| PDF annotation | Requires PDF.js or native PDF renderer, new product surface |
+| Plugin API | Requires stable internal API design, multi-quarter effort |
 | Mobile companion | Separate Tauri Mobile or React Native app |
 | Cloud sync | Requires server infrastructure, encryption key management |
 | Web clipper | Browser extension = separate product build |
@@ -570,14 +570,14 @@ No new JS library needed — pure CSS/SVG positioning.
 
 ## Implementation Order (Sequenced)
 
-### Phase 1 (Sprint 1 — implement in this session)
+### Phase 1 (Sprint 1: implement in this session)
 
 Ordered by dependency and value:
 
-1. `docs/plans/neditor-gap-closure.md` — copy this plan (first task)
+1. `docs/plans/neditor-gap-closure.md`: copy this plan (first task)
 2. `src-tauri/src/readability.rs` + register command + status bar display
 3. `src-tauri/src/daily_notes.rs` + register command + sidebar panel + calendar
-4. Backlink panel (frontend only — command exists)
+4. Backlink panel (frontend only: command exists)
 5. `src-tauri/src/task_aggregator.rs` + register command + tasks sidebar panel
 6. `src/lib/workflowPresets.ts` + preset picker modal + welcome screen
 7. Breadcrumb navigation

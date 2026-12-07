@@ -9,7 +9,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Core Product Scope
 
-### 2 Source Prompt Extension — Split, preview-only, focus/source modes
+### 2 Source Prompt Extension: Split, preview-only, focus/source modes
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -17,7 +17,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 2 Source Prompt Extension — Light/dark/system theme and typography
+### 2 Source Prompt Extension: Light/dark/system theme and typography
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -25,7 +25,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 2 Source Prompt Extension — Cross-platform packaging
+### 2 Source Prompt Extension: Cross-platform packaging
 
 **Blocking category**: Signing  
 **Estimated effort**: >1wk  
@@ -35,7 +35,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Carry-Forward MacDown Improvements
 
-### 5.1 External File Refresh — Watch open files
+### 5.1 External File Refresh: Watch open files
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -43,7 +43,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 5.1 External File Refresh — Non-destructive conflicts: compare, accept external, keep local, save copy
+### 5.1 External File Refresh: Non-destructive conflicts: compare, accept external, keep local, save copy
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -51,7 +51,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 5.3 Business Export Customization — HTML/PDF/DOCX/PPTX exports plus blog/Substack/LaTeX/Google Docs/EPUB handoffs
+### 5.3 Business Export Customization: HTML/PDF/DOCX/PPTX exports plus blog/Substack/LaTeX/Google Docs/EPUB handoffs
 
 **Blocking category**: Live service  
 **Estimated effort**: ≤1d  
@@ -59,7 +59,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 5.3 Business Export Customization — Page numbering, headers/footers, logo, brand color, cover, watermark, presets, metadata
+### 5.3 Business Export Customization: Page numbering, headers/footers, logo, brand color, cover, watermark, presets, metadata
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -67,7 +67,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 5.5 Table Of Contents — `[TOC]`, front matter TOC, depth, numbering, export formatting
+### 5.5 Table Of Contents: `[TOC]`, front matter TOC, depth, numbering, export formatting
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -77,7 +77,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Core Application Requirements
 
-### 6.2 Primary Layout — Toolbar, status bar, sidebar, editor, preview
+### 6.2 Primary Layout: Toolbar, status bar, sidebar, editor, preview
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -85,7 +85,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 6.3 Editor — Markdown highlighting, diagnostics gutter, decorations, folding
+### 6.3 Editor: Markdown highlighting, diagnostics gutter, decorations, folding
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -93,7 +93,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 6.3 Editor — Line numbers, word wrap, spellcheck, find/replace, word count
+### 6.3 Editor: Line numbers, word wrap, spellcheck, find/replace, word count
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -101,7 +101,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 6.4 Preview — Live debounced preview
+### 6.4 Preview: Live debounced preview
 
 **Blocking category**: Performance  
 **Estimated effort**: ≤1d  
@@ -109,7 +109,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 6.4 Preview — Separate preview theme, inline warnings, transform blocks, export preview
+### 6.4 Preview: Separate preview theme, inline warnings, transform blocks, export preview
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -117,7 +117,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 6.5 File Operations — New, open file, open folder, save, save as, revert, rename, duplicate, reveal
+### 6.5 File Operations: New, open file, open folder, save, save as, revert, rename, duplicate, reveal
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -125,7 +125,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 6.5 File Operations — External change detection/conflict handling
+### 6.5 File Operations: External change detection/conflict handling
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -135,7 +135,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Compiler Pipeline
 
-### 8 Front Matter And Variables — YAML metadata, layout/export controls, variable resolution, filters
+### 8 Front Matter And Variables: YAML metadata, layout/export controls, variable resolution, filters
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -145,7 +145,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Versioning, Governance, And Quality
 
-### 9.2 Export snapshots — Manifest with hashes/options/app/version/status/timestamp
+### 9.2 Export snapshots: Manifest with hashes/options/app/version/status/timestamp
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -153,7 +153,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.3 Release workflow — Status values, badge, draft export warning, approval metadata, release tagging
+### 9.3 Release workflow: Status values, badge, draft export warning, approval metadata, release tagging
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -161,7 +161,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.7 Business table editor — Visual editor, rows/cols, alignment, paste, sort, formats, readable Markdown, export
+### 9.7 Business table editor: Visual editor, rows/cols, alignment, paste, sort, formats, readable Markdown, export
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -169,7 +169,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.9 Equations — Inline/display math, numbering, references, export support
+### 9.9 Equations: Inline/display math, numbering, references, export support
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -177,7 +177,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.10 TOC — Automatic TOC with marker/front matter
+### 9.10 TOC: Automatic TOC with marker/front matter
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -185,7 +185,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.11 Index And Glossary — Automatic index/glossary sections and exclusions
+### 9.11 Index And Glossary: Automatic index/glossary sections and exclusions
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -193,7 +193,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.12 Bibliography — BibTeX/CSL JSON, citation syntax, rendered bibliography
+### 9.12 Bibliography: BibTeX/CSL JSON, citation syntax, rendered bibliography
 
 **Blocking category**: External engine  
 **Estimated effort**: ≤1wk  
@@ -201,7 +201,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.13 Cross references — Figures/tables/equations/headings, broken ref diagnostics, export links
+### 9.13 Cross references: Figures/tables/equations/headings, broken ref diagnostics, export links
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -209,7 +209,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.14 Captions — Figures/table captions, numbering, list support
+### 9.14 Captions: Figures/table captions, numbering, list support
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -217,7 +217,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.15 Advanced layout — Page size/orientation/margins/columns/breaks/headers/footers/keeps/floats
+### 9.15 Advanced layout: Page size/orientation/margins/columns/breaks/headers/footers/keeps/floats
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1wk  
@@ -225,7 +225,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.16 Brand templates — Brand name/color/logo/font/header/footer/watermark/legal disclaimer
+### 9.16 Brand templates: Brand name/color/logo/font/header/footer/watermark/legal disclaimer
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -233,7 +233,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.17 Review comments/change notes — Comments, unresolved validation, exports
+### 9.17 Review comments/change notes: Comments, unresolved validation, exports
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -241,7 +241,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 9.18 Document variables — Front matter/project/data variables
+### 9.18 Document variables: Front matter/project/data variables
 
 **Blocking category**: Cross-platform CI  
 **Estimated effort**: ≤1d  
@@ -251,7 +251,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Transform Pipeline
 
-### 10.4.1 DOT/Graphviz — SVG diagrams and engines
+### 10.4.1 DOT/Graphviz: SVG diagrams and engines
 
 **Blocking category**: External engine  
 **Estimated effort**: ≤1d  
@@ -259,7 +259,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.2 PlantUML — SVG/PNG enterprise diagrams
+### 10.4.2 PlantUML: SVG/PNG enterprise diagrams
 
 **Blocking category**: External engine  
 **Estimated effort**: ≤1d  
@@ -267,7 +267,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.3 D2 — SVG diagrams
+### 10.4.3 D2: SVG diagrams
 
 **Blocking category**: External engine  
 **Estimated effort**: ≤1d  
@@ -275,7 +275,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.4 Vega-Lite — Charts
+### 10.4.4 Vega-Lite: Charts
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -283,7 +283,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.5 Chart — Bar/horizontal bar/line/pie/area/KPI
+### 10.4.5 Chart: Bar/horizontal bar/line/pie/area/KPI
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -291,7 +291,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.6 GeoJSON — Static map preview
+### 10.4.6 GeoJSON: Static map preview
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -299,7 +299,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.7 TopoJSON — Static map preview
+### 10.4.7 TopoJSON: Static map preview
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -307,7 +307,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.8 STL — Static preview
+### 10.4.8 STL: Static preview
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -315,7 +315,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.13 OpenAPI — API docs
+### 10.4.13 OpenAPI: API docs
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -323,7 +323,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.14 JSON Schema — Schema docs
+### 10.4.14 JSON Schema: Schema docs
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -331,7 +331,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.15 BibTeX — Bibliography rendering
+### 10.4.15 BibTeX: Bibliography rendering
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -339,7 +339,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.16 Glossary — Definitions and term rendering
+### 10.4.16 Glossary: Definitions and term rendering
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -347,7 +347,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.4.17 Timeline — Timeline SVG
+### 10.4.17 Timeline: Timeline SVG
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -355,7 +355,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 10.5 Later transforms — roadmap, ADR, diff, QR, SQL, etc.
+### 10.5 Later transforms: roadmap, ADR, diff, QR, SQL, etc.
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -365,7 +365,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## AI Workflow
 
-### 11 AI workflow — Paste cleanup preview, voice-guided drafting, and governance
+### 11 AI workflow: Paste cleanup preview, voice-guided drafting, and governance
 
 **Blocking category**: AI runtime  
 **Estimated effort**: ≤1d  
@@ -373,7 +373,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 11 AI workflow addendum — Long-form wizard planning gates
+### 11 AI workflow addendum: Long-form wizard planning gates
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -381,9 +381,9 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-## Business Document Features (Cross-reference Sections 13–17)
+## Business Document Features (Cross-reference Sections 13-17)
 
-### 13 Tables/data — Table editing, formulas, data sources
+### 13 Tables/data: Table editing, formulas, data sources
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -391,7 +391,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 14 Equations — Math authoring/render/export
+### 14 Equations: Math authoring/render/export
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -399,7 +399,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 15 Bibliography/citations — BibTeX/CSL/citation rendering
+### 15 Bibliography/citations: BibTeX/CSL/citation rendering
 
 **Blocking category**: External engine  
 **Estimated effort**: ≤1wk  
@@ -407,7 +407,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 16 Index/glossary — Index and glossary generation
+### 16 Index/glossary: Index and glossary generation
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1d  
@@ -415,7 +415,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 17 Layout/reflow — Layout model/directives/export mapping
+### 17 Layout/reflow: Layout model/directives/export mapping
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1wk  
@@ -425,7 +425,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Application Preferences, Security, Accessibility, And Performance
 
-### 21 Preferences — Theme, typography, export, Git, AI, transforms, recents
+### 21 Preferences: Theme, typography, export, Git, AI, transforms, recents
 
 **Blocking category**: AI runtime  
 **Estimated effort**: ≤1d  
@@ -433,7 +433,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 22 Security/privacy — Local-first, trust-gated executable transforms, no shell
+### 22 Security/privacy: Local-first, trust-gated executable transforms, no shell
 
 **Blocking category**: Security review  
 **Estimated effort**: >1wk  
@@ -441,7 +441,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 23 Accessibility — Keyboard, ARIA, contrast, reduced motion
+### 23 Accessibility: Keyboard, ARIA, contrast, reduced motion
 
 **Blocking category**: Manual QA  
 **Estimated effort**: >1wk  
@@ -449,7 +449,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 24 Performance — Large docs, debounced preview, transform cache, progress
+### 24 Performance: Large docs, debounced preview, transform cache, progress
 
 **Blocking category**: Performance  
 **Estimated effort**: ≤1d  
@@ -457,7 +457,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-### 28 Acceptance criteria — Concrete app acceptance
+### 28 Acceptance criteria: Concrete app acceptance
 
 **Blocking category**: Manual QA  
 **Estimated effort**: >1wk  
@@ -467,7 +467,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ## Troubleshooting Reference
 
-### Troubleshooting — Permission, empty output, timeout, trust disabled, cache stale
+### Troubleshooting: Permission, empty output, timeout, trust disabled, cache stale
 
 **Blocking category**: Manual QA  
 **Estimated effort**: ≤1h  
@@ -475,7 +475,7 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 ---
 
-*56 Partial entries (9.19 Pikchr removed — flipped Complete by `17fdd3c`). Blocking-category summary:*
+*56 Partial entries (9.19 Pikchr removed: flipped Complete by `17fdd3c`). Blocking-category summary:*
 
 | Blocking category | Count |
 |---|---|
@@ -490,8 +490,8 @@ Blocking-category counts: Manual QA × 36, Cross-platform CI × 8, External engi
 
 *Top 5 easiest closes (≤1h, no external dependency, implementation verified complete):*
 
-1. **[6.2] Primary Layout** — resize the Tauri window to three viewport sizes and record the sign-off.
-2. **[6.4] Separate preview theme** — open a broken-image fixture in Preview-only mode; one QA pass.
-3. **[9.10] TOC** — `pnpm run test:rendered-exports` already writes the artifacts; open and sign off.
-4. **[9.14] Captions** — same rendered-export audit; open the List-of-Figures section and sign off.
-5. **[Troubleshooting]** — trigger five scripted failure modes and record pass/fail; one short session.
+1. **[6.2] Primary Layout**: resize the Tauri window to three viewport sizes and record the sign-off.
+2. **[6.4] Separate preview theme**: open a broken-image fixture in Preview-only mode; one QA pass.
+3. **[9.10] TOC**: `pnpm run test:rendered-exports` already writes the artifacts; open and sign off.
+4. **[9.14] Captions**: same rendered-export audit; open the List-of-Figures section and sign off.
+5. **[Troubleshooting]**: trigger five scripted failure modes and record pass/fail; one short session.

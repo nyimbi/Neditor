@@ -41,7 +41,7 @@ status: human-reviewed
 
 ## Problem Statement
 
-Teams using AI chat tools produce unstructured output — long threads, code
+Teams using AI chat tools produce unstructured output, long threads, code
 snippets mixed with prose, and no audit trail. NEditor gives that output a
 governed home: structured Markdown, front-matter metadata, and export-ready
 artifacts.
@@ -62,7 +62,7 @@ reviewedAt: 2026-06-15T09:30:00Z
 
 For **product and engineering teams** who need to turn AI-generated content into
 governed documents, NEditor is a local-first document workbench that compiles
-Markdown to structured exports — unlike cloud-based editors, it keeps all data
+Markdown to structured exports: unlike cloud-based editors, it keeps all data
 on the author's device with no background sync.
 
 ## Review Checklist

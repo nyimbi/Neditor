@@ -26,14 +26,14 @@ A complete business writing platform must support:
 - Grant applications and funding proposals
 
 **Core Workflow Stages**
-1. **Research & Discovery** — web clipping, source organization, literature gathering
-2. **Outlining & Planning** — structure, sections, word targets
-3. **Drafting** — writing with AI assistance, template application
-4. **Data & Visualization** — charts, tables, transforms, live data
-5. **Review & Approval** — comments, tracked changes, sign-off workflow
-6. **Brand Compliance** — style consistency, terminology, brand voice
-7. **Export & Distribution** — multiple formats, publishing channels
-8. **Archival & Versioning** — history, snapshots, searchable archive
+1. **Research & Discovery**: web clipping, source organization, literature gathering
+2. **Outlining & Planning**: structure, sections, word targets
+3. **Drafting**: writing with AI assistance, template application
+4. **Data & Visualization**: charts, tables, transforms, live data
+5. **Review & Approval**: comments, tracked changes, sign-off workflow
+6. **Brand Compliance**: style consistency, terminology, brand voice
+7. **Export & Distribution**: multiple formats, publishing channels
+8. **Archival & Versioning**: history, snapshots, searchable archive
 
 **Collaboration Needs**
 - Real-time co-editing (multiple simultaneous authors)
@@ -60,15 +60,15 @@ A complete business writing platform must support:
 - Peer review responses
 
 **Core Workflow Stages**
-1. **Literature Management** — import papers, annotate PDFs, track citations
-2. **Note-taking** — linked notes, zettelkasten, concept maps
-3. **Hypothesis & Planning** — experiment design, protocol documentation
-4. **Writing** — LaTeX-quality math, figures, tables, cross-references
-5. **Citation Management** — Zotero/Mendeley sync, CSL style switching
-6. **Data Analysis** — R/Python integration, statistical outputs, reproducible figures
-7. **Peer Review** — response letters, revision tracking, diff vs. previous version
-8. **Submission** — journal-specific formatting, cover letters, submission portals
-9. **Knowledge Base** — personal wiki of concepts, methods, findings
+1. **Literature Management**: import papers, annotate PDFs, track citations
+2. **Note-taking**: linked notes, zettelkasten, concept maps
+3. **Hypothesis & Planning**: experiment design, protocol documentation
+4. **Writing**: LaTeX-quality math, figures, tables, cross-references
+5. **Citation Management**: Zotero/Mendeley sync, CSL style switching
+6. **Data Analysis**: R/Python integration, statistical outputs, reproducible figures
+7. **Peer Review**: response letters, revision tracking, diff vs. previous version
+8. **Submission**: journal-specific formatting, cover letters, submission portals
+9. **Knowledge Base**: personal wiki of concepts, methods, findings
 
 **Critical Science-Specific Needs**
 - Equation editor with full LaTeX/AMS support
@@ -225,14 +225,14 @@ A complete business writing platform must support:
 - Writer/Pilot mode with persistent preference
 
 **CLI (`ned`)**
-- `ned file.md` — open file as tab in running instance (IPC queue)
-- `ned serve` — HTTP API (GET /health, POST /compile)
-- `ned deploy-cli` — install to PATH
+- `ned file.md`: open file as tab in running instance (IPC queue)
+- `ned serve`: HTTP API (GET /health, POST /compile)
+- `ned deploy-cli`: install to PATH
 - `ned inspect`, `ned validate`, `ned convert` (headless export)
-- `ned new` — create from template
-- `ned rfp-response` — analyze RFP
+- `ned new`: create from template
+- `ned rfp-response`: analyze RFP
 - `ned templates`, `ned outlines`, `ned transform-templates`
-- `ned support-bundle` — diagnostics
+- `ned support-bundle`: diagnostics
 
 ---
 
@@ -253,43 +253,43 @@ A complete business writing platform must support:
 ### 3.2 High-Priority Gaps
 
 **Knowledge Management (PKM)**
-- **Daily notes** — date-stamped journal entries, automatic linking to date mentions (Obsidian, Bear, Logseq)
-- **Dataview / cross-document queries** — "show all documents tagged #active created this month" (Obsidian Dataview, Logseq queries)
-- **Block-level references** — embed a specific paragraph from another document (Roam, Logseq)
-- **Spaced repetition / flashcards** — extract study cards from notes (Obsidian, Logseq)
-- **Reading list / reading mode** — comfortable long-form reading with custom typography, no editing chrome (Ulysses, Bear)
-- **Web clipper** — capture web pages, articles, quotes directly into workspace (Obsidian, Bear)
+- **Daily notes**: date-stamped journal entries, automatic linking to date mentions (Obsidian, Bear, Logseq)
+- **Dataview / cross-document queries**: "show all documents tagged #active created this month" (Obsidian Dataview, Logseq queries)
+- **Block-level references**: embed a specific paragraph from another document (Roam, Logseq)
+- **Spaced repetition / flashcards**: extract study cards from notes (Obsidian, Logseq)
+- **Reading list / reading mode**: comfortable long-form reading with custom typography, no editing chrome (Ulysses, Bear)
+- **Web clipper**: capture web pages, articles, quotes directly into workspace (Obsidian, Bear)
 
 **Scientific Writing**
-- **CSL citation styles** — 1500+ styles (APA, Nature, Vancouver, JAMA, etc.) with live switching at export. Currently only Pandoc-default BibTeX rendering.
-- **Structured abstract template** — Background/Methods/Results/Conclusions form
-- **Author metadata** — ORCID IDs, affiliations, corresponding author
-- **Data availability / ethics statement blocks** — standardized sections required by journals
-- **Lab notebook mode** — experiment date, protocol, observations, results, conclusion structure
-- **Grant application templates** — NIH Specific Aims, NSF Project Summary, EU Horizon structured sections
-- **Statistical summary transform** — R/Python output displayed as formatted results table
-- **Preprint metadata** — arXiv ID, bioRxiv DOI, submission date
+- **CSL citation styles**: 1500+ styles (APA, Nature, Vancouver, JAMA, etc.) with live switching at export. Currently only Pandoc-default BibTeX rendering.
+- **Structured abstract template**: Background/Methods/Results/Conclusions form
+- **Author metadata**: ORCID IDs, affiliations, corresponding author
+- **Data availability / ethics statement blocks**: standardized sections required by journals
+- **Lab notebook mode**: experiment date, protocol, observations, results, conclusion structure
+- **Grant application templates**: NIH Specific Aims, NSF Project Summary, EU Horizon structured sections
+- **Statistical summary transform**: R/Python output displayed as formatted results table
+- **Preprint metadata**: arXiv ID, bioRxiv DOI, submission date
 
 **Collaboration**
-- **Real-time co-editing** — multiple simultaneous cursors (requires CRDT backend)
-- **External reviewer access** — generate a share link for non-NEditor users to leave comments on exported HTML
-- **Suggestion mode** — propose changes that the owner accepts/rejects (different from review comments)
-- **@mentions in comments** — notify specific reviewers
+- **Real-time co-editing**: multiple simultaneous cursors (requires CRDT backend)
+- **External reviewer access**: generate a share link for non-NEditor users to leave comments on exported HTML
+- **Suggestion mode**: propose changes that the owner accepts/rejects (different from review comments)
+- **@mentions in comments**: notify specific reviewers
 
 **Interface & Discovery**
-- **Welcome / home screen** — when no document is open: quick actions, recent files, workspace stats, daily note
-- **Workflow presets** — "I'm writing a [research paper / business proposal / lab notebook]" → configures toolbar/sidebar for that context
-- **Feature discovery hints** — contextual "Did you know?" prompts for adjacent features
-- **Minimap** — long document navigation
-- **Breadcrumb navigation** — Document > Section > Subsection
-- **Focus sentence / paragraph mode** — dim everything except current sentence/paragraph (iA Writer Syntax Highlight)
+- **Welcome / home screen**: when no document is open: quick actions, recent files, workspace stats, daily note
+- **Workflow presets**: "I'm writing a [research paper / business proposal / lab notebook]" → configures toolbar/sidebar for that context
+- **Feature discovery hints**: contextual "Did you know?" prompts for adjacent features
+- **Minimap**: long document navigation
+- **Breadcrumb navigation**: Document > Section > Subsection
+- **Focus sentence / paragraph mode**: dim everything except current sentence/paragraph (iA Writer Syntax Highlight)
 
 **Organization**
-- **Canvas / infinite whiteboard** — spatially arrange documents, notes, images for brainstorming (Obsidian Canvas)
-- **PARA method support** — Projects / Areas / Resources / Archives folder structure
-- **Project tracking** — deadline, status, word count target per document set
-- **Favorites / pinned documents** — persistent top-level bookmarks separate from recent files
-- **Document map** — visual tree of all documents in a workspace
+- **Canvas / infinite whiteboard**: spatially arrange documents, notes, images for brainstorming (Obsidian Canvas)
+- **PARA method support**: Projects / Areas / Resources / Archives folder structure
+- **Project tracking**: deadline, status, word count target per document set
+- **Favorites / pinned documents**: persistent top-level bookmarks separate from recent files
+- **Document map**: visual tree of all documents in a workspace
 
 ### 3.3 Medium-Priority Gaps
 
@@ -300,7 +300,7 @@ A complete business writing platform must support:
 | Excalidraw / embedded drawing | Sketch diagrams inline (Obsidian Excalidraw plugin) |
 | Podcast/video script formatting | Scene headings, character cues, timing marks |
 | Legal document features | Numbered paragraphs, exhibit cross-references, redline comparison |
-| Mind mapping | Beyond Mermaid — dedicated mind map creation and editing |
+| Mind mapping | Beyond Mermaid: dedicated mind map creation and editing |
 | Whiteboard/sticky notes | Brainstorming before outlining (Miro-lite) |
 | Academic writing checker | Academic phrasing, passive voice warnings, hedging language |
 | Peer review response letter | Structured response to reviewer comments |
@@ -375,7 +375,7 @@ Obsidian is a PKM tool first, document production tool second. NEditor significa
 
 ---
 
-## Part 5: Interface Strategy — Surfacing Dozens of Features
+## Part 5: Interface Strategy: Surfacing Dozens of Features
 
 ### 5.1 The Core Problem
 
@@ -394,7 +394,7 @@ This creates **cognitive overload** for new users and **navigation friction** fo
 ### 5.2 Proven Interface Patterns
 
 **Pattern 1: Command Palette as Primary Interface**
-Already implemented (`⌘K`). Research shows command palettes (Sublime Text, VS Code, Figma, Linear) reduce feature discoverability friction by 60–80% vs. menu hunting. Key improvements needed:
+Already implemented (`⌘K`). Research shows command palettes (Sublime Text, VS Code, Figma, Linear) reduce feature discoverability friction by 60-80% vs. menu hunting. Key improvements needed:
 - Fuzzy search with action preview
 - Pinned/recent commands
 - Natural language input ("make this a two-column layout")
@@ -476,22 +476,22 @@ After N uses of a feature, surface the next-level feature:
 4. **Breadcrumb navigation** at top of editor pane
 
 **Medium term (high impact, medium effort):**
-5. **Knowledge graph view** — D3.js force-directed graph of `[[backlink]]` relationships
-6. **Daily notes** — auto-create with date template
-7. **Document map** — visual tree of all workspace documents (sidebar panel)
-8. **Inline feature hints** — contextual tips after feature use
+5. **Knowledge graph view**: D3.js force-directed graph of `[[backlink]]` relationships
+6. **Daily notes**: auto-create with date template
+7. **Document map**: visual tree of all workspace documents (sidebar panel)
+8. **Inline feature hints**: contextual tips after feature use
 
 **Long term (strategic value):**
-9. **Plugin API** — allow community extensions (transforms, themes, sidebar panels)
-10. **Mobile companion** — read-only + capture mode for iOS/Android
-11. **Canvas view** — spatial arrangement of document fragments
-12. **Block references** — embed paragraphs from other documents
+9. **Plugin API**: allow community extensions (transforms, themes, sidebar panels)
+10. **Mobile companion**: read-only + capture mode for iOS/Android
+11. **Canvas view**: spatial arrangement of document fragments
+12. **Block references**: embed paragraphs from other documents
 
 ---
 
 ## Part 6: Recommended Capability Additions (Prioritized Roadmap)
 
-### Tier 1: Fill Critical Gaps (6–12 months)
+### Tier 1: Fill Critical Gaps (6-12 months)
 
 | Feature | Rationale | Complexity |
 |---|---|---|
@@ -500,10 +500,10 @@ After N uses of a feature, surface the next-level feature:
 | PDF annotation / import | Research workflows require annotating source PDFs | High |
 | Daily notes | Universal PKM feature; gateway to personal knowledge base use | Low |
 | Zotero/Mendeley live sync | Citation-heavy users (academics) switch tools without this | Medium |
-| Readability analysis | Flesch-Kincaid, grade level — basic professional writing tool | Low |
+| Readability analysis | Flesch-Kincaid, grade level: basic professional writing tool | Low |
 | Real-time collaboration | Business users blocked without this | Very High (CRDT) |
 
-### Tier 2: Competitive Parity (12–24 months)
+### Tier 2: Competitive Parity (12-24 months)
 
 | Feature | Rationale | Complexity |
 |---|---|---|
@@ -569,9 +569,9 @@ After N uses of a feature, surface the next-level feature:
 
 ---
 
-## Part 8: Synthesis — The Complete Platform Vision
+## Part 8: Synthesis: The Complete Platform Vision
 
-NEditor's ambition — "no need to go elsewhere" — requires positioning at the intersection of four tool categories that are currently distinct:
+NEditor's ambition, "no need to go elsewhere", requires positioning at the intersection of four tool categories that are currently distinct:
 
 ```
                      NEditor Target Zone
@@ -590,15 +590,15 @@ The gap between these four tools is where NEditor can win:
 - **Better than Scrivener** at scientific writing and data transforms
 
 **NEditor's unique advantages to build on:**
-1. **Transform system** — no competitor has 46 native data/diagram/document transforms
-2. **AI integration depth** — Ollama streaming + provenance tracking is genuinely differentiated
-3. **Local-first + Tauri** — privacy guarantees that cloud tools cannot match
-4. **Export quality** — professional PDF/DOCX/PPTX that Obsidian and Notion cannot match
-5. **CLI** — developer-friendly `ned` CLI makes NEditor automatable
+1. **Transform system**: no competitor has 46 native data/diagram/document transforms
+2. **AI integration depth**: Ollama streaming + provenance tracking is genuinely differentiated
+3. **Local-first + Tauri**: privacy guarantees that cloud tools cannot match
+4. **Export quality**: professional PDF/DOCX/PPTX that Obsidian and Notion cannot match
+5. **CLI**: developer-friendly `ned` CLI makes NEditor automatable
 
 **The two features that would most change NEditor's competitive position:**
-1. **Knowledge graph + bidirectional links** — unlocks the PKM audience (millions of Obsidian users seeking better export)
-2. **Real-time collaboration** — unlocks business teams who currently require Google Docs/Notion
+1. **Knowledge graph + bidirectional links**: unlocks the PKM audience (millions of Obsidian users seeking better export)
+2. **Real-time collaboration**: unlocks business teams who currently require Google Docs/Notion
 
 ---
 
@@ -650,49 +650,49 @@ The following four claims survived a 3-vote adversarial verification process (11
 
 **Evidence:** Verified against Overleaf's official documentation. Free plan = 1 collaborator per project; track changes = premium only; project history = premium only (free users get last 24 hours); Git/GitHub integration = premium only; Mendeley and Zotero direct sync = premium only.
 
-**NEditor implication:** There is a confirmed market gap — no single tool currently delivers the full scientific co-authorship workflow at zero cost. NEditor delivering **real-time collaboration + Zotero sync + Git integration + track changes** without a paywall would be a genuine competitive advantage for academic teams, particularly in resource-constrained institutions and open-source research communities.
+**NEditor implication:** There is a confirmed market gap; no single tool currently delivers the full scientific co-authorship workflow at zero cost. NEditor delivering **real-time collaboration + Zotero sync + Git integration + track changes** without a paywall would be a genuine competitive advantage for academic teams, particularly in resource-constrained institutions and open-source research communities.
 
 ---
 
 ### B.2 Progressive Disclosure Architecture (Confidence: HIGH)
 
-**Claim:** Progressive disclosure improves three of Nielsen's five usability components (learnability, efficiency, error rate), but **only when the primary/secondary split accurately reflects usage frequency**. Everything users frequently need must appear upfront — getting the split wrong is the primary failure mode.
+**Claim:** Progressive disclosure improves three of Nielsen's five usability components (learnability, efficiency, error rate), but **only when the primary/secondary split accurately reflects usage frequency**. Everything users frequently need must appear upfront; getting the split wrong is the primary failure mode.
 
-**Source:** Nielsen Norman Group, "Progressive Disclosure" (canonical HCI reference, stable 1990s–2026).
+**Source:** Nielsen Norman Group, "Progressive Disclosure" (canonical HCI reference, stable 1990s-2026).
 
 **NEditor implication:**
-- The current 4-toolbar-row default violates this principle — too many secondary features are primary-tier visible.
+- The current 4-toolbar-row default violates this principle, too many secondary features are primary-tier visible.
 - **Correct split for NEditor:**
   - Primary (always visible): Format toolbar (Bold/Italic/Code/Link), Save, AI Create, Export, Mode toggle
   - Secondary (one click): All transform types, citation tools, advanced export options, settings
   - Tertiary (command palette): Every other action
-- The Writer/Pilot mode toggle is architecturally correct — it IS progressive disclosure at the mode level.
+- The Writer/Pilot mode toggle is architecturally correct; it IS progressive disclosure at the mode level.
 
 ---
 
 ### B.3 Accelerator Design Principles (Confidence: HIGH)
 
-**Claim:** Accelerators (keyboard shortcuts, slash commands, command palette) are the correct mechanism for expert efficiency, but must be **additional alternate paths** — not feature-gating — and **should not be surfaced to all users simultaneously** as that is counterproductive for novices.
+**Claim:** Accelerators (keyboard shortcuts, slash commands, command palette) are the correct mechanism for expert efficiency, but must be **additional alternate paths**, not feature-gating, and **should not be surfaced to all users simultaneously** as that is counterproductive for novices.
 
 **Source:** Nielsen Norman Group, "UI Accelerators" (canonical HCI reference).
 
 **NEditor implication:**
 - Every toolbar action must remain clickable even if a keyboard shortcut exists.
 - The slash command picker, ⌘K palette, and ⌘⇧T transform picker are architecturally correct accelerators.
-- The current approach of showing ALL accelerators in the View toolbar's keyboard hint section is counterproductive for new users — a progressive reveal after feature usage is better.
+- The current approach of showing ALL accelerators in the View toolbar's keyboard hint section is counterproductive for new users; a progressive reveal after feature usage is better.
 - Recommendation: Surface accelerator hints contextually (e.g., "Tip: Press ⌘⇧T next time" after the user opens the Transform Palette via click for the 3rd time).
 
 ---
 
 ### B.4 AI Variation Storage Pattern (Confidence: MEDIUM)
 
-**Claim:** Storing AI-generated text variations **adjacent to the cursor position within the document** — rather than in a separate panel — with a contextual mouse-over popup toolbar measurably reduces task workload (Cohen's d = 1.20, p < 0.001) and improves writer perception of the revision process (d = 2.41, p < 0.001) versus a ChatGPT-style separate-interface baseline.
+**Claim:** Storing AI-generated text variations **adjacent to the cursor position within the document**, rather than in a separate panel, with a contextual mouse-over popup toolbar measurably reduces task workload (Cohen's d = 1.20, p < 0.001) and improves writer perception of the revision process (d = 2.41, p < 0.001) versus a ChatGPT-style separate-interface baseline.
 
 **Source:** ABScribe, CHI 2024 (peer-reviewed). Within-subjects, n=12. Effect sizes are likely upward-biased due to small N; treat as directional signal, not magnitude estimate.
 
 **NEditor implication:** This is a concrete, empirically-tested interaction pattern for AI-assisted revision. The pattern:
 1. Writer selects text and requests AI rewrite
-2. AI generates 2–4 variations stored as "Variation Fields" directly adjacent to the selected text in the document
+2. AI generates 2-4 variations stored as "Variation Fields" directly adjacent to the selected text in the document
 3. A small popup toolbar appears on mouse-over showing the variations and accept/reject controls
 4. Selected variation replaces original; unselected variations disappear
 
@@ -712,17 +712,17 @@ The following questions were investigated but no claims survived adversarial ver
 
 ## Appendix C: Sources
 
-1. Obsidian.md — product overview and feature documentation (fetched June 2026)
-2. Zettlr.com/features — academic writing feature list (fetched June 2026)
-3. Notion.com/product — business writing features (fetched June 2026)
-4. Bear.app/faq — writing app features for connected notes (fetched June 2026)
-5. Logseq.com — outline-based knowledge base features (fetched June 2026)
-6. Overleaf — premium features documentation (adversarially verified, June 2026)
-7. Overleaf — Git integration documentation (adversarially verified, June 2026)
-8. Nielsen Norman Group — "Progressive Disclosure" (adversarially verified, stable canonical HCI reference)
-9. Nielsen Norman Group — "UI Accelerators" (adversarially verified, stable canonical HCI reference)
-10. ABScribe: Restructuring AI-Assisted Writing Workflows through Contextual Bandit Feedback on Inline Suggestions — CHI 2024, arXiv:2310.00117 (adversarially verified; N=12, treat effect sizes as directional)
-11. NEditor codebase analysis (direct, June 2026) — comprehensive capability inventory from source code
+1. Obsidian.md: product overview and feature documentation (fetched June 2026)
+2. Zettlr.com/features: academic writing feature list (fetched June 2026)
+3. Notion.com/product: business writing features (fetched June 2026)
+4. Bear.app/faq: writing app features for connected notes (fetched June 2026)
+5. Logseq.com: outline-based knowledge base features (fetched June 2026)
+6. Overleaf: premium features documentation (adversarially verified, June 2026)
+7. Overleaf: Git integration documentation (adversarially verified, June 2026)
+8. Nielsen Norman Group: "Progressive Disclosure" (adversarially verified, stable canonical HCI reference)
+9. Nielsen Norman Group: "UI Accelerators" (adversarially verified, stable canonical HCI reference)
+10. ABScribe: Restructuring AI-Assisted Writing Workflows through Contextual Bandit Feedback on Inline Suggestions; CHI 2024, arXiv:2310.00117 (adversarially verified; N=12, treat effect sizes as directional)
+11. NEditor codebase analysis (direct, June 2026): comprehensive capability inventory from source code
 
 ---
 

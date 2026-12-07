@@ -39,7 +39,7 @@ and `sql` only when a repeatable database query is needed.
 | Extension family | Syntax example | Primary use | Review/export behavior |
 | --- | --- | --- | --- |
 | YAML front matter | `---\ntitle: Board Paper\nstatus: draft\n---` | Metadata, governance, brand, layout, data sources, citation style, release state | Parsed before body compilation; malformed YAML produces source-ranged diagnostics. |
-| Variables | `{{client}}`, `{{budget | currency}}` | Reuse client, project, finance, owner, date, and profile values | Missing values or invalid filters produce diagnostics; resolved values flow into preview/export. |
+| Variables | `{{client}}`, `{{budget \| currency}}` | Reuse client, project, finance, owner, date, and profile values | Missing values or invalid filters produce diagnostics; resolved values flow into preview/export. |
 | Inline formulas | `{{=profit / revenue | percent}}` | Small computed values inside prose | Evaluated after `calc` blocks and data values are collected; formula errors are diagnostics. |
 | Includes | `!include chapters/intro.md` | Build master documents from child Markdown files | Child front matter is stripped; include graph is watched and recorded in manifests. |
 | Generated sections | `[TOC]`, `[BIBLIOGRAPHY]`, `[INDEX]` | Insert compiled tables of contents, bibliography, glossary, index, figures, and tables | Generated from the semantic document model, excluding fenced examples. |
@@ -745,3 +745,5 @@ Before export, NEditor validates the compiled document for issues such as:
 
 Readiness diagnostics are copied into export manifests so deliverables can be
 audited after the artifact leaves the editor.
+
+<!-- docs-qa: ignore-file MD004 (escaped pipes in variable-filter examples) -->

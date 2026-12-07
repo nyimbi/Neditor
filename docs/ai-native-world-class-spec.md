@@ -1072,7 +1072,7 @@ Each eval should record:
 
 ## 14. Phased implementation roadmap
 
-### Phase 1 — Inline AI and safe edits
+### Phase 1: Inline AI and safe edits
 
 - Inline selection/cursor AI actions
 - streaming
@@ -1080,35 +1080,35 @@ Each eval should record:
 - context bundle v1
 - “Continue / Augment” as inline flow (keep Agent Workspace advanced)
 
-### Phase 2 — Context and memory
+### Phase 2: Context and memory
 
 - context panel
 - memory model/UI
 - source pack integration
 - section-aware context and truncation
 
-### Phase 3 — Review and comments
+### Phase 3: Review and comments
 
 - rich comment threads
 - respond-to-comment flow
 - review queue
 - AI review passes
 
-### Phase 4 — Grounding and retrieval
+### Phase 4: Grounding and retrieval
 
 - workspace index
 - source retrieval
 - grounded/strict grounded modes
 - citation support
 
-### Phase 5 — Sharing and delivery
+### Phase 5: Sharing and delivery
 
 - review packet
 - change summary
 - publish/share confirmations
 - audit/provenance summaries
 
-### Phase 6 — Consolidation
+### Phase 6: Consolidation
 
 - decompose App.vue
 - green typecheck/tests

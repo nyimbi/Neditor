@@ -51,3 +51,5 @@ Q1,28000,3000,=B1+C1
 Q2,21000,2500,=B2+C2
 Q3,14000,1500,=B3+C3
 ```
+
+<!-- docs-qa: ignore-file MD004 (pipes belong to variable filters) -->

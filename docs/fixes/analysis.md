@@ -163,22 +163,22 @@ The highest-impact fixes are:
 
 ## Key files to look at first
 
-- `src/App.vue:37383-37416` — Writer-mode CSS that hides too much.
-- `src/App.vue:29908` — CSS hiding toolbar labels in Pilot mode.
-- `src/App.vue:14100-14117` — toolbar row definitions.
-- `src/stores/documents.ts:361` — default `uiMode`.
-- `src/lib/aiProviderPackages.ts:284-314` — provider fetch with no timeout or cancellation.
+- `src/App.vue:37383-37416`, Writer-mode CSS that hides too much.
+- `src/App.vue:29908`, CSS hiding toolbar labels in Pilot mode.
+- `src/App.vue:14100-14117`, toolbar row definitions.
+- `src/stores/documents.ts:361`, default `uiMode`.
+- `src/lib/aiProviderPackages.ts:284-314`, provider fetch with no timeout or cancellation.
 
 ## Supporting evidence
 
 During the review, screenshots were captured and saved under `.tmp/screenshots/` in the repo root. Example files include:
 
-- `00-initial-load.png` — blank default state.
-- `04-pilot-mode.png` — full Pilot workbench.
-- `12-ai-create.png` — AI Create modal.
-- `14-docs-live.png` — Docs Live wizard.
-- `15-command-palette.png` — Command Palette.
-- `16-export-panel.png` — Export & Publish sidebar.
-- `17-review-panel.png` — Review & History sidebar.
+- `00-initial-load.png`: blank default state.
+- `04-pilot-mode.png`: full Pilot workbench.
+- `12-ai-create.png`: AI Create modal.
+- `14-docs-live.png`: Docs Live wizard.
+- `15-command-palette.png`: Command Palette.
+- `16-export-panel.png`: Export & Publish sidebar.
+- `17-review-panel.png`: Review & History sidebar.
 
 These can be referenced when discussing or implementing specific changes.

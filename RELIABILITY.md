@@ -55,14 +55,14 @@ are marked **N/A** with rationale.
 - **Residual**: hardware bit-flip errors are not detectable at application level; rely on OS filesystem integrity.
 
 ### 6. Database Connection Pool Exhaustion
-**N/A** — NEditor uses no SQL database. SQLite transforms use one-shot `sqlite3` subprocess calls; no connection pool.
+**N/A**: NEditor uses no SQL database. SQLite transforms use one-shot `sqlite3` subprocess calls; no connection pool.
 
 ### 7. Network Timeouts / Partitions / Cascading Failures
 **Status: Addressed**
 - All `curl` calls have `--max-time` limits: webhooks 10s, DOI lookup 10s, REST fetch 15s, Ollama health 3s.
 - `executeStreamingOllamaPrompt` uses `AbortSignal` for cancellation.
 - `checkOllamaHealth` uses `AbortSignal.timeout(3000)`.
-- `pandoc_import.rs` has no timeout on the pandoc subprocess — **residual risk** documented below.
+- `pandoc_import.rs` has no timeout on the pandoc subprocess, **residual risk** documented below.
 - `pull_ollama_model` has 600s timeout (model downloads can be large).
 - **Residual**: pandoc processing of a malformed/adversarial docx has no timeout. Mitigation: run pandoc import only on files from the user's own workspace; add process timeout in a future release.
 
@@ -92,7 +92,7 @@ are marked **N/A** with rationale.
 - **Residual**: curl's `-L` (redirect) flag in REST fetch could follow redirects to internal addresses (SSRF). Mitigation: configurable `restFetchAllowedHosts` list in settings.
 
 ### 11. AuthN/AuthZ Bypasses
-**N/A** — Local-first single-user desktop app; no user authentication layer. Google OAuth uses session-only tokens with expiry checking via `googleOAuthTokenNeedsRefresh`.
+**N/A**: Local-first single-user desktop app; no user authentication layer. Google OAuth uses session-only tokens with expiry checking via `googleOAuthTokenNeedsRefresh`.
 
 ### 12. Token / Session Expiry Not Gracefully Handled
 **Status: Addressed**
@@ -143,7 +143,7 @@ are marked **N/A** with rationale.
 - Agent run history and Docs Live draft history: configurable max in store (default 50/30).
 
 ### 19. Schema Mismatches Between Code and Database
-**N/A** — No SQL database. SQLite transforms use ephemeral in-memory databases per query; no persistent schema.
+**N/A**: No SQL database. SQLite transforms use ephemeral in-memory databases per query; no persistent schema.
 
 ### 20. File Descriptor / Socket Leaks
 **Status: Addressed**
@@ -178,7 +178,7 @@ are marked **N/A** with rationale.
 - Webhook URL: no allowlist by default (SSRF risk documented as residual).
 
 ### 24. Slow Queries Under Production Load
-**N/A** — No SQL database in production path. SQLite transforms: queries are user-provided and run on local data only.
+**N/A**: No SQL database in production path. SQLite transforms: queries are user-provided and run on local data only.
 
 ### 25. Dependency Version Conflicts / Breaking Changes
 **Status: Addressed**
@@ -197,7 +197,7 @@ are marked **N/A** with rationale.
 
 ### 27. Floating-Point Precision Loss
 **Status: Addressed**
-- `format_numeric_data_value`: uses `{value:.0}` for integer display, `{value:.6}` with trailing-zero trim for fractional values — no silent truncation.
+- `format_numeric_data_value`: uses `{value:.0}` for integer display, `{value:.6}` with trailing-zero trim for fractional values, no silent truncation.
 - Table formulas use f64 (IEEE 754 double) throughout; appropriate for business calculations (±1 cent error at $1B scale). Financial-grade arbitrary precision not warranted for a document workbench.
 - **Residual**: f64 accumulation errors in very large spreadsheet-style calculations are inherent to floating-point; users requiring exact decimal arithmetic should export to a dedicated tool.
 
@@ -218,7 +218,7 @@ are marked **N/A** with rationale.
 - **Residual**: large workspaces with thousands of `.md` files will make search slower; no index is maintained (search is a linear grep). Acceptable for typical document workspaces (<1000 files).
 
 ### 30. Clock Skew Causing Ordering or Quorum Failures
-**N/A** — Single-machine local application; no distributed consensus, no quorum. Snapshot ordering uses `SystemTime::UNIX_EPOCH`-relative modification times which are monotonic on a single machine.
+**N/A**: Single-machine local application; no distributed consensus, no quorum. Snapshot ordering uses `SystemTime::UNIX_EPOCH`-relative modification times which are monotonic on a single machine.
 
 ---
 
@@ -227,7 +227,7 @@ are marked **N/A** with rationale.
 | Ecosystem | Scanner | Result |
 |---|---|---|
 | npm (pnpm) | `pnpm audit --audit-level moderate` | **No known vulnerabilities** |
-| Rust crates | `cargo audit` (not installed) | Not scanned — install `cargo-audit` for CI |
+| Rust crates | `cargo audit` (not installed) | Not scanned, install `cargo-audit` for CI |
 
 **Recommendation**: Add to CI:
 ```bash

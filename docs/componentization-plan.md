@@ -56,15 +56,15 @@ prevent template capture.
 Recommended extraction order (each step is a zero-behaviour-change refactor
 that the snapshot suite verifies):
 
-1. **Toast host** — `<div class="toast-host">` + `useToasts()` → `ToastHost.vue`
-2. **Command palette** — `commandPaletteOpen` ref + `<CommandPalette>` template block → `CommandPalette.vue`
-3. **Sidebar** — `store.sidebar` + all `<template v-else-if="store.sidebar === ...">` → `Sidebar.vue` + `SidebarPanel.vue` children
-4. **Status bar** — `<footer id="document-status">` → `StatusBar.vue`
-5. **Toolbar** — `<nav id="main-commands">` → `Toolbar.vue`
-6. **Document tabs** — `<section class="document-tabs">` → `DocumentTabs.vue`
-7. **Preview pane** — `<section id="preview-pane">` → `PreviewPane.vue`
-8. **Editor pane** — CodeMirror mount + `buildEditor()` → `EditorPane.vue` (highest risk; extract last)
-9. **AI overlays** — error card, progress pill, ai-paste dialog → `AiOverlay.vue`
+1. **Toast host**: `<div class="toast-host">` + `useToasts()` → `ToastHost.vue`
+2. **Command palette**: `commandPaletteOpen` ref + `<CommandPalette>` template block → `CommandPalette.vue`
+3. **Sidebar**: `store.sidebar` + all `<template v-else-if="store.sidebar === ...">` → `Sidebar.vue` + `SidebarPanel.vue` children
+4. **Status bar**: `<footer id="document-status">` → `StatusBar.vue`
+5. **Toolbar**: `<nav id="main-commands">` → `Toolbar.vue`
+6. **Document tabs**: `<section class="document-tabs">` → `DocumentTabs.vue`
+7. **Preview pane**: `<section id="preview-pane">` → `PreviewPane.vue`
+8. **Editor pane**: CodeMirror mount + `buildEditor()` → `EditorPane.vue` (highest risk; extract last)
+9. **AI overlays**: error card, progress pill, ai-paste dialog → `AiOverlay.vue`
 
 After each extraction, run `pnpm run test:unit` to verify all 13 snapshots match.
 

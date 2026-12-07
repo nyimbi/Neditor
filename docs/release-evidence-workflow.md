@@ -3,7 +3,7 @@
 Workflow file: `.github/workflows/neditor-release-evidence.yml`
 Trigger: manual (`workflow_dispatch`).
 
-> **Two-workflow release model**: this workflow is the **pre-release gate** —
+> **Two-workflow release model**: this workflow is the **pre-release gate** -
 > it collects cross-platform evidence that the build is correct and the native
 > workflows pass.  The **ship step** is the separate publish workflow
 > (`.github/workflows/neditor-release-publish.yml`, documented at
@@ -26,8 +26,8 @@ evidence-kit validation step will surface any gaps.
 | `APPLE_CERT_PASSWORD` | `platform-proof-macos` | Passphrase protecting `APPLE_CERT_P12_BASE64`. Forwarded to Tauri as `APPLE_CERTIFICATE_PASSWORD`. |
 | `WINDOWS_CERT_PFX_BASE64` | `platform-proof` (Windows leg) | Base64-encoded Authenticode code-signing certificate in PFX/PKCS#12 format. Generate with: `base64 -w0 NEditorSign.pfx`. Forwarded to Tauri as `WINDOWS_CERTIFICATE`. |
 | `WINDOWS_CERT_PASSWORD` | `platform-proof` (Windows leg) | Passphrase protecting `WINDOWS_CERT_PFX_BASE64`. Forwarded to Tauri as `WINDOWS_CERTIFICATE_PASSWORD`. |
-| `GOOGLE_DRIVE_OAUTH_JSON` | `evidence-kit` | OAuth 2.0 credentials JSON for the Google Drive service account used by `collect:evidence-kit` to upload the signed bundle. Optional — the kit is still assembled and validated locally if absent. |
-| `AI_PROVIDER_API_KEY` | `evidence-kit` | API key for the AI provider used by evidence-kit enrichment steps (forwarded as `NEDITOR_AI_PROVIDER_API_KEY`). Optional — kit assembly proceeds without AI enrichment if absent. |
+| `GOOGLE_DRIVE_OAUTH_JSON` | `evidence-kit` | OAuth 2.0 credentials JSON for the Google Drive service account used by `collect:evidence-kit` to upload the signed bundle. Optional; the kit is still assembled and validated locally if absent. |
+| `AI_PROVIDER_API_KEY` | `evidence-kit` | API key for the AI provider used by evidence-kit enrichment steps (forwarded as `NEDITOR_AI_PROVIDER_API_KEY`). Optional; kit assembly proceeds without AI enrichment if absent. |
 
 ## Jobs
 
@@ -36,11 +36,11 @@ evidence-kit validation step will surface any gaps.
 | `browser-workflows` | `ubuntu-latest` | Playwright/Chromium (browser, not native) | Browser workflow cluster |
 | `platform-proof` (Windows) | `windows-latest` | `msedgedriver` + `tauri-driver` | `windows-linux-tauri-webdriver-execution`, `windows-package-artifact-proof` |
 | `platform-proof` (Linux) | `ubuntu-latest` | `WebKitWebDriver` + `tauri-driver` under `xvfb-run` | `windows-linux-tauri-webdriver-execution`, `linux-package-artifact-proof` |
-| `platform-proof-macos` | `macos-latest` | None (WebDriver unsupported on darwin — see [run-tauri-webdriver.mjs](../scripts/run-tauri-webdriver.mjs) lines 139–147) | `macos-native-launch-current-binary-proof`, `macos-native-window-visibility-proof`, `release-signing-and-notarization/darwin` |
-| `optional-engine-proof` | Windows + Linux | — | Optional engine cluster |
-| `rendered-export-review` | `ubuntu-latest` | — | Rendered export cluster |
-| `accessibility-review` | `ubuntu-latest` | — | Accessibility cluster |
-| `evidence-kit` | `ubuntu-latest` | — | `cross-platform-ci-evidence`, `native-workflow-bundle-100-assertions` |
+| `platform-proof-macos` | `macos-latest` | None (WebDriver unsupported on darwin; see [run-tauri-webdriver.mjs](../scripts/run-tauri-webdriver.mjs) lines 139-147) | `macos-native-launch-current-binary-proof`, `macos-native-window-visibility-proof`, `release-signing-and-notarization/darwin` |
+| `optional-engine-proof` | Windows + Linux | n/a | Optional engine cluster |
+| `rendered-export-review` | `ubuntu-latest` | n/a | Rendered export cluster |
+| `accessibility-review` | `ubuntu-latest` | n/a | Accessibility cluster |
+| `evidence-kit` | `ubuntu-latest` | n/a | `cross-platform-ci-evidence`, `native-workflow-bundle-100-assertions` |
 
 ## v2 WebDriver report contract
 
@@ -52,7 +52,7 @@ evidence-kit validation step will surface any gaps.
 - `nativeWorkflowArtifacts.status === "passed"`
 - All named assertions present and passed (snapshot restore, Markdown list
   continuation, bracket pairing, Emacs/Vim keybindings, table editor / source
-  map, HTML export, and others — see `requiredWebdriverAssertions` in the
+  map, HTML export, and others: see `requiredWebdriverAssertions` in the
   checker script).
 
 ## Self-hosted runners

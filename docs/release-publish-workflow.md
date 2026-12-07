@@ -40,7 +40,7 @@ gh workflow run neditor-release-publish.yml \
 
 | Job | Runner | Depends on | Purpose |
 |---|---|---|---|
-| `guard` | ubuntu | — | Version-consistency check + `check:release-readiness` |
+| `guard` | ubuntu | n/a | Version-consistency check + `check:release-readiness` |
 | `build-macos` | macos-latest | guard | Universal DMG, Apple sign + notarize |
 | `build-windows` | windows-latest | guard | MSI + NSIS, Authenticode sign |
 | `build-linux` | ubuntu-latest | guard | deb + AppImage, GPG-sign |
@@ -107,7 +107,7 @@ The `homebrew` job is skipped on pre-releases and dry runs.
   remove the `Import Apple signing certificate into keychain` and
   `Delete temporary keychain` steps to reduce attack surface.
 
-## `pnpm ship` — local single-command release
+## `pnpm ship`: local single-command release
 
 `scripts/ship-release.mjs` automates the full local release path in one command:
 
@@ -131,7 +131,7 @@ pnpm ship -- --sign --homebrew
 |---|------|-------|
 | 1 | Preflight | Tree clean, branch=main, versions match, `check:release-readiness` |
 | 2 | Compile | macOS: cross-compile `ned` for arm64+x86_64, `lipo` universal, `pnpm tauri build --bundles dmg --target universal-apple-darwin` |
-| 3 | Sign/notarize | macOS only; pass `APPLE_ID`/`APPLE_PASSWORD`/`APPLE_TEAM_ID` env vars — Tauri picks them up automatically.  Skipped with a warning when `APPLE_ID` is unset; fails hard with `--sign`. |
+| 3 | Sign/notarize | macOS only; pass `APPLE_ID`/`APPLE_PASSWORD`/`APPLE_TEAM_ID` env vars; Tauri picks them up automatically.  Skipped with a warning when `APPLE_ID` is unset; fails hard with `--sign`. |
 | 4 | Verify | Mount DMG, `lipo -info`, PlistBuddy version check, codesign probe, SHA256SUMS |
 | 5 | Tag | `git tag vX.Y.Z && git push origin vX.Y.Z`; skips if tag already at correct commit |
 | 6 | Release | `gh release create vX.Y.Z` with notes from `docs/release-notes/vX.Y.Z.md`; placeholder auto-generated if missing |
@@ -148,7 +148,7 @@ pnpm ship -- --sign --homebrew
 
 ### Windows / Linux
 
-Run `pnpm ship` on a Windows or Linux host — the script detects `process.platform` and
+Run `pnpm ship` on a Windows or Linux host, the script detects `process.platform` and
 invokes the appropriate Tauri bundle targets (`msi,nsis` / `deb,appimage`).
 These targets are skipped automatically when run on an incompatible host.
 
@@ -158,7 +158,7 @@ These targets are skipped automatically when run on an incompatible host.
   `APPLE_SIGNING_IDENTITY` before running `--sign`.  Import the Developer ID Application
   p12 into your keychain first (`security import DeveloperIDApplication.p12`).
 - **Windows host**: MSI/NSIS bundles must be built on a Windows machine or a
-  `windows-latest` CI runner — `cross` cannot cross-compile the Tauri Windows bundler.
+  `windows-latest` CI runner: `cross` cannot cross-compile the Tauri Windows bundler.
 - **Linux host**: deb/AppImage must be built on an Ubuntu-compatible host.
 - **GPG signing** (Linux): not automated in this script; sign `.deb`/`.AppImage`
   manually with `gpg --detach-sign` and upload the `.sig` files to the release.
