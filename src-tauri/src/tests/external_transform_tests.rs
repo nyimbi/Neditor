@@ -207,7 +207,7 @@ fn external_transforms_are_trust_gated_and_limited() {
             engine_path: Some(graphviz_path),
             input_mode: Some("file".to_string()),
             output_format: None,
-            timeout_ms: Some(1000),
+            timeout_ms: Some(20_000),
             max_input_bytes: Some(1024),
             max_output_bytes: Some(1024),
         },

@@ -48,6 +48,12 @@ const STDOUT_EXPORT_TARGETS: &[&str] = &["html", "latex"];
 const BUSINESS_DOCUMENT_SOURCE: &str = include_str!("../../src/lib/businessDocuments.ts");
 const TRANSFORM_TEMPLATE_SOURCE: &str = include_str!("../../src/lib/transformTemplates.ts");
 const APP_SOURCE: &str = include_str!("../../src/App.vue");
+// The workbench regions live in App.vue and the two panes split out of it.
+const WORKBENCH_SOURCE: &str = concat!(
+    include_str!("../../src/App.vue"),
+    include_str!("../../src/components/EditorPane.vue"),
+    include_str!("../../src/components/PreviewPane.vue")
+);
 const IMPROVEMENTS_SOURCE: &str = include_str!("../../docs/100-improve.md");
 const IMPROVEMENT_EVIDENCE_SOURCE: &str = concat!(
     include_str!("../../docs/spec-completion-matrix.md"),
@@ -6606,7 +6612,7 @@ fn build_accessibility_qa_report(manual_signoff: bool) -> Value {
         accessibility_item(
             "screen-reader-workbench-regions",
             "Screen-reader workbench regions",
-            source_has_all(APP_SOURCE, &[
+            source_has_all(WORKBENCH_SOURCE, &[
                 "aria-label=\"NEditor workbench\"",
                 "aria-label=\"Markdown source\"",
                 "aria-label=\"Live preview\"",

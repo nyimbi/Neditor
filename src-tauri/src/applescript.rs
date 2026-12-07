@@ -122,11 +122,9 @@ mod imp {
         };
 
         for item in items {
-            let url: Option<Retained<NSURL>> =
-                unsafe { msg_send_id![&*item, fileURLValue] };
+            let url: Option<Retained<NSURL>> = unsafe { msg_send_id![&*item, fileURLValue] };
             if let Some(url) = url {
-                let path_ns: Option<Retained<NSString>> =
-                    unsafe { msg_send_id![&*url, path] };
+                let path_ns: Option<Retained<NSString>> = unsafe { msg_send_id![&*url, path] };
                 if let Some(p) = path_ns {
                     let s = p.to_string();
                     if !s.is_empty() {
@@ -136,8 +134,7 @@ mod imp {
                 }
             }
             // Fallback for older or alternate descriptor types.
-            let sv: Option<Retained<NSString>> =
-                unsafe { msg_send_id![&*item, stringValue] };
+            let sv: Option<Retained<NSString>> = unsafe { msg_send_id![&*item, stringValue] };
             if let Some(sv) = sv {
                 let txt = sv.to_string();
                 if let Some(p) = file_url_to_path(&txt) {
@@ -384,9 +381,8 @@ mod imp {
         let _ = APP_HANDLE.set(app.clone());
 
         let bridge = NEditorScriptingBridge::new();
-        let mgr: Retained<NSAppleEventManager> = unsafe {
-            msg_send_id![NSAppleEventManager::class(), sharedAppleEventManager]
-        };
+        let mgr: Retained<NSAppleEventManager> =
+            unsafe { msg_send_id![NSAppleEventManager::class(), sharedAppleEventManager] };
 
         use objc2::sel;
 
@@ -458,8 +454,7 @@ mod tests {
         if !sdef_path.exists() {
             return; // Skip gracefully in non-macOS CI.
         }
-        let content =
-            std::fs::read_to_string(&sdef_path).expect("NEditor.sdef should be readable");
+        let content = std::fs::read_to_string(&sdef_path).expect("NEditor.sdef should be readable");
         assert!(
             content.contains("<dictionary"),
             "sdef should contain a <dictionary> root element"
@@ -481,10 +476,10 @@ mod tests {
     #[test]
     #[cfg(target_os = "macos")]
     fn malformed_open_event_yields_empty_paths_without_panic() {
+        use super::imp::{extract_paths_from_event, KEY_DIRECT_OBJECT};
+        use objc2::ClassType;
         use objc2::{msg_send_id, rc::Retained};
         use objc2_foundation::NSAppleEventDescriptor;
-        use objc2::ClassType;
-        use super::imp::{extract_paths_from_event, KEY_DIRECT_OBJECT};
 
         // A bare record descriptor has no parameters.
         let empty: Retained<NSAppleEventDescriptor> =
@@ -492,7 +487,10 @@ mod tests {
 
         let param: Option<Retained<NSAppleEventDescriptor>> =
             unsafe { msg_send_id![&*empty, paramDescriptorForKeyword: KEY_DIRECT_OBJECT] };
-        assert!(param.is_none(), "bare record should have no direct-object param");
+        assert!(
+            param.is_none(),
+            "bare record should have no direct-object param"
+        );
 
         let paths = extract_paths_from_event(&empty);
         assert!(paths.is_empty(), "expected no paths from empty event");

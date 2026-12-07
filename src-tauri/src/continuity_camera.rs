@@ -37,11 +37,7 @@ pub(crate) struct InsertResult {
 ///
 /// Format: `photo-YYYYMMDD-HHMMSS-{uid:08x}.{ext}`
 /// Extension is `jpg` for photos and scans, `png` for sketches.
-pub fn make_asset_filename(
-    kind: ContinuityKind,
-    ts: chrono::DateTime<Utc>,
-    uid: u32,
-) -> String {
+pub fn make_asset_filename(kind: ContinuityKind, ts: chrono::DateTime<Utc>, uid: u32) -> String {
     let ext = match kind {
         ContinuityKind::TakePhoto | ContinuityKind::ScanDocuments => "jpg",
         ContinuityKind::AddSketch => "png",
@@ -190,9 +186,8 @@ mod imp {
     /// Must be called from the AppKit main thread.
     unsafe fn perform_capture(kind: ContinuityKind) -> CaptureResult {
         // Look up NSSharingService class at runtime.
-        let sharing_service_class =
-            objc2::runtime::AnyClass::get(c"NSSharingService")
-                .ok_or_else(|| "CONTINUITY_UNAVAILABLE".to_string())?;
+        let sharing_service_class = objc2::runtime::AnyClass::get(c"NSSharingService")
+            .ok_or_else(|| "CONTINUITY_UNAVAILABLE".to_string())?;
 
         // Build a minimal items array so sharingServicesForItems: queries the daemon.
         // NSMutableArray is used since NSArray construction helpers require generics.
@@ -215,8 +210,7 @@ mod imp {
         let count: usize = msg_send![&*services, count];
         let mut found: Option<Retained<AnyObject>> = None;
         for i in 0..count {
-            let svc: Option<Retained<AnyObject>> =
-                msg_send_id![&*services, objectAtIndex: i];
+            let svc: Option<Retained<AnyObject>> = msg_send_id![&*services, objectAtIndex: i];
             let Some(svc) = svc else { continue };
             let title: Option<Retained<AnyObject>> = msg_send_id![&*svc, title];
             let Some(title) = title else { continue };
@@ -240,4 +234,3 @@ mod imp {
         Err("CONTINUITY_UNAVAILABLE".to_string())
     }
 }
-
