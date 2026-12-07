@@ -2215,6 +2215,7 @@ type CopyDataSourceFileResponse = {
 };
 
 const store = useDocumentsStore();
+const active = computed(() => store.activeDocument);
 const toasts = useToasts();
 const { aiElapsedSeconds, lastAiRunFn, aiErrorKindLabel, copyAiErrorDetails, retryLastAiRun } = useAi();
 const { copyPreviewErrorForSupport } = useCompile();
@@ -4450,7 +4451,6 @@ let nativeMenuCommandLast = {
 };
 const nativeMenuSmokeSuppressedCommands = new Map<string, number>();
 
-const active = computed(() => store.activeDocument);
 
 const activeExportProfile = computed(() => store.exportProfiles.find((profile) => profile.id === store.activeExportProfileId) || null);
 const availableLatexTemplateProfiles = computed(() => latexTemplateProfilesForPicker(store.customLatexTemplates));
@@ -15104,11 +15104,11 @@ function buildSemanticEditorDecorations(view: EditorView) {
       builder.add(line.from, line.to, Decoration.mark({ class: "cm-neditor-layout-token" }));
       continue;
     }
-    if (/^\s*<!--\s*comment:/.test(text)) {
+    if (/^\s*<!\-\-\s*comment:/.test(text)) {
       builder.add(line.from, line.to, Decoration.mark({ class: "cm-neditor-review-comment" }));
       continue;
     }
-    if (/^\s*<!--\s*(?:ai-assisted:|draft:\s*AI paste cleanup review required)/.test(text)) {
+    if (/^\s*<!\-\-\s*(?:ai-assisted:|draft:\s*AI paste cleanup review required)/.test(text)) {
       builder.add(line.from, line.to, Decoration.mark({ class: "cm-neditor-ai-assisted" }));
       continue;
     }
