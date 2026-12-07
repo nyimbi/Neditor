@@ -1,5 +1,5 @@
 <template>
-  <footer v-show="!writingSpaceMaximized && store.uiMode !== 'writer'" id="document-status" class="status-bar" :class="{ 'zen-mode-status': store.zenMode }" aria-label="Document status and progress" tabindex="-1">
+  <footer v-show="!writingSpaceMaximized" id="document-status" class="status-bar" :class="{ 'zen-mode-status': store.zenMode, 'status-bar-minimal': store.uiMode === 'writer' }" aria-label="Document status and progress" tabindex="-1">
     <span
       class="status-message"
       role="status"
@@ -16,17 +16,17 @@
       <button type="button" @click="$emit('save-conflict-copy')">Save copy</button>
     </span>
     <span class="word-stats" :aria-label="`Document statistics: ${wordStats}`" @click="$emit('open-word-goal-dialog')" style="cursor:pointer" title="Click to set word count goal">{{ wordStats }}</span>
-    <span v-if="wordGoalProgress" class="word-goal-progress" :title="`Word goal: ${wordGoalProgress.current} / ${wordGoalProgress.target}`">
+    <span v-if="wordGoalProgress && store.uiMode !== 'writer'" class="word-goal-progress" :title="`Word goal: ${wordGoalProgress.current} / ${wordGoalProgress.target}`">
       <span class="word-goal-bar" :style="{ width: wordGoalProgress.pct + '%' }" :class="{ done: wordGoalProgress.done }"></span>
       <small>{{ wordGoalProgress.pct }}%</small>
     </span>
-    <span v-if="activeNudge" class="feature-nudge" role="status" aria-live="polite">
+    <span v-if="activeNudge && store.uiMode !== 'writer'" class="feature-nudge" role="status" aria-live="polite">
       {{ activeNudge }}
       <button type="button" @click="$emit('dismiss-nudge')" aria-label="Dismiss tip">✕</button>
     </span>
-    <span class="keymap-status" :aria-label="`Editor keybinding mode: ${editorKeymapStatus}`">{{ editorKeymapStatus }}</span>
+    <span v-if="store.uiMode !== 'writer'" class="keymap-status" :aria-label="`Editor keybinding mode: ${editorKeymapStatus}`">{{ editorKeymapStatus }}</span>
     <span
-      v-if="previewTimingStatus"
+      v-if="previewTimingStatus && store.uiMode !== 'writer'"
       class="preview-timing"
       role="status"
       aria-live="polite"
@@ -36,7 +36,7 @@
       {{ previewTimingStatus }}
     </span>
     <span
-      v-if="watchStatus"
+      v-if="watchStatus && store.uiMode !== 'writer'"
       class="watch-status"
       role="status"
       aria-live="polite"

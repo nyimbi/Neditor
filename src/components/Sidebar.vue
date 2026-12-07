@@ -25,6 +25,19 @@
         :aria-label="tab.label"
         @click="selectTab(tab.id)"
       >{{ tab.label }}</button>
+      <label class="sidebar-tab sidebar-tab-more-select" :class="{ 'sidebar-tab--active': MORE_SIDEBAR_TABS.some((t) => t.id === effectiveTab) }">
+        <span>{{ MORE_SIDEBAR_TABS.some((t) => t.id === String(effectiveTab)) ? (PANEL_LABELS[String(effectiveTab)] || 'More') : 'More ▾' }}</span>
+        <select
+          :value="MORE_SIDEBAR_TABS.some((t) => t.id === String(effectiveTab)) ? String(effectiveTab) : ''"
+          aria-label="More sidebar panels"
+          @change="onMoreSelect"
+        >
+          <option value="" disabled>More…</option>
+          <optgroup v-for="group in MORE_SIDEBAR_GROUPS" :key="group.label" :label="group.label">
+            <option v-for="id in group.ids" :key="id" :value="id">{{ PANEL_LABELS[id] }}</option>
+          </optgroup>
+        </select>
+      </label>
     </nav>
 
     <!-- ── Activity-bar layout chrome ─────────────────────────────────────── -->
@@ -206,7 +219,16 @@ const PANEL_LABELS: Record<string, string> = {
   help: 'Help', settings: 'Settings',
 };
 
-const SIDEBAR_TABS = Object.entries(PANEL_LABELS).map(([id, label]) => ({ id, label }));
+const PRIMARY_SIDEBAR_TABS = ['files', 'outline', 'diagnostics', 'exports', 'review'] as const;
+const SIDEBAR_TABS = PRIMARY_SIDEBAR_TABS.map((id) => ({ id, label: PANEL_LABELS[id] }));
+const MORE_SIDEBAR_GROUPS = [
+  { label: 'Structure', ids: ['layout', 'tables', 'templates', 'references'] },
+  { label: 'Project', ids: ['versioning', 'backlinks', 'tasks', 'daily-notes'] },
+  { label: 'Workspace', ids: ['help', 'settings'] },
+] as const;
+const MORE_SIDEBAR_TABS = MORE_SIDEBAR_GROUPS.flatMap((group) =>
+  group.ids.map((id) => ({ id, label: PANEL_LABELS[id], group: group.label })),
+);
 
 const currentPanelLabel = computed(() => PANEL_LABELS[store.sidebar as string] || String(store.sidebar));
 
@@ -218,6 +240,11 @@ const effectiveTab = computed(() =>
 function selectTab(panelId: string): void {
   store.activeSidebarTab = panelId;
   store.sidebar = panelId as SidebarPanel;
+}
+
+function onMoreSelect(event: Event): void {
+  const value = (event.target as HTMLSelectElement | null)?.value ?? '';
+  if (value) selectTab(value);
 }
 
 function onSidebarResizeStart(event: MouseEvent): void {

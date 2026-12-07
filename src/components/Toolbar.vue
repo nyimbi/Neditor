@@ -2,9 +2,9 @@
   <nav v-show="!store.zenMode" id="main-commands" class="command-bar" aria-label="Main commands" tabindex="-1">
     <section
       v-for="row in commandToolbarRows"
-      v-show="!isToolbarCollapsed(row.id)"
       :key="row.id"
       class="command-toolbar-row"
+      :class="{ 'is-collapsed': isToolbarCollapsed(row.id) }"
       :data-row-id="row.id"
       :aria-label="`${row.label} toolbar`"
     >
@@ -62,12 +62,14 @@
         <select v-show="!isToolbarCollapsed('view')" v-model="store.mode" aria-label="View mode">
           <option value="split">Split</option>
           <option value="source">Source</option>
-          <option value="preview">Preview</option>
+          <option value="preview">Reading</option>
           <option value="focus">Focus</option>
           <option value="outline">Outline</option>
           <option value="export">Export</option>
           <option value="review">Review</option>
           <option value="presentation">Presentation</option>
+          <option value="graph">Graph</option>
+          <option value="canvas">Canvas</option>
         </select>
       </label>
       <label class="compact-field">
@@ -89,35 +91,14 @@
           <option value="exports">Exports</option>
           <option value="versioning">Versioning</option>
           <option value="review">Review</option>
+          <option value="backlinks">Backlinks</option>
+          <option value="tasks">Tasks</option>
+          <option value="daily-notes">Daily Notes</option>
           <option value="help">Help</option>
           <option value="settings">Settings</option>
         </select>
       </label>
-      <label class="compact-field">
-        <span>Buttons</span>
-        <select v-show="!isToolbarCollapsed('view')" v-model="store.toolbarDisplay" aria-label="Toolbar button display">
-          <option value="both">Icons and text</option>
-          <option value="icons">Icons only</option>
-          <option value="text">Text only</option>
-        </select>
-      </label>
-      <label class="compact-field compact-field-range">
-        <span>Text</span>
-        <input
-          v-show="!isToolbarCollapsed('view')"
-          v-model.number="store.toolbarTextSize"
-          aria-label="Toolbar text size"
-          type="range"
-          min="9"
-          max="15"
-          step="1"
-        />
-        <output v-show="!isToolbarCollapsed('view')" aria-label="Current toolbar text size">{{ store.toolbarTextSize }}px</output>
-      </label>
-      <label v-show="!isToolbarCollapsed('view')" class="compact-check">
-        <input v-model="store.splitSourcePanes" type="checkbox" aria-label="Split source editor panes" />
-        <span>Dual source</span>
-      </label>
+
       <button v-show="!isToolbarCollapsed('view')" class="compact-toolbar-toggle" type="button" @click="$emit('set-all-collapsed', !anyCommandToolbarsCollapsed)">
         <span class="command-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" focusable="false">

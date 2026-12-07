@@ -10801,7 +10801,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes("Included by"));
   ok(app.includes('store.sidebar === \'templates\''));
   ok(store.includes("toolbarTextSize: 10"));
-  ok(store.includes("toolbarCollapsedRows: []"));
+  ok(store.includes('toolbarCollapsedRows: ["writing", "review-navigation", "view"]'));
   ok(store.includes("splitSourcePanes: false"));
   ok(app.includes('v-model="store.splitSourcePanes"'));
   ok(app.includes('ref="secondaryEditorHost"'));
@@ -12790,9 +12790,9 @@ test("normalizeAiProviderDefaults: aiTimeoutSeconds is clamped to 10–600", () 
 
 // ── Item A: Workbench default ─────────────────────────────────────────────
 
-test("documents store state: default uiMode is workbench", () => {
+test("documents store state: default uiMode is writer (calm default)", () => {
   const src = readFileSync("src/stores/documents.ts", "utf8");
-  ok(src.includes('uiMode: "workbench"'), "default uiMode must be workbench");
+  ok(src.includes('uiMode: "writer"'), "default uiMode must be writer for decluttered first-run");
   ok(src.includes('"writer" | "pilot" | "workbench"'), "uiMode type union must include workbench");
 });
 
@@ -12816,9 +12816,9 @@ test("workspace migration: missing uiMode does not set a value (fresh install ge
   equal(persisted.uiMode, undefined, "fresh workspace has no uiMode override; store default applies");
 });
 
-test("toolbar display: default toolbarDisplay is both (icons + labels)", () => {
+test("toolbar display: default toolbarDisplay is icons (decluttered default)", () => {
   const src = readFileSync("src/stores/documents.ts", "utf8");
-  ok(src.includes('toolbarDisplay: "both"'), "default toolbarDisplay must be both (labelled)");
+  ok(src.includes('toolbarDisplay: "icons"'), "default toolbarDisplay must be icons for decluttered default");
 });
 
 // ── Item B: Empty-state overlay ──────────────────────────────────────────

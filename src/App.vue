@@ -132,73 +132,9 @@
           :title="store.uiMode === 'writer' ? 'Switch to Pilot mode (⌘\\)' : store.uiMode === 'pilot' ? 'Switch to Workbench mode (⌘\\)' : 'Switch to Writer mode (⌘\\)'"
           @click="toggleUiMode"
         >{{ store.uiMode === 'writer' ? '⊞ Pilot' : store.uiMode === 'pilot' ? '⊟ Workbench' : '✍ Writer' }}</button>
-        <section
-          v-if="collapsedToolbarRows.length"
-          class="collapsed-toolbar-tray titlebar-toolbar-tray"
-          :aria-label="hiddenToolbarTrayAriaLabel"
-          :title="hiddenToolbarTrayHelpText"
-          aria-live="polite"
-        >
-          <span class="collapsed-toolbar-tray-label">
-            <span>{{ hiddenToolbarTrayPrompt }}</span>
-            <small>{{ hiddenToolbarTrayHelpText }}</small>
-          </span>
-          <button
-            class="collapsed-toolbar-pill collapsed-toolbar-pill-primary"
-            type="button"
-            aria-label="Show all hidden toolbar rows"
-            title="Show all hidden toolbar rows"
-            @click="setAllCommandToolbarsCollapsed(false)"
-          >
-            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-              <path v-for="path in toolbarIconPaths('expand')" :key="path" :d="path"></path>
-            </svg>
-            <span>Show all</span>
-          </button>
-          <button
-            v-for="row in collapsedToolbarRows"
-            :key="`collapsed-${row.id}`"
-            class="collapsed-toolbar-pill"
-            type="button"
-            :aria-label="`Show ${row.label} toolbar`"
-            :title="`Show ${row.label} toolbar`"
-            @click="toggleToolbarRow(row.id)"
-          >
-            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-              <path v-for="path in toolbarIconPaths('expand')" :key="path" :d="path"></path>
-            </svg>
-            <span>Show {{ row.label }}</span>
-          </button>
-          <button
-            v-if="writingSpaceMaximized"
-            class="collapsed-toolbar-pill collapsed-toolbar-pill-primary"
-            type="button"
-            aria-label="Restore layout from titlebar"
-            title="Restore the sidebar, status bar, toolbar rows, and view mode you used before maximizing writing space"
-            @click="restoreWritingSpace"
-          >
-            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-              <path v-for="path in toolbarIconPaths('collapse')" :key="path" :d="path"></path>
-            </svg>
-            <span>Restore writing</span>
-          </button>
-        </section>
-        <span role="status" class="release-badge" :class="releaseStatusClass" :aria-label="`Release status ${releaseStatus}`">{{ releaseStatus }}</span>
-        <span v-if="store.gitStatus?.inside_repo">{{ store.gitStatus.branch || "detached" }}{{ store.gitStatus.dirty ? " dirty" : " clean" }}</span>
-        <button
-          v-if="collapsedToolbarRows.length"
-          class="floating-toolbar-restore"
-          type="button"
-          aria-label="Show hidden toolbars"
-          :title="hiddenToolbarFloatingHelpText"
-          @click="setAllCommandToolbarsCollapsed(false)"
-        >
-          <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-            <path v-for="path in toolbarIconPaths('expand')" :key="path" :d="path"></path>
-          </svg>
-          <span>{{ hiddenToolbarRecoveryPrompt }}</span>
-          <small>{{ hiddenToolbarFloatingHint }}</small>
-        </button>
+
+        <span v-if="store.uiMode !== 'writer'" role="status" class="release-badge" :class="releaseStatusClass" :aria-label="`Release status ${releaseStatus}`">{{ releaseStatus }}</span>
+        <span v-if="store.gitStatus?.inside_repo" class="git-status-pill">{{ store.gitStatus.branch || "detached" }}{{ store.gitStatus.dirty ? " dirty" : " clean" }}</span>
       </section>
     </header>
 
@@ -245,21 +181,7 @@
         <span>Restore writing</span>
         <small>Bring back panels and toolbars</small>
       </button>
-      <button
-        v-if="collapsedToolbarRows.length"
-        class="workspace-toolbar-restore"
-        :class="{ 'workspace-toolbar-restore-offset': writingSpaceMaximized }"
-        type="button"
-        aria-label="Toolbars hidden. Show all hidden toolbar rows"
-        :title="hiddenToolbarWorkspaceHelpText"
-        @click="showAllHiddenToolbars"
-      >
-        <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-          <path v-for="path in toolbarIconPaths('expand')" :key="path" :d="path"></path>
-        </svg>
-        <span>Toolbars hidden</span>
-        <small>{{ hiddenToolbarWorkspacePrompt }}</small>
-      </button>
+
       <section v-if="store.mode === 'outline'" id="outline-mode" class="outline-mode-pane" aria-label="Document outline mode" tabindex="-1">
         <header class="outline-mode-header">
           <div>
@@ -7143,6 +7065,7 @@ const commandBarGroups = computed<CommandBarGroup[]>(() => [
     label: "Document",
     actions: [
       { id: "ai-create", label: "AI Create", title: "Create a document with the agentic Docs Live composer", icon: "ai", primary: true, run: () => startAiDocumentCreation() },
+      { id: "ai-augment", label: "Continue / Augment", title: "One-click: augment selection or continue writing from the current point", icon: "ai", primary: true, run: () => augmentSelectionOrContinueWriting() },
       { id: "agent", label: "Agent", title: "Plan creation, editing, revision, review, and distribution with the AI agent workspace", icon: "agent", primary: true, run: () => openAgentWorkspace() },
       { id: "new", label: "New", title: "New document", icon: "new", primary: true, run: () => store.newDocument() },
       { id: "open", label: "Open", title: "Open document", icon: "open", run: () => openDocument() },
@@ -7415,7 +7338,7 @@ const appMenus = computed<AppMenu[]>(() => [
         items: [
           { id: "split", label: "Split View", help: "Show source and preview together.", run: () => (store.mode = "split") },
           { id: "source", label: "Source Only", help: "Show only the Markdown editor.", run: () => (store.mode = "source") },
-          { id: "preview", label: "Preview Only", help: "Show only rendered preview.", run: () => (store.mode = "preview") },
+          { id: "preview", label: "Reading", help: "Show the rendered document as the primary view, with edit toggles.", run: () => (store.mode = "preview") },
           { id: "focus", label: "Focus Mode", help: "Write with fewer panes visible.", run: () => (store.mode = "focus") },
           { id: "outline", label: "Outline Mode", help: "CRUD chapters, sections, subsections, and subsubsections.", run: () => { store.mode = "outline"; store.sidebar = "outline"; } },
           { id: "export", label: "Export Preview", help: "Review delivery output and export readiness.", run: () => { store.mode = "export"; store.sidebar = "exports"; } },
@@ -7468,6 +7391,7 @@ const appMenus = computed<AppMenu[]>(() => [
         label: "AI-first writing",
         items: [
           { id: "ai-create", label: "AI Create Document", help: "Open Docs Live as a document creation wizard.", run: () => startAiDocumentCreation() },
+          { id: "ai-augment", label: "Augment Selection / Continue Writing", help: "One-click AI action: augment the selected text, or continue writing from the current point.", run: () => augmentSelectionOrContinueWriting() },
           { id: "docs-live", label: "Docs Live", help: "Dictate and structure a draft with context and placeholders.", run: () => openDocsLive() },
           { id: "deep-research", label: "Deep Research", help: "Search sources and generate a sourced report from a 1-page brief to a 200-page report.", run: () => openDeepResearch() },
           { id: "deep-research-source-quality", label: "Insert Research Source Quality", help: "Insert a fit-score review queue for every Deep Research source candidate.", disabled: !deepResearchIterations.value.length, run: () => insertDeepResearchSourceQualityReview() },
@@ -7700,37 +7624,17 @@ const accessibilityQaReport = computed(() =>
 );
 const toolbarCollapseRows = computed(() => toolbarCollapseRowDefinitions);
 const collapsedToolbarRows = computed(() => toolbarCollapseRows.value.filter((row) => store.toolbarCollapsedRows.includes(row.id)));
-const hiddenToolbarNames = computed(() => collapsedToolbarRows.value.map((row) => row.label).join(", "));
 const hiddenToolbarSummary = computed(() => {
   const count = collapsedToolbarRows.value.length;
   const first = collapsedToolbarRows.value[0];
   return count === 1 && first ? `${first.label} toolbar hidden` : `${count} toolbars hidden`;
 });
-const hiddenToolbarTrayPrompt = computed(() => `Toolbars hidden: ${hiddenToolbarNames.value || "Toolbars"}`);
-const hiddenToolbarRecoveryPrompt = computed(() => {
-  return "Toolbars hidden";
-});
-const hiddenToolbarTrayHelpText = computed(() => "Use Show all or any row button here to unhide toolbars; View > Toolbars has the same controls.");
-const hiddenToolbarFloatingHint = computed(() => {
-  const count = collapsedToolbarRows.value.length;
-  const first = collapsedToolbarRows.value[0];
-  return count === 1 && first ? `Click to show the ${first.label} toolbar` : `Click to show all ${count} hidden toolbars`;
-});
 const hiddenToolbarVisibilityMenuHelpText = computed(
   () => `${hiddenToolbarSummary.value}. Open this menu to unhide one row or show all toolbars.`,
 );
-const hiddenToolbarFloatingHelpText = computed(() => `${hiddenToolbarSummary.value}. ${hiddenToolbarFloatingHint.value}.`);
-const hiddenToolbarTrayAriaLabel = computed(() => `${hiddenToolbarSummary.value}. ${hiddenToolbarTrayHelpText.value}`);
-const hiddenToolbarWorkspacePrompt = computed(() => {
-  const count = collapsedToolbarRows.value.length;
-  const first = collapsedToolbarRows.value[0];
-  return count === 1 && first ? `Click to unhide ${first.label}` : `Click to unhide all ${count}`;
-});
-const hiddenToolbarWorkspaceHelpText = computed(() => `${hiddenToolbarSummary.value}. ${hiddenToolbarWorkspacePrompt.value}.`);
 const normalizedToolbarCollapsedRows = (ids: string[]) =>
   Array.from(new Set(ids.filter((id) => toolbarCollapseRowIds.includes(id))));
 const hasExpandedToolbarRows = computed(() => toolbarCollapseRowIds.some((id) => !store.toolbarCollapsedRows.includes(id)));
-const anyCommandToolbarsCollapsed = computed(() => toolbarCollapseRowIds.some((id) => store.toolbarCollapsedRows.includes(id)));
 function isToolbarCollapsed(id: string) {
   return store.toolbarCollapsedRows.includes(id);
 }
@@ -7912,6 +7816,21 @@ function currentEditorSelectionText() {
   const selection = editorView?.state.selection.main;
   if (!selection || selection.empty) return "";
   return editorView?.state.sliceDoc(selection.from, selection.to) || "";
+}
+
+function currentEditorContextSnapshot() {
+  const view = editorView;
+  const docText = view?.state.doc.toString() || active.value.text || "";
+  const selection = view?.state.selection.main;
+  const selectedText = selection && !selection.empty ? docText.slice(selection.from, selection.to) : "";
+  const cursor = selection?.head ?? Math.min(docText.length, 0);
+  const line = view ? view.state.doc.lineAt(Math.min(cursor, view.state.doc.length)) : null;
+  const currentLine = line?.text || "";
+  const before = docText.slice(Math.max(0, cursor - 1600), cursor);
+  const after = docText.slice(cursor, Math.min(docText.length, cursor + 900));
+  const headings = [...before.matchAll(/(^|\n)(#{1,6})\s+([^\n]+)/g)].map((m) => m[3].trim());
+  const currentHeading = headings.length ? headings[headings.length - 1] : "";
+  return { selectedText, currentLine, currentHeading, before: before.trim(), after: after.trim() };
 }
 
 function textToReadAloud(scope: "selection" | "document") {
@@ -8140,16 +8059,46 @@ async function stopReadingAloud() {
   store.statusMessage = ttsStatus.value;
 }
 
-function openAgentWorkspace(seedInstruction = "") {
+function openAgentWorkspace(seedInstruction = "", options: { preserveContext?: boolean } = {}) {
   if (seedInstruction.trim()) {
     agentInstruction.value = seedInstruction.trim();
-    agentContextAnswers.value = "";
+    if (!options.preserveContext) {
+      agentContextAnswers.value = "";
+    }
   } else if (!agentInstruction.value.trim()) {
     agentInstruction.value = "Create or improve this document, revise it for the audience, run review readiness, and prepare the right distribution package.";
   }
   buildAgentWorkspacePlan();
   agentWorkspaceOpen.value = true;
   store.statusMessage = "Opened AI agent workspace";
+}
+
+function augmentSelectionOrContinueWriting() {
+  const ctx = typeof currentEditorContextSnapshot === "function"
+    ? currentEditorContextSnapshot()
+    : { selectedText: (typeof currentEditorSelectionText === "function" ? currentEditorSelectionText() : ""), currentLine: "", currentHeading: "", before: "", after: "" };
+  const selected = (ctx.selectedText || "").trim();
+  const title = active.value?.title || active.value?.compile?.semantic?.title || "document";
+  const heading = ctx.currentHeading ? `Current section: ${ctx.currentHeading}` : "Current section: (unknown)";
+  const cursorLine = ctx.currentLine ? `Current line: ${ctx.currentLine}` : "";
+  const instruction = selected
+    ? `Augment and improve the selected text from "${title}". Preserve meaning and facts, tighten clarity, and return only the revised passage.`
+    : `Continue writing "${title}" from the current cursor/section. Match the document's tone, structure, and existing facts. Add the next useful section or paragraphs.`;
+
+  // Seed context answers so the agent packet includes concrete local context.
+  const contextParts = [
+    `Document: ${title}`,
+    heading,
+    cursorLine,
+    selected ? `Selected text:\n${selected.slice(0, 4000)}` : `Text before cursor:\n${ctx.before.slice(-1800)}`,
+    !selected && ctx.after ? `Text after cursor:\n${ctx.after.slice(0, 700)}` : "",
+  ].filter(Boolean);
+  if (!agentContextAnswers.value.trim()) {
+    agentContextAnswers.value = contextParts.join("\n\n");
+  } else if (!agentContextAnswers.value.includes("Current section:")) {
+    agentContextAnswers.value = `${agentContextAnswers.value.trim()}\n\n${contextParts.join("\n\n")}`;
+  }
+  openAgentWorkspace(instruction, { preserveContext: true });
 }
 function closeAgentWorkspace() {
   agentWorkspaceOpen.value = false;
@@ -10710,6 +10659,7 @@ const commands = computed<CommandPaletteCommand[]>(() => [
   },
   { name: "AI: Review and clean pasted text", group: "AI", run: () => openAiPaste() },
   { name: "Open Docs Live", group: "AI", run: () => openDocsLive() },
+  { name: "Augment selection / Continue writing", group: "AI", description: "One-click: use the current selection (or cursor context) to augment or continue the document in Agent Workspace.", keywords: ["augment", "continue writing", "improve selection", "ai", "rewrite", "extend"], run: () => augmentSelectionOrContinueWriting() },
   { name: "Open Docs Live draft history", group: "AI", run: () => openDocsLiveHistory() },
   { name: "Append latest Docs Live draft", group: "AI", run: () => appendLatestDocsLiveDraft() },
   { name: "Copy latest Docs Live draft", group: "AI", run: () => void copyLatestDocsLiveDraft() },
@@ -21099,6 +21049,7 @@ const SLASH_CMDS: SlashCmd[] = [
   { id: 'equation', name: 'Equation',       desc: 'LaTeX display equation',               icon: '∑', markdown: '\n$$\nE = mc^2\n$$\n' },
   { id: 'include', name: 'Include',         desc: 'Embed another Markdown file',          icon: '📎', markdown: '\n{{ include: path/to/file.md }}\n' },
   { id: 'ai',      name: 'AI Draft',        desc: 'Open Docs Live AI drafting assistant', icon: '✦', markdown: null },
+  { id: 'ai-continue', name: 'AI Continue / Augment', desc: 'Augment selection or continue writing from cursor', icon: '✎', markdown: null },
   { id: 'review',  name: 'Review comment', desc: 'Insert a review annotation',            icon: '💬', markdown: '\n<!-- comment: unresolved | author: local | at: TODO | Review note. -->\n' },
   { id: 'change',  name: 'Change note',    desc: 'Document an inline change',             icon: '📝', markdown: '\n<!-- change-note: | author: local | at: TODO | Changed because... -->\n' },
   { id: 'variable', name: 'Variable',      desc: 'Reference a workspace variable',        icon: '{}', markdown: '{{variableName}}' },
@@ -21282,6 +21233,7 @@ function runSlashCmd(cmd: SlashCmd): void {
   closeSlashPicker();
   recentSlashIds.value = [cmd.id, ...recentSlashIds.value.filter(id => id !== cmd.id)].slice(0, 4);
   if (cmd.id === 'ai') { openDocsLive(); return; }
+  if (cmd.id === 'ai-continue') { augmentSelectionOrContinueWriting(); return; }
   if (cmd.id === 'transforms') { openTransformPicker(); return; }
   if (cmd.markdown) insertMarkdownAtCursor(cmd.markdown);
 }
@@ -31474,17 +31426,7 @@ select:hover {
   border-bottom-color: rgba(41,56,74,0.4);
 }
 
-.app-shell.ui-mode-writer .workspace {
-  grid-template-columns: minmax(0, 1fr);
-}
 
-.app-shell.ui-mode-writer .activity-bar,
-.app-shell.ui-mode-writer .sidebar,
-.app-shell.ui-mode-writer .pane-splitter,
-.app-shell.ui-mode-writer .preview-pane,
-.app-shell.ui-mode-writer .inspector-pane {
-  display: none !important;
-}
 
 .app-shell.ui-mode-writer .editor-pane {
   border-right: none;

@@ -19,7 +19,8 @@ pub(crate) fn markdown_to_html(
     let html_with_heading_ids = add_heading_ids(&html_output, heading_anchors);
     let html_with_glossary = annotate_glossary_terms(&html_with_heading_ids, glossary);
     // Convert [[Document links]] to clickable anchors
-    convert_wiki_links(&html_with_glossary)
+    let with_links = convert_wiki_links(&html_with_glossary);
+    format_ai_source_blocks(&with_links)
 }
 
 fn add_heading_ids(html: &str, heading_anchors: &[&str]) -> String {
@@ -142,6 +143,41 @@ fn glossary_term_has_boundaries(segment: &str, start: usize, end: usize) -> bool
 
 fn is_word_char(ch: char) -> bool {
     ch.is_alphanumeric() || ch == '_'
+}
+
+fn format_ai_source_blocks(html: &str) -> String {
+    let mut out = html.to_string();
+    let aliases = [
+        "language-ai-source",
+        "language-ai_source",
+        "language-ai-provenance",
+        "language-ai_provenance",
+        "language-llm-source",
+        "language-llm_source",
+        "language-llm-provenance",
+        "language-llm_provenance",
+    ];
+    for alias in aliases {
+        let needle = format!("<pre><code class=\"{}\">", alias);
+        let mut search_from = 0usize;
+        while let Some(rel) = out[search_from..].find(&needle) {
+            let start = search_from + rel;
+            let content_start = start + needle.len();
+            if let Some(end_rel) = out[content_start..].find("</code></pre>") {
+                let end = content_start + end_rel;
+                let body = out[content_start..end].to_string();
+                let replacement = format!(
+                    "<aside class=\"ai-source-block\"><div class=\"ai-source-block-header\"><span class=\"ai-source-badge\">AI source</span><span class=\"ai-source-sub\">Provenance metadata (review only)</span></div><pre class=\"ai-source-block-body\"><code>{}</code></pre></aside>",
+                    body
+                );
+                out.replace_range(start..end + "</code></pre>".len(), &replacement);
+                search_from = start + replacement.len();
+            } else {
+                break;
+            }
+        }
+    }
+    out
 }
 
 fn convert_wiki_links(html: &str) -> String {

@@ -30,6 +30,16 @@
     </div>
     <div v-if="store.previewFailed && active?.compile?.html" class="preview-stale-ribbon" aria-label="Stale preview shown below">Stale</div>
 
+    <section v-if="store.mode === 'preview'" class="reading-mode-bar" aria-label="Reading mode controls">
+      <div class="reading-mode-copy">
+        <strong>Reading</strong>
+        <span>Rendered document view. Switch back to edit anytime.</span>
+      </div>
+      <div class="reading-mode-actions">
+        <button type="button" class="primary" @click="store.mode = 'split'">Edit (Split)</button>
+        <button type="button" @click="store.mode = 'source'">Edit (Source)</button>
+      </div>
+    </section>
     <section v-if="store.mode === 'export'" class="export-preview-summary" aria-label="Export preview summary">
       <div>
         <strong>{{ exportPreviewSummary.targetLabel }}</strong>

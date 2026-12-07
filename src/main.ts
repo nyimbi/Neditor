@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
+import "./styles/declutter.css";
 
 // Boot timing — developer tool, zero production overhead.
 // Read via `window.__neditor_boot` in DevTools console.
