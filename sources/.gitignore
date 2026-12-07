@@ -1,0 +1,4 @@
+# third-party copies are archived locally and not redistributed (public repository)
+*
+!.gitignore
+!INDEX.md
