@@ -146,7 +146,7 @@ Register commands `ai.openBar`, `ai.continue`, `ai.rewrite`, `ai.tighten`, `ai.e
 Off by default. A `StateField` plus a `ViewPlugin`, widget decoration for the suggestion.
 
 - Trigger: 350 ms idle **[tunable]**, cursor at end of a paragraph or list item, at least 20 characters in the block, no selection, no IME composition, not in code, front matter or table.
-- Request: previous 1,500 tokens only; max 40 output tokens; stop at the first newline. Ollama: `/api/generate` with `raw: true` and the prefix as prompt, so the model continues instead of chatting. Remote: the fast tier with `effort: low`.
+- Request: previous 1,500 tokens only; max 40 output tokens; stop at the first newline. Ollama: `/api/generate` with `raw: true` and the prefix as prompt, so the model continues instead of chatting. Other local runtimes: `/v1/completions` with the same prefix, where the runtime offers it (L09). Remote: the fast tier with `effort: low`.
 - `Tab` accepts all, `Mod-ArrowRight` accepts one word, any other input dismisses, `Esc` dismisses and suppresses until the next paragraph. `Tab` falls through to list and table handling when nothing is shown.
 - Every new keystroke cancels the in-flight request. Cache the last 20 prefix-to-suggestion pairs; if the user types characters that match the suggestion, shorten it instead of requesting again.
 - The model is chosen by the user from the installed list; there is no default. Hide the feature if p50 latency over the last 20 requests exceeds 800 ms and say why.

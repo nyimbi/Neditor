@@ -38,20 +38,9 @@ Replaces ratio sync, which stays only as the fallback when the preview has no ma
 
 **Accept:** Playwright test with a tall image and a long table: for 10 positions the heading at the editor top is within one viewport third of the preview top.
 
-## P05 Diagrams and images (v2 Phase 8)
+## P05 Diagrams and images
 
-1. Add `mermaid` as a lazily imported chunk with `securityLevel: "strict"`, `htmlLabels: false`. Render `mermaid` fences the Rust flowchart renderer rejects, in the preview. For export, the frontend renders SVG and passes it to the export command keyed by source hash; CLI export keeps flowchart-only and warns.
-2. `Insert visual` command. Type choice is made by the model, not by keywords, as structured output:
-
-```json
-{"kind": "flowchart|sequence|state|timeline|gantt|class|er|mindmap|table|none", "reason": "string", "code": "string", "alt": "string", "caption": "string"}
-```
-
-`table` returns Markdown; `none` says why. The user can force a kind and regenerate.
-3. Validate with `mermaid.parse`; on failure send the error back once for repair; then show the editable code.
-4. SVG output: DOMPurify with the SVG profile, forbid `foreignObject`, `script`, external `href`; must parse as XML.
-5. Raster images: only with a configured image provider, behind its own adapter method; saved to `assets/ai/<slug>-<hash8>.png`, relative link, alt text required before insert. This is last in the task and may be deferred without blocking M7.
-6. Insertion is a normal proposal (I04).
+Moved to `65-visual-generation.md` (V01 to V05).
 
 ## P06 Styles and format profiles (v2 7.2, 7.3, 12.1)
 

@@ -38,8 +38,8 @@ Front matter is not chunked; its title feeds the prefix. `ai-source` fences and 
 - Scope: `*.md`, `*.txt`, imported source notes and annotation files under the workspace. Skip dot directories, `node_modules`, `target`, files over 2 MB, symlinks leaving the root.
 - Incremental: if `(mtime, size)` are unchanged skip; else hash; if the hash is unchanged update stat only; else replace that file's chunks in one transaction. Feed from the existing watcher; full reconcile on workspace open.
 - Runs on a background thread, cancellable, progress through a Channel. Never blocks editing.
-- Embeddings are optional. Default model `qwen3-embedding:0.6b` through Ollama `/api/embed`, batches of 32. Keep the first 512 dimensions and L2-normalise (the model supports truncated dimensions). Documents are embedded raw; **queries** are embedded as `Instruct: Given a writing task, retrieve passages that support it\nQuery:{query}`.
-- If Ollama or the model is absent, retrieval is lexical only and the sources panel says so with a `Download model` button (existing pull command). Remote embedding providers are not supported in this version: it would send the whole workspace off the device.
+- Embeddings are optional and local only (any runtime in L08). Models, prompt templates, dimensions, the default and re-embedding rules are in L06.
+- With no healthy embedding model, retrieval is lexical only and the sources panel says so and offers setup. Remote embedding providers are not supported in this version: it would send the whole workspace off the device.
 
 ## G04 Search
 
@@ -52,7 +52,7 @@ Front matter is not chunked; its title feeds the prefix. `ai-source` fences and 
 5. **Diversify:** at most 3 chunks per file; skip a chunk from the current section (already in context).
 6. Return `{id, path, title, headingPath, startLine, endLine, text, ranks}`.
 
-**Reranker:** not in this version. Add one only if Q02 shows recall@8 under 0.85 after tuning chunk size and stopwords, and only if it reranks 20 candidates in under 1.5 s p95 on the CI Mac.
+**Reranker:** off by default and never bundled. Where an enabled runtime offers reranking (L09), the user may switch it on to rerank the top 20; it falls back to the fused order after 1.5 s. It becomes recommended only if Q02 shows it raises recall@8.
 
 **Latency requirement:** p95 under 150 ms at 50,000 chunks, excluding query embedding. A failing benchmark is the only reason to revisit A7.
 

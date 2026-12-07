@@ -111,7 +111,7 @@ Automatic retry only before the first `Text` event: at most 2 retries, delay `mi
 
 1. Default stays "session only, never saved". Opt-in `Remember key on this device` stores it via `keyring` under service `neditor.ai`, account `<provider>:<endpoint host>`. Commands: `ai_set_key`, `ai_delete_key`, `ai_has_key`. There is no command that returns a key.
 2. A key is attached only to the host it was saved for. Changing the endpoint requires re-entry.
-3. Remote means: host is not loopback. A remote run requires `remoteAllowed` for the workspace, else `ai.remoteBlocked`. The consent dialog names the host and what is sent. This is enforced in Rust, not in the UI.
+3. Remote is decided by L10, not by the address alone. A remote run requires `remoteAllowed` for the workspace, else `ai.remoteBlocked`. The consent dialog names the host and what is sent. This is enforced in Rust, not in the UI.
 4. Non-loopback endpoints must be `https`. Reuse `net_guard::validate_http_url`. Disable redirects on the AI client.
 5. Never log headers or bodies. `Debug` for the key type prints `***`.
 6. Migrate Agent Workspace, Docs Live and `providerRuntime.ts` callers to `ai_generate`, then delete the webview fetch path. Then remove `https:` from `connect-src` in `tauri.conf.json`, after `rg "fetch\("` shows no remaining remote fetch in `src/`.

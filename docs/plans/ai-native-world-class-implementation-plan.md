@@ -20,6 +20,8 @@
 | --- | --- | --- |
 | `ai-native/00-foundations.md` | F | green build, data safety, editor session, source positions, command registry |
 | `ai-native/10-ai-runtime.md` | R | Rust provider gateway, streaming, keys, errors |
+| `ai-native/15-local-models.md` | L | Ollama, oMLX, Unsloth, Strata and other local runtimes, embeddings, image providers |
+| `ai-native/65-visual-generation.md` | V | diagrams, SVG, tracing images into SVG, image generation |
 | `ai-native/20-inline-ai.md` | I | context assembly, prompts, patches, review UI, ledger, ghost text, agent runs |
 | `ai-native/30-review.md` | C | anchors, comments, suggestions, review queue, memory |
 | `ai-native/40-retrieval-grounding.md` | G | index, chunking, hybrid search, grounded writing, citations |
@@ -41,7 +43,7 @@ v2 had a sound product direction and was not implementable. The defects that wou
 | 6 | The preview HTML has no `data-source-line` attributes | v2 Phase 10 depended on markup that does not exist | F05 |
 | 7 | `vue-tsc` reports 20 errors on the current tree | Phase 0 was unscoped | F01 |
 | 8 | `test:unit` names two test files explicitly | new test files would never run | F02 |
-| 9 | The built-in Mermaid renderer draws flowcharts only | v2 Phase 8 would emit diagrams that show "Unsupported" | P05 |
+| 9 | The built-in Mermaid renderer draws flowcharts only | v2 Phase 8 would emit diagrams that show "Unsupported" | V01 |
 | 10 | PDF export is a hand-written PDF 1.4 writer | v2's tagged, accessible PDF acceptance was impossible | P08 |
 | 11 | Comment markers are appended at the end of the file and carry no anchor; the parser would treat an `id:` field as body text | v2's reanchoring had nothing to anchor | C02 |
 | 12 | Block references, backlinks, daily notes, mail merge, document compare, track changes, snapshots, audit log and workspace search already exist | v2 told the junior to build them again | mapped in section 7 |
@@ -71,7 +73,8 @@ Ordering and completeness errors: the parser and editor prerequisites came after
 | A7 | Retrieval is one SQLite file in app data: FTS5 plus `f32` vector blobs searched exhaustively. No vector database and no `sqlite-vec` until a measured p95 over 150 ms. |
 | A8 | New UI goes in `src/components/<area>/`, new logic in `src/lib/<area>/` (pure, no Vue, no DOM) and `src/composables/`. `App.vue` may only gain mount points and wiring; its line count may not grow in any PR (checked by F02). |
 | A9 | PDF with accessibility tags is produced through Typst. The current writer stays as the fallback until P08 passes. |
-| A10 | Remote AI is opt-in per workspace. Local providers need no opt-in. |
+| A10 | Remote AI is opt-in per workspace. Local providers need no opt-in. Local is defined by L10: a loopback address alone is not proof. |
+| A11 | NEditor is open source and cross-platform. No local runtime, model, GPU or operating system is required; none is bundled or installed without a click; AGPL or non-commercial components are reached over HTTP only, never linked or shipped. |
 
 ### Settings (replaces v2 feature flags)
 
@@ -93,12 +96,12 @@ export interface AiSettings {
 ```text
 M0 Safety      F01 -> F02 -> F03
 M1 Substrate   F04 -> F05 -> F06
-M2 Runtime     R01 -> R02 -> R03 -> R04
+M2 Runtime     R01 -> R02 -> R03 -> R04 -> L01 -> L02 -> L03 -> L04 -> L05 -> L07 -> L08 -> L09 -> L10 -> L12
 M3 Inline AI   S01 -> I01 -> I02 -> I03 -> Q01 -> I04 -> I05 -> I06 -> I07 -> Q02      [release]
 M4 Review      C01 -> C02 -> C03 -> C04 -> C05 -> C06 -> C07                          [release]
-M5 Grounding   G01 -> G02 -> G03 -> G04 -> G05 -> G06 -> G07                          [release]
+M5 Grounding   G01 -> G02 -> G03 -> L06 -> G04 -> G05 -> G06 -> G07                          [release]
 M6 Delivery    S02 -> S03 -> S04 -> S05                                               [release]
-M7 Platform    P01 -> P02 -> P03 -> P04 -> P05 -> P06 -> P07 -> P08 -> P09            [release]
+M7 Platform    P01 -> P02 -> P03 -> P04 -> V01 -> V02 -> L11 -> V03 -> V04 -> V05 -> P06 -> P07 -> P08 -> P09            [release]
 M8 Experience  X01 -> X02 -> X03 -> X04 -> X05 -> X06 -> X07 -> X08 -> X09            [release]
 M9 Frontier    I08 -> I09 -> X10                                                      [release]
 ```
@@ -129,6 +132,8 @@ Every new dependency gets a row in `docs/dependency-admission.md` in the same PR
 | npm `approx-string-match` ^2.0 | anchor recovery |
 | npm `dompurify` ^3.5 | SVG sanitising |
 | npm `mermaid` ^12 (lazy chunk) | non-flowchart diagrams |
+| crate `image` (png, jpeg, webp only) | validate, re-encode and pad images |
+| crate `async-trait` | runtime trait |
 | crate `reqwest` 0.13 (rustls, stream, json), `tokio-util`, `futures-util` | provider gateway |
 | crate `keyring` 4 | opt-in key storage |
 | crate `uuid` (v7) | ids |
@@ -152,7 +157,7 @@ Nothing else is added without amending this table.
 | Phase 6, 11 | X01 to X06 | `Sidebar.vue`, `CommandPalette.vue` |
 | Phase 7.1 | P09 | `source_mapping.rs` includes |
 | Phase 7.2, 7.3, 12.1, 12.5 | P06, P07 | `documentLayout.ts`, `frontMatter.ts`, `cli.rs` |
-| Phase 8 | P05 | `transforms/diagram.rs` |
+| Phase 8 | V01 to V05 | `transforms/diagram.rs` |
 | Phase 9 | P01 to P03 | `html_preview.rs`, `rich_blocks.rs` |
 | Phase 10 | F05, P04 | `syncScrollPosition` |
 | Phase 12.2, 12.3, 12.7 | C03, C05, S04 | `track_changes.rs`, `document_compare.rs` |
