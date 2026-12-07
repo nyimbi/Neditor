@@ -7,9 +7,9 @@
 
 ## 1. How to execute
 
-1. Read this file, then the workstream file for your task. Do not read ahead.
+1. Read this file, `ai-native/01-task-format.md`, then the workstream file for your task.
 2. Take tasks in the order of section 5. A task starts only when its dependencies are merged.
-3. One task is one pull request. Write the listed tests first, watch them fail, implement, run the gate.
+3. One task (a dotted id such as `F04.2`) is one pull request. Write the listed tests first, watch them fail, implement, run the gate. A bare id such as `F04` means the whole group.
 4. Gate for every PR: `pnpm run gate` (created in task F02). Never merge on a red gate.
 5. If the code contradicts this plan (a named symbol is missing or behaves differently), stop, record the difference in the PR, and ask. Do not improvise an architecture.
 6. Numbers marked **[tunable]** are starting values. Change them only through the eval harness (task Q02), with the before and after scores in the PR.
@@ -83,7 +83,7 @@ Stored in workspace persistence under `ai`. Defaults are safe: a new feature is 
 ```ts
 export interface AiSettings {
   inline: boolean;                      // false until M3 exit
-  remoteAllowed: boolean;               // false; set true by an explicit consent dialog (R04)
+  remoteAllowed: boolean;               // display copy; Rust owns consent in ai/policy.json (R04)
   grounding: "free" | "prefer" | "strict"; // "free"
   ghostText: boolean;                   // false
   agentRuns: boolean;                   // false
@@ -93,24 +93,314 @@ export interface AiSettings {
 
 ## 5. Order of work
 
-```text
-M0 Safety      F01 -> F02 -> F03
-M1 Substrate   F04 -> F05 -> F06
-M2 Runtime     R01 -> R02 -> R03 -> R04 -> L01 -> L02 -> L03 -> L04 -> L05 -> L07 -> L08 -> L09 -> L10 -> L12
-M3 Inline AI   S01 -> I01 -> I02 -> I03 -> Q01 -> I04 -> I05 -> I06 -> I07 -> Q02      [release]
-M4 Review      C01 -> C02 -> C03 -> C04 -> C05 -> C06 -> C07                          [release]
-M5 Grounding   G01 -> G02 -> G03 -> L06 -> G04 -> G05 -> G06 -> G07                          [release]
-M6 Delivery    S02 -> S03 -> S04 -> S05                                               [release]
-M7 Platform    P01 -> P02 -> P03 -> P04 -> V01 -> V02 -> L11 -> V03 -> V04 -> V05 -> P06 -> P07 -> P08 -> P09            [release]
-M8 Experience  X01 -> X02 -> X03 -> X04 -> X05 -> X06 -> X07 -> X08 -> X09            [release]
-M9 Frontier    I08 -> I09 -> X10                                                      [release]
-```
+Milestones: M0 safety, M1 editor and parser substrate, M2 AI runtime and local runtimes, M3 inline AI (release), M4 review (release), M5 grounding (release), M6 delivery (release), M7 document platform and visuals (release), M8 experience (release), M9 frontier (release).
 
-Parallel lanes allowed after M1: R (one engineer), P01 to P04 (a second). `src/App.vue` and `src/stores/documents.ts` are single-writer files: two open PRs may not both touch them.
+The table below is generated from each task's `Depends` field by `node scripts/check-plan.mjs --write`. Edit the tasks, not the table. Take tasks top to bottom; tasks whose dependencies are merged may run in parallel, except that `src/App.vue` and `src/stores/documents.ts` are single-writer files.
+
+<!-- plan-order:begin -->
+
+### M0
+
+| Task | Title | After |
+| --- | --- | --- |
+| F01.1 | Fix the type errors | none |
+| F01.2 | Make unit, build and Rust runs green | F01.1 |
+| F02.1 | Discover tests and add the gate | F01 |
+| F02.2 | Run the gate in CI | F02.1 |
+| F02.3 | Add UUIDv7 ids | F01 |
+| F02.4 | Add the IPC error type | F02.1 |
+| F03.1 | Make debounced commits carry their document | F02.1 |
+| F03.2 | Write atomically and return a coded conflict | F02.4 |
+| F03.3 | Derive one save state | F03.1, F03.2 |
+| F03.4 | Resolve external changes | F03.3 |
+
+### M1
+
+| Task | Title | After |
+| --- | --- | --- |
+| F04.1 | Parse document structure | F02.1 |
+| F04.2 | Add tracked ranges | F02.1 |
+| F04.3 | Keep one editor state per tab | F04.2, F03.4 |
+| F04.4 | Sync text and split panes by changes | F04.3 |
+| F05.1 | Emit source attributes and heading ids from parser events | F02.1 |
+| F05.2 | Cover custom renderers and strip on export | F05.1 |
+| F06.1 | Create the registry | F02.1 |
+| F06.2 | Migrate File and Edit commands | F06.1 |
+| F06.3 | Migrate Insert, Export and Format commands | F06.2 |
+| F06.4 | Migrate AI, Review and View commands | F06.3 |
+
+### M2
+
+| Task | Title | After |
+| --- | --- | --- |
+| R01.1 | Define the request, event and HTTP types | F02.4 |
+| L01.1 | Classify locality for address and Ollama facts | R01.1 |
+| L01.2 | Fetch and cache Ollama model facts | L01.1 |
+| L10.1 | Complete the classification table | L01.1 |
+| R01.2 | Decode SSE and NDJSON | R01.1 |
+| R02.1 | Define ProviderAdapter and the OpenAI-compatible adapter | R01.2 |
+| R01.3 | Run and cancel streams | R01.2, R02.1 |
+| L12.1 | Add the fake runtime server | R01.3 |
+| L12.2 | Record fixtures from real servers | L12.1 |
+| R02.2 | Add the Anthropic adapter | R02.1 |
+| R02.3 | Add the OpenAI Responses and Gemini adapters | R02.1 |
+| R02.4 | Add the Ollama adapter | R02.1 |
+| R03.1 | Classify errors | R01.3 |
+| R03.2 | Retry only before output starts | R03.1 |
+| R04.1 | Store keys per host | R01.3 |
+| R04.2 | Add the egress policy and AiSettings | R04.1 |
+| R04.3 | Enforce locality and consent in the gateway | R04.2, L01.2, L10.1 |
+| L02.1 | List Ollama models | L01.2, R04.3 |
+| L02.2 | Probe model health | L02.1 |
+| L02.3 | Show the local models panel | L02.2 |
+| L03.1 | Define roles and resolution | L02.1 |
+| L03.2 | Add the role picker | L03.1, L02.3, L02.2 |
+| L04.1 | Apply context, keep-alive and thinking rules | L02.2, R02.4, L03.1 |
+| L04.2 | Queue requests per host and repair structured output | L04.1, R03.2 |
+| L08.1 | Define LocalRuntime and wrap Ollama | L02.2, L04.1, R02.4 |
+| L08.2 | Detect runtimes | L08.1, L12.1 |
+| L09.1 | Add the OpenAI-style runtime | L08.2, L10.1 |
+| L09.2 | Add the oMLX runtime | L09.1 |
+| L09.3 | Add the Unsloth and Strata runtimes | L09.1 |
+| L10.2 | Add the trust tick | L10.1, R04.2, L08.2 |
+| R02.5 | List models and drop hardcoded ids | R02.2, R02.3, R04.3 |
+| R04.4 | Move Agent Workspace to the gateway | R04.3, R03.2, R02.4 |
+| R04.5 | Move deep research and Docs Live to the gateway | R04.4 |
+| R04.6 | Delete the webview provider path | R04.5 |
+| R04.7 | Move publishing to Rust and narrow the CSP | R04.6 |
+| L07.1 | Enforce Local only in Rust | R04.3, R04.7 |
+| L05.1 | Pull and delete over HTTP | L02.3, L07.1 |
+| L05.2 | Ship a recommended list | L05.1 |
+| L05.3 | Delete the old Ollama code | L05.2, L03.2, R04.7 |
+| L12.3 | Document local setup | L09, L05.3 |
+
+### M3
+
+| Task | Title | After |
+| --- | --- | --- |
+| I01.1 | Define run types and the run reducer | F02 |
+| I01.2 | Add the AI run store and default scope | I01.1, F04 |
+| I02.1 | Estimate tokens and truncate on boundaries | F02 |
+| I04.1 | Compute hunks and plan a safe apply | I01.1, F04 |
+| I06.1 | Append run records in Rust | R01 |
+| Q01.1 | Sanitise preview HTML and pin the image policy | F02 |
+| Q02.1 | Define the case format and deterministic checks | F02 |
+| Q02.2 | Add the ned ai-generate command | R01, R02, R04, L10 |
+| S01.1 | Implement redact() in TypeScript and Rust | F02 |
+| I02.2 | Build the context bundle | I02.1, I01.1, S01.1, F04 |
+| I03.1 | Build prompts | I02.2 |
+| I03.2 | Validate and neutralise model output | I03.1 |
+| I04.2 | Run, stream, cancel and apply | I01.2, I03.2, I04.1, R01, R02, R03, R04, L01, L02, L03, L04, L10 |
+| I05.1 | Add the inline AI bar | I04.2, F06 |
+| I05.2 | Review hunks inline | I05.1 |
+| I05.3 | Review section and document rewrites in a scratch editor | I05.2 |
+| I05.4 | Run document scope in two stages | I05.3 |
+| I06.2 | Record runs, show context used, mark provenance | I06.1, I05.2 |
+| I07.1 | Register AI commands | I05.1, F06 |
+| Q01.2 | Add the injection corpus and system assertions | I02.2, I03.2, I04.1 |
+| Q02.3 | Add the runner with the edit and continue suites | Q02.1, Q02.2, I02.2, I03.2, F02 |
+| Q02.4 | Add judge scoring and measure its agreement | Q02.3 |
+| Q02.5 | Show local AI usage metrics | I06.2 |
+| S01.2 | Redact every Rust output path | S01.1 |
+| S01.3 | Add the redaction canary over every export entry point | S01.2 |
+| S01.4 | Add the redact selection command | S01.1, F04, F06 |
+| I07.2 | Run the M3 demo and turn inline AI on | I05.4, I06.2, I07.1, S01, Q01, Q02.3 |
+| L07.2 | Run the inline demo with Local only | L07.1, I07 |
+
+### M4
+
+| Task | Title | After |
+| --- | --- | --- |
+| C01.1 | Create and resolve text anchors | F04 |
+| C01.2 | Add the anchor corpus | C01.1 |
+| C02.1 | Parse and write comment markers with ids | F02 |
+| C02.2 | Define threads and reconcile marker with sidecar | C01.1, C02.1 |
+| C02.3 | Load, save and move sidecars in Rust | C02.2 |
+| C02.4 | Add the review store and creation flow | C02.3 |
+| C03.1 | Port suggestion parsing and resolution to TypeScript | F02 |
+| C03.4 | Handle pending suggestions at export | C03.1 |
+| C04.1 | Render a comment thread | C02.4, F06 |
+| C03.2 | Keep AI hunks as suggestions and resolve by scope | C03.1, C04.1, I04 |
+| C03.3 | Add suggest mode | C03.1, C03.2 |
+| C04.2 | Show markers and register comment commands | C04.1, F05 |
+| C04.3 | Re-anchor lost comments | C04.1 |
+| C05.1 | Collect review items | C02.2, C03.1 |
+| C05.2 | Build the queue panel and guard approval | C05.1, C04.1, I04 |
+| C06.1 | Build and validate comment responses | C02.2, I02.2, I03 |
+| C06.2 | Add Respond with AI to a thread | C06.1, C04.1, I04 |
+| C06.3 | Run deterministic review passes | C05.1, C01.1 |
+| C06.4 | Run model review passes | C06.3, C05.2, I03 |
+| C06.5 | Build the compliance matrix | C06.4 |
+| C07.1 | Select memory entries and detect conflicts | I02.2 |
+| C07.2 | Store global and workspace memory | C07.1, C02.3 |
+| C07.3 | Add the memory panel | C07.2, C06.2 |
+| I02.3 | Feed reviewed memory into the rules part | I04.2, C07 |
+| Q02.6 | Add the respond suite | Q02.3, C06 |
+
+### M5
+
+| Task | Title | After |
+| --- | --- | --- |
+| G01.1 | Open and migrate the index database | F02, R01 |
+| G02.1 | Split Markdown into heading units and pack blocks | G01.1, S01 |
+| G02.2 | Split oversize blocks and merge small units | G02.1 |
+| G03.1 | Ingest a workspace incrementally | G02.2 |
+| G03.2 | Run indexing in the background | G03.1 |
+| G03.3 | Watch the workspace | G03.2 |
+| G04.1 | Lexical search with rank fusion | G03.1 |
+| G05.1 | Model sources and select them for a run | G04.1, I02.2 |
+| G05.2 | Build the sources panel | G05.1, G03.2, I06, C06.5 |
+| G05.3 | Save a web page as a source | G05.2 |
+| G06.1 | Capture citations from any provider | G05.1, R02, I03 |
+| G06.2 | Verify citations deterministically | G06.1 |
+| G06.3 | Render citations into Markdown | G06.1 |
+| G06.4 | Apply grounding modes to runs | G06.2, G06.3, G05.2, I04 |
+| G06.5 | Add the advisory support check | G06.4 |
+| G07.1 | Convert bibliography entries to hayagriva | F02 |
+| G07.2 | Render with CSL styles | G07.1 |
+| G07.3 | Add the citation picker | F06, F04, G07.2, G05.2 |
+| G07.4 | Show cited, uncited and missing entries | G07.3 |
+| G07.5 | Import Zotero CSV and PDF annotations | G07.4, G03.1 |
+| I02.4 | Add the grounding selector to the inline bar | I05.1, G06.4 |
+| L06.1 | Embed text with per-model templates | L08.2, L04.2 |
+| G03.4 | Embed pending chunks | G03.2, L06.1, L08 |
+| G04.2 | Add vector and link lists | G04.1, G03.4 |
+| G04.3 | Add the optional reranker | G04.2, L09 |
+| G04.4 | Measure retrieval quality and latency | G04.2, Q02.3 |
+| L06.2 | Search images by text | L06.1, G01, G03, F06.4 |
+| Q02.7 | Choose the embedding default from retrieval results | G04.4, L06.1 |
+| Q02.8 | Add the grounded and RFP suites | Q02.3, G06, I02.4 |
+
+### M6
+
+| Task | Title | After |
+| --- | --- | --- |
+| S02.1 | Build a deterministic packet with a dry run | S01.2, C02 |
+| S02.2 | Render the read-only review page | S02.1, C02 |
+| S02.3 | Add the share preview dialog and canary entry | S02.2, S01.3, F06 |
+| S04.1 | Store releases as protected snapshots | S01.1 |
+| S04.2 | Compare by block, then by character | I04.1 |
+| S03.1 | Summarise changes from facts | S04.2, C02, I06.1 |
+| Q02.9 | Add the export-ready suite and summary cases | Q02.3, S03.1 |
+| S03.2 | Put the summary in the packet | S03.1, S02.3, I04.2 |
+| S04.3 | Compare releases and git revisions in the UI | S04.1, S04.2, F06 |
+| S04.4 | Add document modes and the approval record | F04, F06, C03 |
+| S05.1 | Require a one-time confirmation for publishing | C02, C03 |
+| S05.2 | Add the publish dialog | S05.1 |
+| S05.3 | Enforce workspace trust in Rust | R04 |
+| S05.4 | Ask for workspace trust | S05.3, F06 |
+
+### M7
+
+| Task | Title | After |
+| --- | --- | --- |
+| L11.1 | Validate and write generated images | R01.3 |
+| L11.2 | Generate images | L11.1, L08.2, L07.1 |
+| P01.1 | Add the Dialect type and gate parser options and passes | F05 |
+| P01.2 | Render wiki links from parser events and match the editor grammar | P01.1 |
+| P01.3 | Add the CommonMark conformance test | P01.1 |
+| P02.1 | Parse math with pulldown and delete the Rust TeX renderer | P01.1 |
+| P02.2 | Render preview math through one KaTeX wrapper with macros | P02.1 |
+| P02.3 | Send MathML to HTML and EPUB exports | P02.2 |
+| P02.4 | Convert MathML to OMML | P02.3 |
+| P02.5 | Put OMML into DOCX | P02.4 |
+| P03.1 | Add golden fixtures and the equation export smoke test | P01, P02 |
+| P04.1 | Build the line-to-offset map | F05 |
+| P04.2 | Drive both panes from the map | P04.1 |
+| P06.1 | Implement FormatProfile and resolve_format | none |
+| P06.2 | Apply the profile to preview, HTML and EPUB | P06.1 |
+| P06.3 | Write named DOCX styles | P06.1 |
+| P06.4 | Apply PPTX theme and add the CLI command | P06.1 |
+| P06.5 | Add the style inspector | P06.2, F06 |
+| P07.1 | Add DiagnosticFix and the document checks | P06.1 |
+| P07.2 | Add DOCX watermark and report ignored layout | P07.1 |
+| P08.1 | Ship the Typst sidecar and vendor mitex | none |
+| P08.2 | Write block elements | P06.1, P08.1 |
+| P08.3 | Write inline content | P08.2, P02.1 |
+| P08.4 | Write tables, figures, math and transforms | P08.3, P02.2 |
+| P08.5 | Apply page setup and run the compiler | P08.4 |
+| P08.6 | Wire the export, validate with veraPDF and switch the default | P08.5, P07.1 |
+| P09.1 | Add the large-book benchmark | none |
+| P09.2 | Stop copying the document on every keystroke | P09.1, F04 |
+| P09.3 | Extract segment summaries | P09.1, P01.1 |
+| P09.4 | Build the global model | P09.3 |
+| P09.5 | Render segments with a cache and prove equivalence | P09.4 |
+| P09.6 | Open a book as a workspace | P09.5 |
+| P09.7 | Run export and indexing as cancellable background jobs | P09.6 |
+| V01.1 | Render Mermaid in the preview | P02.3 |
+| V01.2 | Include Mermaid diagrams in exports | V01.1, P08.4 |
+| V01.3 | Define visual generation output and its checks | R01 |
+| V01.4 | Add the Insert visual command | V01.1, V01.3, I04, F06, R02 |
+| V02.1 | Write the pure SVG stream and cleanup functions | none |
+| V02.2 | Prepare the input image and save assets in Rust | P02.4 |
+| V02.3 | Stream a trace from a runtime | R01, R02, L10, V02.2 |
+| V02.4 | Register the tracer role, its probe and the setup recipes | L03, L12, V02.1, V02.3 |
+| V02.5 | Send image blocks to every provider | R01, R02, L03 |
+| V02.6 | Build the review dialog and sanitiser | V02.1, V02.2, V02.3, V02.4, V02.5, I04 |
+| V02.7 | Add the entry points | V02.6, F06 |
+| V03.1 | Edit one label in place | V02.7 |
+| V03.2 | Retrace and convert to Mermaid | V03.1, V01.4, V02.5 |
+| V04.1 | Compose the prompt and route label requests | V01.3 |
+| V04.2 | Add the Generate image dialog | V04.1, V02.2, L11, I04, F06 |
+| V05.1 | Add the trace evaluation suite | Q02.3, V02.3, V02.1 |
+
+### M8
+
+| Task | Title | After |
+| --- | --- | --- |
+| X01.1 | Model rail state | F06 |
+| X01.2 | Split the sidebar into two rails | X01.1 |
+| X01.3 | Add the top bar and trim the status bar | X01.2, F03 |
+| X01.4 | List background jobs in one popover | X01.3 |
+| X02.1 | Offer starting points on an empty document | X01.3 |
+| X02.2 | Generate and parse an outline | R02, I04, Q01 |
+| X02.3 | Build the guided create dialog | X02.2, I05 |
+| X02.4 | Show a selection bar | I05, I07, C05, S01 |
+| X02.5 | Drive palette and slash menu from the registry | F06 |
+| X03.1 | Compute matches | F04 |
+| X03.2 | Run regular expressions in a worker | X03.1 |
+| X03.3 | Build the find panel | X03.2, X01.2 |
+| X04.1 | Make table round trips lossless | F04, X01.2 |
+| X04.2 | Import assets safely | F02 |
+| X04.3 | Handle image drop and paste | X04.2, F04 |
+| X04.4 | List missing and unused assets | X04.3, X01.2 |
+| X04.5 | Offer paste conversions | X04.1, F04 |
+| X05.1 | Compute fix edits | P07, F04 |
+| X05.2 | Apply fixes from Issues and preview | X05.1, F05, X01.2 |
+| X06.1 | Add reading mode | F05, X01.3 |
+| X06.2 | Show hover cards | X06.1 |
+| X06.3 | Add reading aids | X06.1, I04, C05, C06, S03 |
+| X06.4 | Improve focus and comfort settings | F04 |
+| X07.1 | Resolve block ids and expand embeds | F05, P07 |
+| X07.2 | Index links for backlinks and graph | G01, X07.1 |
+| X07.3 | Capture notes and triage the inbox | I04, F03 |
+| X07.4 | Save searches | X03.3, G01 |
+| X07.5 | Draw the document map | F04, C05, X01.2 |
+| X08.1 | Number captions and complete references | F04, P07 |
+| X08.2 | Add endnotes and fields | P06, P07 |
+| X08.3 | Preview mail merge | F06 |
+| X09.1 | Define the recipe format | C07, P06, S05 |
+| X09.2 | Create from and save recipes | X09.1, X02.1 |
+
+### M9
+
+| Task | Title | After |
+| --- | --- | --- |
+| I08.1 | Decide when to suggest and keep suggestion state | F04 |
+| I08.2 | Add the completion command | R01, R02, L03, L04, L09, L10 |
+| I08.3 | Show and accept ghost text | I08.1, I08.2, S01.1 |
+| I09.1 | Define the closed tool set | F04, C04, C05, G04.2 |
+| I09.2 | Plan, approve and loop within limits | I09.1, R01, R02, L03, L04, S05 |
+| I09.3 | Show agent progress and queue proposals | I09.2, C05 |
+| X10.1 | Write the plugin design | I09, Q01, S05 |
+
+<!-- plan-order:end -->
 
 Milestone exit: every task accepted, gate green, the milestone's demo script run by someone who did not write the code, and from M3 on, no eval score below the recorded baseline.
 
 ## 6. Shared contracts
+
+Contract owners and locations are listed in `ai-native/01-task-format.md`.
 
 IDs are UUIDv7 strings from `src/lib/ids.ts` (created in F02; no dependency: 48-bit millisecond timestamp plus `crypto.getRandomValues`) and `uuid` crate feature `v7` in Rust.
 
@@ -130,7 +420,7 @@ Every new dependency gets a row in `docs/dependency-admission.md` in the same PR
 | --- | --- |
 | npm `@codemirror/merge` ^6.13 | diff computation and section review editor |
 | npm `approx-string-match` ^2.0 | anchor recovery |
-| npm `dompurify` ^3.5 | SVG sanitising |
+| npm `dompurify` ^3.5 | preview HTML and SVG sanitising |
 | npm `mermaid` ^12 (lazy chunk) | non-flowchart diagrams |
 | crate `image` (png, jpeg, webp only) | validate, re-encode and pad images |
 | crate `async-trait` | runtime trait |
@@ -142,6 +432,12 @@ Every new dependency gets a row in `docs/dependency-admission.md` in the same PR
 | `typst` CLI 0.15 sidecar, `mitex` Typst package (vendored) | tagged PDF and PDF math |
 | veraPDF (CI only) | PDF/UA validation |
 | OpenDyslexic font (bundled) | reading comfort |
+| crate `tokio`, `base64` | async runtime features and image payloads |
+| crate `sysinfo` | memory and hardware hints for local models |
+| crate `trash` | recoverable file deletion |
+| crate `roxmltree` | MathML to OMML conversion |
+| CommonMark `spec.json` (test data, CC BY-SA) | dialect conformance |
+| CSL styles bundled by `hayagriva` (CC BY-SA 3.0) | ship the attribution notice |
 
 Nothing else is added without amending this table.
 
