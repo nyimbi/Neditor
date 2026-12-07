@@ -28,6 +28,8 @@ dependency.
 | `@codemirror/language` | `^6.12.3` | MIT | Language extension support | Bundled frontend | Required for Markdown tooling | Local document text only |
 | `@codemirror/lang-markdown` | `^6.5.0` | MIT | Markdown syntax support | Bundled frontend | Required by CodeMirror Markdown use | Local document text only |
 | `@codemirror/search` | `^6.7.0` | MIT | Find/search keymaps | Bundled frontend | In-house search possible but lower quality | Local document text only |
+| `katex` | `^0.17.0` | MIT | Math rendering in preview | Bundled frontend | Writing a TeX layout engine is out of scope | Renders local document math only |
+| `@types/katex` | `^0.16.8` | MIT | Type declarations for KaTeX | Types only, no runtime code | Hand-written declarations drift | None |
 | `@codemirror/autocomplete` | `^6.20.2` | MIT | Future snippets/completions | Bundled frontend | Could defer; useful for commands/snippets | Local document text only |
 | `@codemirror/lint` | `^6.9.6` | MIT | Future diagnostics gutter integration | Bundled frontend | Could render diagnostics manually | Local document text only |
 | `@codemirror/lang-python` | `^6` | MIT | Python syntax highlighting in code fences | Bundled frontend | Language server or regex highlight not practical | Local document text only |
@@ -62,6 +64,14 @@ dependency.
 | `tauri-plugin-dialog` | `2` | MIT/Apache-2.0 | Native dialogs | Linked plugin | Required for native dialogs | User-triggered file paths |
 | `tauri-plugin-fs` | `2` | MIT/Apache-2.0 | Scoped filesystem support and native file watching for root/include refresh | Linked plugin | Rust commands cover complex flows; polling is less responsive for watch workflows | Scope carefully; watcher events stay local |
 | `tauri-plugin-opener` | `2` | MIT/Apache-2.0 | Open/reveal artifacts | Linked plugin | Platform-specific code possible | User-triggered only |
+| `tauri-plugin-updater` | `2` | MIT/Apache-2.0 | Signed in-app updates | Linked library | Manual download instructions | Fetches the update manifest from the configured server |
+| `tauri-plugin-deep-link` | `2` | MIT/Apache-2.0 | Open NEditor from its URL scheme | Linked library | Platform-specific registration code | Incoming URLs are untrusted input |
+| `arboard` | `3` | MIT/Apache-2.0 | Rich clipboard export | Linked library | Per-platform clipboard code | Writes the clipboard on user action |
+| `dirs` | `5` | MIT/Apache-2.0 | Platform config and data directories | Linked library | Hand-written per-OS paths | Chooses local storage locations |
+| `tempfile` | `3` | MIT/Apache-2.0 | Safe temporary files for transforms and imports | Linked library | Manual naming risks collisions | Files are removed on drop |
+| `tiny_http` | `0.12` | MIT/Apache-2.0 | Small local HTTP server for the CLI | Linked library | Hand-written HTTP parsing is unsafe | Binds 127.0.0.1 only |
+| `toml` | `0.8` | MIT/Apache-2.0 | Parse TOML in structured transforms | Linked library | Hand-written parser | Parses local document blocks |
+| `which` | `6` | MIT | Locate external tools on PATH | Linked library | Manual PATH search differs per OS | Finds executables; running them stays trust-gated |
 | `tauri-plugin-shell` | `2` | MIT/Apache-2.0 | Scoped external engine support | Linked plugin | Rust `Command` possible | Requires no shell interpolation |
 | `tauri-plugin-store` | `2` | MIT/Apache-2.0 | Preferences storage | Linked plugin | JSON store possible | Local app data only |
 | `tauri-plugin-window-state` | `2` | MIT/Apache-2.0 | Window state persistence | Linked plugin | Small custom store possible | Local app data only |

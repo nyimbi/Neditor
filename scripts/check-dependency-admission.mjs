@@ -42,7 +42,7 @@ requireEqual(
 requireIncludes(licenseText, "MIT License", "LICENSE must contain the MIT license title");
 requireIncludes(
   licenseText,
-  "Copyright (c) 2026 NEditor Contributors",
+  "Copyright (c) 2026 Nyimbi Odero and contributors",
   "LICENSE must name the NEditor copyright holder",
 );
 requireIncludes(
