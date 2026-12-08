@@ -189,13 +189,19 @@ export function saveState(doc: OpenDocument): SaveState;
 - **Files:**
   - modify `src/lib/conflict.ts`
   - modify `src/stores/documents.ts`
+  - modify `src/components/StatusBar.vue`
   - modify `src/App.vue`
+  - modify `e2e/app-workflows.spec.ts`
+  - modify `tests/frontend-unit.test.ts`
   - new `e2e/save-conflict.spec.ts`
 - **Steps:**
-  1. On a watcher result whose hash differs from `diskHash`: clean buffer, reload and update `diskHash` (F04.3 later makes the reload one undoable edit); dirty buffer, set `external = "conflict"`.
-  2. The existing conflict dialog offers exactly three actions. `Keep mine`: snapshot the disk text, then save with the new disk hash. `Take theirs`: snapshot the buffer, then reload. `Compare`: call `compare_documents` with both texts and leave the state unchanged.
-  3. A second external write while the dialog is open updates the stored external text and hash.
-- **Tests:** `e2e/save-conflict.spec.ts`: dirty buffer plus external change shows the dialog; each of the three actions leaves the expected text
+  1. First, as its own commit, close a hole left by F03.3. In `saveActive`, delete the line that copies `metadata.hash` into an empty `doc.diskHash`. Compare and send `doc.diskHash || doc.savedHash` instead. A document with neither hash, whose file exists, is a conflict.
+  2. On a watcher result whose hash differs from `diskHash`: clean buffer, reload and update `diskHash` (F04.3 later makes the reload one undoable edit); dirty buffer, set `external = "conflict"`.
+  3. The dialog footer keeps three buttons: `Keep mine` (was `Keep local`), `Save copy` (unchanged), `Take theirs` (was `Accept external`). There is no Compare button: the side-by-side view and the merge tools already compare. Do not touch `compare_documents`. Give the two `StatusBar.vue` buttons the same names and the same store actions. Update the button names in the app's native workflow self-test.
+  4. `Keep mine` on a `root` conflict: call `create_snapshot` with the external text and label `pre-keep-mine`, then save the buffer with `expected_hash` equal to the external hash. If the snapshot fails, write nothing and leave the dialog open. If the save returns `save.conflict`, leave the dialog open with the newer external text and hash. Other conflict reasons keep their current behaviour.
+  5. `Take theirs` keeps its current behaviour, which already snapshots the buffer before reloading.
+  6. A second external write while the dialog is open updates the stored external text and hash.
+- **Tests:** `e2e/save-conflict.spec.ts`: dirty buffer plus external change shows the dialog; `Keep mine` writes the buffer and snapshots the external text; `Take theirs` loads the external text; `Save copy` leaves the original file alone; a document without `diskHash` whose file changed is not overwritten. Existing tests that expect `Keep local` to leave the file unsaved change with this behaviour.
 - **Accept:** `pnpm run test:e2e` passes
 
 ## F04 EditorSession

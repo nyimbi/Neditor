@@ -29,7 +29,7 @@
 
 ### Traps already hit
 
-- `src/App.vue` has an exact line limit (`scripts/app-size.limit`). Put new code in `src/lib`, `src/components` or `src/composables`, and lower the limit when the file shrinks.
+- `src/App.vue` has an exact line limit (`scripts/app-size.limit`). Put new code in `src/lib`, `src/components` or `src/composables`, and lower the limit when the file shrinks. Never join statements onto one line to fit. If a task needs wiring lines there, raise the limit by exactly those lines (20 at most) and say so in the commit message.
 - Browser tests use port 4317 (`NEDITOR_E2E_PORT` overrides it). Other projects' servers may be running: never kill them.
 - Browser tests switch panels and views through `window.__NEDITOR_APP_E2E__`, because the workbench hides those toolbar rows.
 - Status bar messages are soon replaced by preview timing. Assert on document text instead.

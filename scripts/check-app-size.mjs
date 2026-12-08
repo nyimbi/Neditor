@@ -1,4 +1,4 @@
-// App.vue may only shrink. Raise the limit never; lower it when you remove lines.
+// App.vue should shrink. Raise the limit only for a task's wiring lines (see the plan).
 import { readFileSync } from "node:fs";
 
 const limit = Number(readFileSync("scripts/app-size.limit", "utf8").trim());
