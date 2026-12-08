@@ -3813,7 +3813,6 @@ test("manages transform templates and inserts reusable workflows", async ({ page
 
   await expect.poll(() => editorText(page)).toContain("weight_kg = 72");
   await expect.poll(() => editorText(page)).toContain("Total dose: {{=total_dose_mg}} mg");
-  await expect(page.locator(".status-bar")).toContainText("Inserted Dose by weight template");
 
   await templateFilters.getByLabel("Category").selectOption("Charts");
   await templateFilters.getByLabel("Transform").selectOption("chart");

@@ -5,6 +5,47 @@
 - **Revised:** 2026-12-07, after a code review and primary-source research
 - **Audience:** a junior engineer. Every technical choice is made here or in a workstream file.
 
+## Start here (implementer handoff, 2026-12-08)
+
+### Where things stand
+
+- `F01.1`, `F01.2` and `F02.1` are done. `pnpm run gate` is the one command that must pass.
+- `F02.2` is written (`.github/workflows/gate.yml`) but not closed.
+- No AI feature in this plan has been built yet.
+
+### Do this, in order
+
+1. Close `F02.2`. Run `gh run list --workflow=gate.yml --limit 3`. When one run is green on both macOS and Linux, add `- **Done:** <date>` under `F02.2` in `ai-native/00-foundations.md` and run `node scripts/check-plan.mjs --write`. Until then the plan checker reports that `gate.yml` already exists. If a leg is red, read `gh run view <id> --log-failed` and fix the cause first.
+2. `F02.3` (UUIDv7 ids), then `F02.4` (IPC error type).
+3. `F03` (save safety), then continue down the order table below, one task at a time.
+
+### Rules for every task
+
+- Read [the task format](ai-native/01-task-format.md) and your task. Read nothing else unless the task names it.
+- One task per commit. Run `pnpm run gate` and commit only if it exits 0. Push after each commit.
+- Then mark the task done and run `node scripts/check-plan.mjs --write`.
+- Never weaken, skip or delete a test to get green. If a step does not match the code, stop and report it.
+- Commit messages carry no AI attribution lines. Do not use em or en dashes anywhere.
+
+### Traps already hit
+
+- `src/App.vue` has an exact line limit (`scripts/app-size.limit`). Put new code in `src/lib`, `src/components` or `src/composables`, and lower the limit when the file shrinks.
+- Browser tests use port 4317 (`NEDITOR_E2E_PORT` overrides it). Other projects' servers may be running: never kill them.
+- Browser tests switch panels and views through `window.__NEDITOR_APP_E2E__`, because the workbench hides those toolbar rows.
+- Status bar messages are soon replaced by preview timing. Assert on document text instead.
+- The table editor follows the source cursor. Place the cursor deliberately in tests.
+- For a test that fails only sometimes, reproduce it with `npx playwright test -g "<name>" --repeat-each=40 --workers=12`.
+- Many unit tests search source files for strings. When you move markup, update the file list in the test.
+- Refresh DOM snapshots with `UPDATE_SNAPSHOTS=1 pnpm run test:unit`, and read the diff before committing it.
+
+### Known gaps, not yet fixed
+
+- Flaky browser test, about 1 run in 20 under load: "runs command palette insertion and table editor workflows". It clicks the middle of the editor, so the cursor can land in the other table and the table editor follows it. Moving the cursor to the end of the document is not the fix: later steps then fail. Fix this in the test first.
+- The Rust test `external_transforms_are_trust_gated_and_limited` can exceed its 20 s timeout when the machine is heavily loaded.
+- The preview does not sanitise raw HTML. This is task `Q01.1`.
+- The workbench layout has no on-screen control for editor, split and preview views.
+- Zen mode has no keyboard shortcut on Windows and Linux (use the command palette; Escape leaves it).
+
 ## 1. How to execute
 
 1. Read this file, `ai-native/01-task-format.md`, then the workstream file for your task.
