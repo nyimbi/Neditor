@@ -155,6 +155,7 @@ cancel(): void;
   3. `isStaleSaveConflict` tests `toIpcError(error).code === "save.conflict"`. Update its definition and every `save_file` caller's error handling.
 - **Tests:** `src-tauri/src/tests/file_command_tests.rs`: file changed behind the app gives `save.conflict` and keeps the other writer's bytes; no temp file remains after success or failure; a symlinked target stays a symlink
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-08
 
 ### F03.3 Derive one save state
 - **Milestone:** M0
