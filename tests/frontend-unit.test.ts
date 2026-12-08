@@ -9309,8 +9309,9 @@ test("workbench command bar exposes icon display controls and workflow groups", 
 
   ok(app.includes(':data-toolbar-display="store.toolbarDisplay"'));
   ok(app.includes(':style="appShellStyle"'));
-  ok(app.includes('aria-label="Toolbar button display"'));
-  ok(app.includes('aria-label="Toolbar text size"'));
+  // Display and text-size controls moved from the View toolbar into Settings.
+  ok(app.includes('v-model="store.toolbarDisplay"'));
+  ok(app.includes("Toolbar text size"));
   ok(app.includes('aria-label="Screen-reader and accessibility QA"'));
   ok(app.includes("accessibilityQaReport"));
   ok(app.includes("openAccessibilityQaPanel"));
@@ -9344,23 +9345,9 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes("toolbarVisibilityMenuOpen"));
   ok(app.includes("Toolbar visibility menu"));
   ok(app.includes("Toolbars hidden"));
-  ok(app.includes("Toolbars hidden:"));
+  // The "Toolbars hidden" banner was removed; collapsed rows keep their own Expand button.
   ok(app.includes("Show all toolbars"));
   ok(app.includes("Open View > Toolbars"));
-  ok(app.includes("hiddenToolbarNames"));
-  ok(app.includes("hiddenToolbarSummary"));
-  ok(app.includes("hiddenToolbarTrayPrompt"));
-  ok(app.includes("hiddenToolbarRecoveryPrompt"));
-  ok(app.includes("hiddenToolbarWorkspacePrompt"));
-  ok(app.includes("hiddenToolbarWorkspaceHelpText"));
-  ok(app.includes("hiddenToolbarTrayHelpText"));
-  ok(app.includes("hiddenToolbarFloatingHint"));
-  ok(app.includes("hiddenToolbarVisibilityMenuHelpText"));
-  ok(app.includes("hiddenToolbarFloatingHelpText"));
-  ok(app.includes("Use Show all or any row button here to unhide toolbars; View > Toolbars has the same controls."));
-  ok(app.includes("Show all hidden toolbar rows"));
-  ok(app.includes("Click to show the ${first.label} toolbar"));
-  ok(app.includes("Click to unhide ${first.label}"));
   ok(app.includes("Show all"));
   ok(app.includes("Show {{ row.label }}"));
   ok(app.includes("Show ${row.label} toolbar"));
@@ -10930,7 +10917,7 @@ test("local verification scripts expose local baseline checks", () => {
   equal(scripts["test:desktop-smoke"], "node scripts/check-desktop-smoke.mjs");
   equal(scripts["test:tauri-webdriver"], "node scripts/run-tauri-webdriver.mjs");
   equal(scripts["test:rendered-exports"], "node scripts/check-rendered-export-audit.mjs");
-  equal(scripts["test:unit"], "vite build --config vite.snapshot.config.ts && node scripts/tsc-large-stack.mjs -p tsconfig.test.json && node --test .tmp-tests/tests/frontend-unit.test.js .tmp-tests/tests/frontend-snapshots.test.js");
+  equal(scripts["test:unit"], "vite build --config vite.snapshot.config.ts && node scripts/tsc-large-stack.mjs -p tsconfig.test.json && node --test --test-force-exit .tmp-tests/tests/frontend-unit.test.js .tmp-tests/tests/frontend-snapshots.test.js");
   equal(scripts["test:e2e"], "node scripts/run-e2e.mjs");
   ok(verification.includes('command("Browser workflow environment", "node", ["scripts/check-e2e-environment.mjs"])'));
   ok(verification.includes('command("Browser workflow suite", "node", ["scripts/run-e2e.mjs"])'));

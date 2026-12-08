@@ -182,7 +182,7 @@
                 </button>
               </header>
               <p class="agent-playbook-meta">
-                {{ agentPlaybookFocusLabel(playbook) }} | {{ agentPlaybookTargets(playbook).map((target) => target.toUpperCase()).join(", ") || "No fixed export target" }}
+                {{ agentPlaybookFocusLabel(playbook) }} | {{ agentPlaybookTargets(playbook).map((target: string) => target.toUpperCase()).join(", ") || "No fixed export target" }}
               </p>
               <dl>
                 <div>
@@ -1031,7 +1031,7 @@
                 Target
                 <select v-model="agentHistoryTargetFilter">
                   <option value="all">All targets</option>
-                  <option v-for="option in agentPlaybookTargetOptions.filter((item) => item.value !== 'all')" :key="option.value" :value="option.value">
+                  <option v-for="option in agentPlaybookTargetOptions.filter((item: Record<string, string>) => item.value !== 'all')" :key="option.value" :value="option.value">
                     {{ option.label }}
                   </option>
                 </select>

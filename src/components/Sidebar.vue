@@ -194,7 +194,6 @@ const store = useDocumentsStore();
 
 const _ctx = inject('sidebarCtx') as Record<string, any>;
 const {
-  active,
   allTaskTags,
   dailyNotesCalendarGrid,
   dailyNotesCalendarMonth,

@@ -1775,7 +1775,6 @@ import {
   type ChartDesignerKind,
 } from "./lib/chartDesigner";
 import {
-  commandSearchText,
   compactCommandKeywords,
   joinCommandDescription,
   type CommandPaletteSearchable,
@@ -2241,16 +2240,6 @@ interface AppMenu {
   label: string;
   groups: AppMenuGroup[];
 }
-function documentTabFileName(document: OpenDocument) {
-  if (!document.path) return "";
-  const fileName = document.path.split(/[\\/]/).pop() || "";
-  return fileName && fileName !== document.title ? fileName : "";
-}
-function documentTabAriaLabel(document: OpenDocument) {
-  const fileName = documentTabFileName(document);
-  const parts = [document.dirty ? "Unsaved" : "", document.title, fileName].filter(Boolean);
-  return parts.join(" ");
-}
 type WindowTitleTarget = {
   setTitle(title: string): Promise<void>;
 };
@@ -2540,6 +2529,10 @@ declare global {
   interface Window {
     __NEDITOR_E2E__?: unknown;
     __NEDITOR_APP_E2E__?: {
+      setViewMode(mode: string): Promise<void>;
+      openAiPaste(): Promise<void>;
+      documentText(): string;
+      useWorkbenchLayout(): Promise<void>;
       setSidebar(panelId: string): Promise<void>;
       selectConfigurationSection(sectionId: string): Promise<void>;
       state(): {
@@ -2727,7 +2720,7 @@ const googleDocsImportStatus = ref("");
 const googleDocsLiveDocumentId = ref("");
 const googleDocsLiveDocumentUrl = ref("");
 const googleDocsReadbackPreview = ref("");
-let googleAuthPollTimer: ReturnType<typeof window.setInterval> | null = null;
+let googleAuthPollTimer: number | null = null;
 const localAgentHandoffBusy = ref(false);
 const localAgentHandoffResult = ref<LocalAgentHandoffResponse | null>(null);
 const localAgentHandoffError = ref("");
@@ -3098,14 +3091,6 @@ function dismissNudge(): void {
 // ── Writing goal ──────────────────────────────────────────────────────────────
 const wordGoalDialogOpen = ref(false);
 const wordGoalInput = ref('');
-
-const wordGoalProgress = computed(() => {
-  const target = store.wordCountTarget;
-  if (!target || target <= 0) return null;
-  const current = activeWordCount.value;
-  const pct = Math.min(100, Math.round((current / target) * 100));
-  return { target, current, pct, done: current >= target };
-});
 
 function openWordGoalDialog(): void {
   wordGoalInput.value = String(store.wordCountTarget || '');
@@ -4097,12 +4082,6 @@ interface CommandToolbarRow {
 
 type CommandAgentRouteId = "docs-live" | "deep-research" | "ai-paste" | "review" | "export" | "outline" | "provider";
 
-interface CommandAgentRouteSuggestion {
-  id: CommandAgentRouteId;
-  label: string;
-  detail: string;
-}
-
 interface CommandPaletteCommand extends CommandPaletteSearchable {
   run: () => unknown;
 }
@@ -5003,15 +4982,6 @@ const activeWordCount = computed(() => {
   return text.trim().split(/\s+/).filter(Boolean).length;
 });
 
-const wordStats = computed(() => {
-  const words = activeWordCount.value;
-  const text = active.value?.text || "";
-  const rs = store.lastReadabilityStats;
-  const minutes = rs ? rs.readingTimeMinutes.toFixed(1) : (words ? Math.max(1, Math.ceil(words / 220)) : 0);
-  const grade = rs ? ` | FK ${rs.fleschKincaidGrade.toFixed(1)}` : '';
-  return `${words} words | ${text.length} chars | ${minutes} min read${grade}`;
-});
-
 const writerWordGoal = computed(() => {
   const goal = active.value?.compile?.metadata?.wordGoal;
   if (!goal || typeof goal !== 'number' || goal <= 0) return null;
@@ -5022,10 +4992,6 @@ const editorKeymapStatus = computed(() => {
   if (store.editorKeymapMode === "vim") return `Vim ${vimInputMode.value} mode`;
   if (store.editorKeymapMode === "emacs") return "Emacs-style keys";
   return "Default keys";
-});
-const previewTimingStatus = computed(() => {
-  if (store.lastPreviewCompileDurationMs === null) return "";
-  return `Preview updated in ${store.lastPreviewCompileDurationMs} ms for ${store.lastPreviewCompiledCharacters} characters`;
 });
 const releaseStatus = computed(() => active.value.compile?.semantic.status || "draft");
 const releaseStatusClass = computed(() => `release-${releaseStatus.value.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`);
@@ -5044,12 +5010,6 @@ const gitFreeVersioningPlan = computed(() => [
     ? "Project-local snapshots travel with the folder for team handoff or backup."
     : "Private app-data snapshots keep recovery files out of the document folder.",
 ]);
-const watchStatus = computed(() => {
-  if (store.watchDriver === "off" || !store.watchedPaths.length) return "";
-  const label = store.watchDriver === "native" ? "Native watch" : "Plugin watch";
-  const suffix = store.watchedPaths.length === 1 ? "path" : "paths";
-  return `${label}: ${store.watchedPaths.length} ${suffix}`;
-});
 interface TrustedEngineStoreEntry { engine_path: string; transform_name: string; valid: boolean; granted_at: number }
 const trustedEngineStore = ref<TrustedEngineStoreEntry[]>([]);
 async function loadTrustStore() {
@@ -6143,15 +6103,6 @@ const customTemplateIsValid = computed(
   () => Boolean(customTemplateDraft.value.name.trim() && customTemplateDraft.value.transform.trim() && customTemplateDraft.value.body.trim()),
 );
 const customTemplateFillFields = computed(() => transformTemplateFillFields(customTemplateDraft.value));
-const helpCategoryOptions: { id: HelpCategory; label: string }[] = [
-  { id: "basics", label: "Basics" },
-  { id: "writing", label: "Writing" },
-  { id: "structure", label: "Structure" },
-  { id: "content", label: "Content blocks" },
-  { id: "review", label: "Review" },
-  { id: "export", label: "Export" },
-  { id: "settings", label: "Settings" },
-];
 const helpTopics = computed<HelpTopic[]>(() => [
   {
     id: "start-workspace",
@@ -7761,9 +7712,6 @@ function handleAppMenuKeydown(event: KeyboardEvent) {
 function handleAppMenuDocumentClick(event: MouseEvent) {
   const target = event.target as Element | null;
   if (!target?.closest(".app-menu-bar")) closeAppMenus();
-}
-function helpCategoryLabel(category: HelpCategory) {
-  return helpCategoryOptions.find((option) => option.id === category)?.label || "Help";
 }
 function selectHelpTopic(topicId: string) {
   selectedHelpTopicId.value = topicId;
@@ -17012,12 +16960,6 @@ function moveTabWithinGroup(group: DocumentTabGroup, documentId: string, directi
   store.moveDocument(documentId, target.id, direction < 0 ? "before" : "after");
 }
 
-function startTabDrag(documentId: string, event: DragEvent) {
-  draggedTabId.value = documentId;
-  event.dataTransfer?.setData("text/plain", documentId);
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-}
-
 async function closeDocument(id: string) {
   const document = store.documents.find((item) => item.id === id);
   if (!document) return;
@@ -19674,7 +19616,8 @@ async function runCommandPaletteAgentInstruction() {
   store.statusMessage = "Generated agent packet from command palette instruction";
 }
 
-async function runCommandPaletteAgentRoute(routeId: CommandAgentRouteId) {
+async function runCommandPaletteAgentRoute(id: string) {
+  const routeId = id as CommandAgentRouteId;
   const instruction = commandQuery.value.trim();
   closeCommandPalette();
   await nextTick();
@@ -19736,18 +19679,8 @@ function selectAgentProviderProfileForInstruction(instruction: string) {
   syncAgentProviderProfile();
 }
 
-function toolbarIconPaths(icon: ToolbarIconName) {
-  return toolbarIconPathMap[icon] || toolbarIconPathMap.commands;
-}
-
-async function runCommandBarAction(action: CommandBarAction) {
-  if (action.disabled) return;
-  try {
-    await action.run();
-  } catch (error) {
-    store.lastError = error instanceof Error ? error.message : String(error);
-    store.statusMessage = `${action.label} failed`;
-  }
+function toolbarIconPaths(icon: string) {
+  return toolbarIconPathMap[icon as ToolbarIconName] || toolbarIconPathMap.commands;
 }
 
 function insertReviewComment() {

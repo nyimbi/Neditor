@@ -45,13 +45,13 @@ export function useKeybindings() {
     if (installedTarget) uninstall();
     installedTarget = target;
     installedHandler = handler;
-    target.addEventListener("keydown", handler);
+    target.addEventListener("keydown", handler as EventListener);
   }
 
   /** Remove the previously installed keydown handler. */
   function uninstall(): void {
     if (installedTarget && installedHandler) {
-      installedTarget.removeEventListener("keydown", installedHandler);
+      installedTarget.removeEventListener("keydown", installedHandler as EventListener);
     }
     installedTarget = null;
     installedHandler = null;

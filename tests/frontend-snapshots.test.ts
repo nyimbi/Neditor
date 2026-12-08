@@ -73,7 +73,7 @@ if (!globalThis.performance) {
 const DOM_CONSTRUCTORS = [
   "SVGElement", "HTMLElement", "Element", "Node", "EventTarget",
   "CustomEvent", "Event", "KeyboardEvent", "MouseEvent", "TouchEvent",
-  "Text", "Comment", "DocumentFragment", "ShadowRoot",
+  "Text", "Comment", "Document", "DocumentFragment", "ShadowRoot",
   "HTMLInputElement", "HTMLButtonElement", "HTMLSelectElement",
   "HTMLTextAreaElement", "HTMLDivElement", "HTMLSpanElement",
   "HTMLAnchorElement", "HTMLImageElement", "HTMLCanvasElement",
@@ -93,6 +93,7 @@ for (const name of DOM_CONSTRUCTORS) {
 }
 
 // App.vue accesses window.__neditor_boot before any await in onMounted.
+(happyWin as unknown as Record<string, unknown>)["__neditor_boot"] = {};
 (globalThis as Record<string, unknown>)["__neditor_boot"] = {};
 
 // ── 2. Vue test-utils + Pinia — DYNAMIC imports ────────────────────────────
@@ -192,9 +193,10 @@ async function mountWithState(patch: Record<string, unknown> = {}) {
 // After all tests, clean up the happy-dom window.
 // happy-dom's event system keeps the Node.js event loop alive; exit explicitly
 // so `node --test` completes instead of hanging indefinitely.
+// No process.exit here: it cuts off the runner's report and hides failures.
+// The test:unit script passes --test-force-exit to end lingering app timers.
 after(() => {
   try { happyWin.close(); } catch {}
-  setImmediate(() => process.exit(0));
 });
 
 // ── Tests ────────────────────────────────────────────────────────────────────
