@@ -989,8 +989,12 @@ export const useDocumentsStore = defineStore("documents", {
       await invoke("reveal_path", { path: doc.path });
       this.statusMessage = `Revealed ${doc.title} in file manager`;
     },
-    updateText(text: string) {
-      const doc = this.activeDocument;
+    updateText(docId: string, text: string) {
+      const doc = this.documents.find((item) => item.id === docId);
+      if (!doc) {
+        console.warn(`updateText: no open document with id ${docId}`);
+        return;
+      }
       const updated = applyUpdatedDocumentTextState(doc, text, fallbackHash);
       Object.assign(doc, updated.document);
       void this.compileActive();
@@ -1828,7 +1832,7 @@ export const useDocumentsStore = defineStore("documents", {
       return response;
     },
     insertAiPaste(response: AiCleanupResponse, mode: AiPasteInsertMode) {
-      this.updateText(applyAiPasteInsertion(this.activeDocument.text, response.cleaned_markdown, mode));
+      this.updateText(this.activeId, applyAiPasteInsertion(this.activeDocument.text, response.cleaned_markdown, mode));
       this.statusMessage = `Cleaned AI paste with ${response.issues.length} issue notes`;
     },
     async cleanAiPaste(text: string, mode: AiPasteInsertMode, options: AiCleanupOptions) {
@@ -1837,18 +1841,18 @@ export const useDocumentsStore = defineStore("documents", {
     },
     insertReviewComment(text: string) {
       const createdAt = new Date().toISOString();
-      this.updateText(appendReviewCommentMarker(this.activeDocument.text, text, createdAt));
+      this.updateText(this.activeId, appendReviewCommentMarker(this.activeDocument.text, text, createdAt));
       this.statusMessage = "Inserted review comment";
     },
     insertChangeNote(text: string) {
       const createdAt = new Date().toISOString();
-      this.updateText(appendChangeNoteMarker(this.activeDocument.text, text, createdAt));
+      this.updateText(this.activeId, appendChangeNoteMarker(this.activeDocument.text, text, createdAt));
       this.statusMessage = "Inserted change note";
     },
     resolveReviewComment(line: number) {
       const resolved = resolveReviewCommentAtLine(this.activeDocument.text, line);
       if (!resolved) return;
-      this.updateText(resolved);
+      this.updateText(this.activeId, resolved);
       this.statusMessage = "Resolved review comment";
     },
     setAiAssistedSectionReviewed(line: number, reviewed: boolean) {
@@ -1857,7 +1861,7 @@ export const useDocumentsStore = defineStore("documents", {
       const marker = lines[index] || "";
       if (!marker.includes("<!-- ai-assisted:") && !marker.includes("<!-- draft: AI paste cleanup review required -->")) return;
       lines[index] = rewriteAiAssistedMarker(marker, reviewed);
-      this.updateText(lines.join("\n"));
+      this.updateText(this.activeId, lines.join("\n"));
       this.statusMessage = reviewed ? "Marked AI-assisted section as human-reviewed" : "Marked AI-assisted section as needing review";
     },
     setAiSourceReviewed(line: number, reviewed: boolean) {
@@ -1865,7 +1869,7 @@ export const useDocumentsStore = defineStore("documents", {
       const index = Math.max(0, line - 1);
       if (!isAiSourceFenceOpener(lines[index] || "")) return;
       if (!rewriteAiSourceReviewBlock(lines, index, reviewed)) return;
-      this.updateText(lines.join("\n"));
+      this.updateText(this.activeId, lines.join("\n"));
       this.statusMessage = reviewed ? "Marked AI source as human-reviewed" : "Marked AI source as needing review";
     },
     async refreshGitStatus() {

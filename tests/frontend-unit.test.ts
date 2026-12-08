@@ -7695,10 +7695,10 @@ test("AI provider responses are wrapped as governed review drafts", () => {
 
 test("preview debounce coalesces edits inside the spec timing budget", () => {
   ok(PREVIEW_DEBOUNCE_MS <= 100);
-  const commits: string[] = [];
+  const commits: Array<[string, string]> = [];
   let nextHandle = 1;
   const scheduled = new Map<number, { callback: () => void; delayMs: number }>();
-  const debounce = createDebouncedTextCommit((text) => commits.push(text), {
+  const debounce = createDebouncedTextCommit((docId, text) => commits.push([docId, text]), {
     setTimeout(callback, delayMs) {
       const handle = nextHandle;
       nextHandle += 1;
@@ -7710,25 +7710,25 @@ test("preview debounce coalesces edits inside the spec timing budget", () => {
     },
   });
 
-  debounce.schedule("first");
-  debounce.schedule("second");
+  debounce.schedule("doc", "first");
+  debounce.schedule("doc", "second");
   equal(commits.length, 0);
   equal(scheduled.size, 1);
   const [job] = [...scheduled.values()];
   equal(job.delayMs, PREVIEW_DEBOUNCE_MS);
   job.callback();
-  deepEqual(commits, ["second"]);
+  deepEqual(commits, [["doc", "second"]]);
   equal(scheduled.size, 0);
 
-  debounce.schedule("third");
-  debounce.flush("forced");
-  deepEqual(commits, ["second", "forced"]);
+  debounce.schedule("doc", "third");
+  debounce.flush();
+  deepEqual(commits, [["doc", "second"], ["doc", "third"]]);
   equal(scheduled.size, 0);
 
-  debounce.schedule("cancelled");
+  debounce.schedule("doc", "cancelled");
   debounce.cancel();
   equal(scheduled.size, 0);
-  deepEqual(commits, ["second", "forced"]);
+  deepEqual(commits, [["doc", "second"], ["doc", "third"]]);
 });
 
 test("workspace persistence migration versions and normalizes saved settings", () => {
@@ -11811,9 +11811,9 @@ test("desktop WebDriver harness covers native settings and export workflows", ()
   ok(app.includes(":data-document-path=\"document.path || ''\""));
   ok(app.includes("syncingEditorFromStore"));
   ok(app.includes("syncEditorViewFromActiveDocument"));
-  ok(app.includes("previewTextCommit.cancel();\n  store.updateText(lines.join"));
+  ok(app.includes("previewTextCommit.cancel();\n  store.updateText(active.value.id, lines.join"));
   ok(app.includes("const text = editorView?.state.doc.toString() ?? active.value.text"));
-  ok(app.includes("previewTextCommit.cancel();\n  store.updateText(`${before}${prefix}${block}${suffix}${after}`);"));
+  ok(app.includes("previewTextCommit.cancel();\n  store.updateText(active.value.id, `${before}${prefix}${block}${suffix}${after}`);"));
   ok(app.includes("void nextTick(() => syncEditorViewFromActiveDocument())"));
   ok(app.includes("[\"split\", \"source\", \"focus\"].includes(mode)"));
 });

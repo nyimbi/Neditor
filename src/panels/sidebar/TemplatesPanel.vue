@@ -510,7 +510,7 @@
           </header>
           <div class="template-card-actions">
             <button type="button" @click="insertMarkdownAtCursor('\n' + tmpl.content + '\n')">Insert</button>
-            <button type="button" @click="store.newDocument(); store.updateText(tmpl.content)">New doc</button>
+            <button type="button" @click="store.newDocument(); store.updateText(store.activeId, tmpl.content)">New doc</button>
           </div>
         </article>
       </div>

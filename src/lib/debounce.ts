@@ -6,48 +6,56 @@ export interface DebouncedTextCommitScheduler {
 }
 
 export interface DebouncedTextCommit {
-  schedule(text: string): void;
-  flush(text: string): void;
+  schedule(docId: string, text: string): void;
+  flush(): void;
   cancel(): void;
 }
 
+interface PendingTextCommit {
+  docId: string;
+  text: string;
+}
+
 export function createDebouncedTextCommit(
-  commit: (text: string) => void,
+  commit: (docId: string, text: string) => void,
   scheduler: DebouncedTextCommitScheduler,
   delayMs = PREVIEW_DEBOUNCE_MS,
 ): DebouncedTextCommit {
   let currentHandle: number | null = null;
-  let pendingText: string | null = null;
+  let pending: PendingTextCommit | null = null;
 
-  function clearPending() {
+  function clearPendingTimer() {
     if (currentHandle === null) return;
     scheduler.clearTimeout(currentHandle);
     currentHandle = null;
   }
 
+  function commitPending() {
+    const pair = pending;
+    pending = null;
+    clearPendingTimer();
+    if (pair) commit(pair.docId, pair.text);
+  }
+
   return {
-    schedule(text) {
-      clearPending();
-      pendingText = text;
+    schedule(docId, text) {
+      if (pending && pending.docId !== docId) commitPending();
+      clearPendingTimer();
+      pending = { docId, text };
       const handle = scheduler.setTimeout(() => {
         if (currentHandle !== handle) return;
-        const textToCommit = pendingText;
-        pendingText = null;
-        clearPending();
-        if (textToCommit !== null) commit(textToCommit);
+        commitPending();
       }, delayMs);
       currentHandle = handle;
     },
 
-    flush(text) {
-      clearPending();
-      pendingText = null;
-      commit(text);
+    flush() {
+      commitPending();
     },
 
     cancel() {
-      clearPending();
-      pendingText = null;
+      clearPendingTimer();
+      pending = null;
     },
   };
 }

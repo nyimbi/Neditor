@@ -565,7 +565,7 @@
         </div>
       </section>
 
-      <EditorPane ref="editorPaneRef" @change="(t: string) => store.updateText(t)" @cursor="editorCursorLine = $event" />
+      <EditorPane ref="editorPaneRef" @change="(t: string) => store.updateText(active.id, t)" @cursor="editorCursorLine = $event" />
 
       <button
         v-show="paneSplitterVisible"
@@ -2604,7 +2604,7 @@ const vimKeybindingController: VimKeybindingController = {
     vimYankRegister.value = register;
   },
 };
-const previewTextCommit = createDebouncedTextCommit((text) => store.updateText(text), {
+const previewTextCommit = createDebouncedTextCommit((docId, text) => store.updateText(docId, text), {
   setTimeout: (callback, delayMs) => window.setTimeout(callback, delayMs),
   clearTimeout: (handle) => window.clearTimeout(handle),
 });
@@ -3322,7 +3322,7 @@ function applyCslFilePath(path: string): void {
     } else {
       updated = existing.replace('---\n', `---\ncslStyle: "${path}"\n`);
     }
-    store.updateText(doc.text.replace(existing, updated));
+    store.updateText(active.value.id, doc.text.replace(existing, updated));
   }
 }
 
@@ -3374,7 +3374,7 @@ async function acceptSuggestion(id: string): Promise<void> {
   if (!doc) return;
   try {
     const result = await invoke<string>('accept_suggestion', { document: doc.text, suggestionId: id });
-    store.updateText(result);
+    store.updateText(active.value.id, result);
     await refreshSuggestions();
   } catch (e) { store.statusMessage = `Accept failed: ${e}`; }
 }
@@ -3384,7 +3384,7 @@ async function rejectSuggestion(id: string): Promise<void> {
   if (!doc) return;
   try {
     const result = await invoke<string>('reject_suggestion', { document: doc.text, suggestionId: id });
-    store.updateText(result);
+    store.updateText(active.value.id, result);
     await refreshSuggestions();
   } catch (e) { store.statusMessage = `Reject failed: ${e}`; }
 }
@@ -3394,7 +3394,7 @@ async function acceptAllSuggestions(): Promise<void> {
   if (!doc) return;
   try {
     const result = await invoke<string>('accept_all_suggestions', { document: doc.text });
-    store.updateText(result);
+    store.updateText(active.value.id, result);
     store.suggestionMode = false;
     activeSuggestions.value = [];
   } catch (e) { store.statusMessage = `Accept all failed: ${e}`; }
@@ -3405,7 +3405,7 @@ async function rejectAllSuggestions(): Promise<void> {
   if (!doc) return;
   try {
     const result = await invoke<string>('reject_all_suggestions', { document: doc.text });
-    store.updateText(result);
+    store.updateText(active.value.id, result);
     store.suggestionMode = false;
     activeSuggestions.value = [];
   } catch (e) { store.statusMessage = `Reject all failed: ${e}`; }
@@ -7758,7 +7758,7 @@ function startWorkspaceChecklistMarkdown() {
 }
 function insertStartWorkspaceChecklist() {
   insertBlock(startWorkspaceChecklistMarkdown());
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted Start Workspace checklist";
 }
 function currentEditorSelectionText() {
@@ -9369,7 +9369,7 @@ function insertAgentDocumentMemoryPack() {
     return;
   }
   insertBlock(["## Reusable Document Memory", "", memory.summary, "", memory.markdown, ""].join("\n"));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted reusable document memory pack";
 }
 async function copyAgentDocumentMemoryPack() {
@@ -9818,7 +9818,7 @@ function applyAcceptedAgentEdits() {
       },
     };
   }
-  store.updateText(documentText);
+  store.updateText(active.value.id, documentText);
   editorView?.focus();
   store.sidebar = "review";
   persistAgentEditAcceptanceStates();
@@ -9841,12 +9841,12 @@ function applyAgentMarkdown(markdown: string, mode: AgenticWorkflowRun["applicat
       changes: { from: range.from, to: range.to, insert: markdown },
       selection: { anchor: range.from + markdown.length },
     });
-    store.updateText(editorView.state.doc.toString());
+    store.updateText(active.value.id, editorView.state.doc.toString());
     editorView.focus();
   } else if (mode === "replace-document") {
-    store.updateText(markdown);
+    store.updateText(active.value.id, markdown);
   } else {
-    store.updateText(`${active.value.text.trimEnd()}\n\n${markdown}`);
+    store.updateText(active.value.id, `${active.value.text.trimEnd()}\n\n${markdown}`);
   }
   store.sidebar = "review";
 }
@@ -9916,7 +9916,7 @@ function insertAgentSectionBrief(section: AgenticSectionWorkItem) {
   const run = agentRun.value;
   if (!run) return;
   insertBlock(buildAgenticSectionWorkBrief(section, run.reviewerAgents));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = `Inserted ${section.heading} section brief`;
 }
@@ -9955,7 +9955,7 @@ function draftAgentSectionWithDocsLive(section: AgenticSectionWorkItem) {
 }
 function insertAgentSectionDraftRestorePoint(item: AgenticSectionDraftHistoryItem) {
   insertBlock(item.restorePointMarkdown);
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = `Inserted section draft restore point for ${item.sectionHeading}`;
 }
@@ -10004,7 +10004,7 @@ async function copyAgentSectionDraftRestorePoint(item: AgenticSectionDraftHistor
 }
 function insertAgentTransformRecommendation(item: AgenticTransformRecommendation) {
   insertBlock(buildAgenticTransformRecommendationMarkdown(item));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "templates";
   store.statusMessage = `Inserted ${item.label} transform recommendation`;
 }
@@ -10025,7 +10025,7 @@ function insertAgentDataNarrativeAudit() {
   const run = agentRun.value;
   if (!run) return;
   insertBlock(buildAgenticDataNarrativeAuditMarkdown(run.dataNarrativeLinks));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted data-to-narrative bridge audit";
 }
@@ -10044,7 +10044,7 @@ function insertAgentApprovalGateScaffold() {
   const run = agentRun.value;
   if (!run) return;
   insertBlock(buildAgenticApprovalGateMarkdown(run.approvalGate));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted approval metadata gate scaffold";
 }
@@ -10080,7 +10080,7 @@ function runAgentLifecycleTask(task: AgenticLifecycleTask) {
 }
 function insertAgentLifecycleTaskBrief(task: AgenticLifecycleTask) {
   insertBlock(buildAgenticLifecycleTaskBrief(task));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = `Inserted ${task.title} task brief`;
 }
@@ -10097,7 +10097,7 @@ function insertAgentReleaseEvidenceAuditPackage() {
   const run = agentRun.value;
   if (!run) return;
   insertBlock(buildAgenticReleaseEvidenceAuditPackage(run));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted release evidence audit package";
 }
@@ -10269,7 +10269,7 @@ function insertAgentAutomationAudit() {
   const audit = agentAutomationAuditMarkdown();
   if (!audit) return;
   insertBlock(audit);
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted agent automation audit";
 }
@@ -10438,7 +10438,7 @@ function guidedDemoChecklistMarkdown() {
 }
 function insertGuidedDemoChecklist() {
   insertBlock(guidedDemoChecklistMarkdown());
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted guided demo checklist";
 }
@@ -11470,7 +11470,7 @@ onMounted(async () => {
   window.addEventListener("mouseout", handleButtonHelpLeave);
   window.addEventListener("focusout", handleButtonHelpLeave);
   window.addEventListener("scroll", hideButtonHelp, true);
-  window.addEventListener("click", handleAppMenuDocumentClick);
+  window.addEventListener("click", handleAppMenuDocumentClick); window.addEventListener("beforeunload", flushEditorTextToStore);
 
   // ── Phase 2: background work ───────────────────────────────────────────────
   // Fire-and-forget; runs concurrently with the first rendered frame so it
@@ -11522,7 +11522,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("mouseout", handleButtonHelpLeave);
   window.removeEventListener("focusout", handleButtonHelpLeave);
   window.removeEventListener("scroll", hideButtonHelp, true);
-  window.removeEventListener("click", handleAppMenuDocumentClick);
+  window.removeEventListener("click", handleAppMenuDocumentClick); window.removeEventListener("beforeunload", flushEditorTextToStore);
   delete window.__NEDITOR_DESKTOP_WORKFLOW__;
   delete window.__NEDITOR_APP_E2E__;
   unlistenNativeMenuCommand?.();
@@ -13400,7 +13400,7 @@ async function openNativeWorkflowConflict(filePath: string, externalText: string
 
 async function setNativeWorkflowText(text: string) {
   previewTextCommit.cancel();
-  store.updateText(text);
+  store.updateText(active.value.id, text);
   await nextTick();
   previewTextCommit.cancel();
 }
@@ -13887,7 +13887,7 @@ async function collectNativeSplitSourcePaneEvidence(record: (name: string, passe
       secondaryEditorView.dispatch({
         changes: { from: secondaryEditorView.state.doc.length, insert: "\n\n## Native Secondary Pane Draft\nSecondary native pane edit." },
       });
-      previewTextCommit.flush(secondaryEditorView.state.doc.toString());
+      previewTextCommit.schedule(active.value.id, secondaryEditorView.state.doc.toString()); previewTextCommit.flush();
       await waitForNativeWorkflowCondition(() => active.value.text.includes("Secondary native pane edit."), 1200);
       await store.compileActive();
       await nextTick();
@@ -14914,7 +14914,7 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
       if (syncingEditorFromStore) return;
       const text = update.state.doc.toString();
       syncPeerEditorViews(update.view, text);
-      previewTextCommit.schedule(text);
+      previewTextCommit.schedule(active.value.id, text);
     }),
     EditorView.theme({
       "&": {
@@ -15907,7 +15907,7 @@ function createDocumentFromOutline() {
     includeToc: outlineDraftIncludeToc.value,
   });
   if (!markdown) return;
-  store.updateText(markdown);
+  store.updateText(active.value.id, markdown);
   store.sidebar = "outline";
   store.statusMessage = "Created document skeleton from outline";
 }
@@ -15919,7 +15919,7 @@ function appendOutlineToDocument() {
   });
   if (!markdown) return;
   const body = markdown.replace(/^---[\s\S]*?---\n+#[^\n]+\n+/, "").trim();
-  store.updateText(`${active.value.text.trimEnd()}\n\n${body}\n`);
+  store.updateText(active.value.id, `${active.value.text.trimEnd()}\n\n${body}\n`);
   store.sidebar = "outline";
   store.statusMessage = "Appended outline skeleton to document";
 }
@@ -15939,7 +15939,7 @@ function appendDocumentOutlineTemplate(template: DocumentOutlineTemplate) {
   });
   if (!markdown) return;
   const body = markdown.replace(/^---[\s\S]*?---\n+#[^\n]+\n+/, "").trim();
-  store.updateText(`${active.value.text.trimEnd()}\n\n${body}\n`);
+  store.updateText(active.value.id, `${active.value.text.trimEnd()}\n\n${body}\n`);
   store.sidebar = "outline";
   store.statusMessage = `Appended ${template.name} outline skeleton`;
 }
@@ -16119,7 +16119,7 @@ function sectionEndLineIndex(heading: OutlineModeHeading, lines: string[]) {
 
 function applyOutlineModeText(lines: string[], statusMessage: string) {
   previewTextCommit.cancel();
-  store.updateText(lines.join("\n").replace(/\n{4,}/g, "\n\n\n"));
+  store.updateText(active.value.id, lines.join("\n").replace(/\n{4,}/g, "\n\n\n"));
   store.statusMessage = statusMessage;
   void nextTick(() => syncEditorViewFromActiveDocument());
 }
@@ -16218,7 +16218,7 @@ function loadSelectedTableIntoChartDesigner() {
 
 function insertDesignedChart() {
   insertBlock(chartDesignerPreviewMarkdown.value);
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted designed chart block";
 }
 
@@ -16308,7 +16308,7 @@ function insertTransformTemplateAssistanceNotes() {
   }
   flushEditorTextToStore();
   insertBlock(["## Transform Template Review Notes", "", notes, ""].join("\n"));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "templates";
   store.statusMessage = "Inserted transform template review notes";
 }
@@ -16348,14 +16348,14 @@ function templatePackManifestMarkdown(pack: NeditorTemplatePack) {
 
 function insertCurrentTemplatePackManifest() {
   insertBlock(templatePackManifestMarkdown(currentTemplatePack.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted current template pack manifest";
 }
 
 function insertImportedTemplatePackManifest() {
   if (!importedTemplatePack.value) return;
   insertBlock(templatePackManifestMarkdown(importedTemplatePack.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted imported template pack manifest";
 }
 
@@ -16585,7 +16585,7 @@ function insertSelectedCalloutPreset() {
 
 function insertVersionedClause(clause: VersionedBusinessClause) {
   insertBlock(versionedClauseMarkdown(clause, store.businessProfile));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = `Inserted ${clause.label} v${clause.currentVersion}`;
 }
 function resetCustomClauseDraft() {
@@ -16798,7 +16798,7 @@ function insertRfpWinThemes() {
 
 function createRfpProposalOutline() {
   const analysis = ensureRfpAnalysis();
-  store.updateText(rfpProposalOutlineMarkdown(analysis, store.businessProfile, rfpResponseContextNotes.value));
+  store.updateText(active.value.id, rfpProposalOutlineMarkdown(analysis, store.businessProfile, rfpResponseContextNotes.value));
   store.sidebar = "outline";
   store.mode = "outline";
   store.statusMessage = `Created proposal outline with ${analysis.complianceChecklist.length} checklist items before the table of contents`;
@@ -16806,7 +16806,7 @@ function createRfpProposalOutline() {
 
 function createResponsiveRfpResponse() {
   const analysis = ensureRfpAnalysis();
-  store.updateText(rfpResponseMarkdown(analysis, store.businessProfile, rfpResponseContextNotes.value));
+  store.updateText(active.value.id, rfpResponseMarkdown(analysis, store.businessProfile, rfpResponseContextNotes.value));
   store.sidebar = "review";
   store.statusMessage = `Created responsive RFP response with ${analysis.complianceRows.length} compliance rows`;
 }
@@ -16944,7 +16944,7 @@ async function saveCustomTransformTemplate() {
 }
 
 function activate(id: string) {
-  recordActiveScrollPosition(true);
+  recordActiveScrollPosition(true); previewTextCommit.flush();
   void store.activateDocument(id);
 }
 
@@ -16974,7 +16974,7 @@ async function closeDocument(id: string) {
       return;
     }
   }
-  store.closeDocument(id);
+  previewTextCommit.flush(); store.closeDocument(id);
 }
 
 function tabIdFromDrop(event?: DragEvent) {
@@ -16988,7 +16988,7 @@ function dropTabOnGroup(group: DocumentTabGroup, event?: DragEvent) {
   if (group.key.startsWith("set:") && document) {
     unpin(document.id);
     const currentDocument = store.documents.find((candidate) => candidate.id === document.id) || document;
-    store.setActiveDocument(currentDocument.id);
+    previewTextCommit.flush(); store.setActiveDocument(currentDocument.id);
     applyTextToDocument(currentDocument, setDocumentSetFrontMatter(currentDocument.text, group.label));
     documentSetDraft.value = group.label;
     documentSetRenameDraft.value = group.label;
@@ -17390,7 +17390,7 @@ function inputValue(event: Event) {
 function setCitationStyle(style: string) {
   const supported = new Set<string>(SUPPORTED_CITATION_STYLES);
   if (!supported.has(style)) return;
-  store.updateText(upsertFrontMatterField(active.value.text, "citationStyle", style));
+  store.updateText(active.value.id, upsertFrontMatterField(active.value.text, "citationStyle", style));
 }
 
 function insertCitationReference(key: string) {
@@ -17406,7 +17406,7 @@ function insertMissingCitationStubs() {
 function insertCitationTodo() {
   flushEditorTextToStore();
   insertBlock(citationTodoComment(citationTodoNote.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted citation TODO";
 }
 
@@ -17420,20 +17420,20 @@ function resolveCitationTodoItem(todo: CitationTodoItem) {
   flushEditorTextToStore();
   const reference = citationTodoReference();
   if (!reference) return;
-  store.updateText(resolveCitationTodo(active.value.text, todo, reference, citationTodoNote.value));
+  store.updateText(active.value.id, resolveCitationTodo(active.value.text, todo, reference, citationTodoNote.value));
   store.statusMessage = `Resolved citation TODO on line ${todo.line}`;
 }
 
 function deferCitationTodoItem(todo: CitationTodoItem) {
   flushEditorTextToStore();
-  store.updateText(deferCitationTodo(active.value.text, todo, citationTodoNote.value));
+  store.updateText(active.value.id, deferCitationTodo(active.value.text, todo, citationTodoNote.value));
   store.statusMessage = `Deferred citation TODO on line ${todo.line}`;
 }
 
 function insertCitationTodoAudit() {
   flushEditorTextToStore();
   insertBlock(citationTodoAuditMarkdown(citationTodoItems.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted citation TODO audit";
 }
 
@@ -17456,7 +17456,7 @@ function insertAgentClaimInventoryAudit() {
   if (!agentRun.value) return;
   flushEditorTextToStore();
   insertBlock(agentClaimInventoryAuditMarkdown(agentRun.value.documentEvidence.claimInventory));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted agent claim inventory audit";
 }
 
@@ -17475,7 +17475,7 @@ function insertClaimCitationTodo(claim: AgenticDocumentClaim) {
   citationTodoNote.value = `Line ${claim.sourceLine}: ${claim.reason} | ${claim.text}`;
   flushEditorTextToStore();
   insertBlock(citationTodoComment(citationTodoNote.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = `Inserted citation TODO for claim on line ${claim.sourceLine}`;
 }
 
@@ -17500,7 +17500,7 @@ function goToCitationTodo(todo: CitationTodoItem) {
 
 function setFrontMatterField(key: string, value: string) {
   flushEditorTextToStore();
-  store.updateText(upsertFrontMatterField(active.value.text, key, value.trim()));
+  store.updateText(active.value.id, upsertFrontMatterField(active.value.text, key, value.trim()));
 }
 
 function runQualityReview() {
@@ -17524,7 +17524,7 @@ function qualityRecommendationMarkdown() {
 function insertQualityImprovementReport() {
   flushEditorTextToStore();
   insertBlock(qualityRecommendationMarkdown());
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted QA improvement report";
 }
@@ -17598,7 +17598,7 @@ function insertReviewEvidenceAudit() {
   }
   flushEditorTextToStore();
   insertBlock(markdown);
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted evidence and approval review audit";
 }
@@ -17611,7 +17611,7 @@ function insertClaimEvidenceMatrix() {
   }
   flushEditorTextToStore();
   insertBlock(claimEvidenceMatrixMarkdown(run.documentEvidence.claimInventory, citationSourceLibrary.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = `Inserted claim-source evidence matrix with ${activeClaimSourceMatches.value.length} suggested match${activeClaimSourceMatches.value.length === 1 ? "" : "es"}`;
 }
@@ -17650,7 +17650,7 @@ function insertQualityReviewNotes() {
   }
   flushEditorTextToStore();
   insertBlock(["## Quality Review Notes", "", notes, ""].join("\n"));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted quality review notes";
 }
@@ -17678,21 +17678,21 @@ function applyReleaseMetadataScaffold() {
   if (!frontMatterAnyScalar(nextText, ["approvedBy", "reviewer"])) nextText = upsertFrontMatterField(nextText, "approvedBy", "TODO reviewer");
   if (!frontMatterAnyScalar(nextText, ["approvedAt"])) nextText = upsertFrontMatterField(nextText, "approvedAt", today);
   if (!frontMatterAnyScalar(nextText, ["sourceConfidence", "source_confidence"])) nextText = upsertFrontMatterField(nextText, "sourceConfidence", "needs-review");
-  store.updateText(nextText);
+  store.updateText(active.value.id, nextText);
   store.statusMessage = "Prepared release metadata scaffold";
   void nextTick(() => syncEditorViewFromActiveDocument());
 }
 
 function insertReleaseReadinessAudit() {
   insertBlock(releaseReadinessAuditMarkdown(releaseReadinessChecklist.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted release readiness audit";
 }
 
 function insertReleaseEvidenceDashboard() {
   flushEditorTextToStore();
   insertBlock(releaseEvidenceDashboardMarkdown(releaseEvidenceDashboard.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted release evidence dashboard";
 }
@@ -17700,7 +17700,7 @@ function insertReleaseEvidenceDashboard() {
 function insertProductionReadinessWorkOrders() {
   flushEditorTextToStore();
   insertBlock(releaseEvidenceWorkOrdersMarkdown(productionReadinessWorkOrders.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "review";
   store.statusMessage = "Inserted production readiness work orders";
 }
@@ -17735,7 +17735,7 @@ function applyExportMetadataScaffold() {
     nextText = upsertFrontMatterField(nextText, "language", store.exportDefaults.htmlLanguage.trim() || "en");
   }
 
-  store.updateText(nextText);
+  store.updateText(active.value.id, nextText);
   store.statusMessage = `Added ${exportTargetLabels[target] || target} metadata scaffold`;
   void nextTick(() => syncEditorViewFromActiveDocument());
 }
@@ -17763,7 +17763,7 @@ function insertExportReadinessNotes() {
   const notes = exportReadinessNotes.value.trim();
   if (!notes) return;
   insertBlock(["## Export Readiness Notes", "", notes].join("\n"));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted export readiness notes";
 }
 
@@ -17776,7 +17776,7 @@ function openExportVisualQaDashboard() {
 function insertExportVisualQaReport() {
   flushEditorTextToStore();
   insertBlock(exportVisualQaMarkdown(exportVisualQaDashboard.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "exports";
   store.statusMessage = "Inserted export visual QA report";
 }
@@ -17790,7 +17790,7 @@ function openAccessibilityQaPanel() {
 function insertAccessibilityQaReport() {
   flushEditorTextToStore();
   insertBlock(accessibilityQaMarkdown(accessibilityQaReport.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "settings";
   selectedConfigurationSection.value = "appearance";
   store.statusMessage = "Inserted accessibility QA report";
@@ -17806,7 +17806,7 @@ function applyTocSettings() {
   let nextText = upsertFrontMatterField(active.value.text, "toc", "true");
   nextText = upsertFrontMatterField(nextText, "tocDepth", String(depth));
   nextText = upsertFrontMatterField(nextText, "tocNumbered", tocNumberedDraft.value ? "true" : "false");
-  store.updateText(nextText);
+  store.updateText(active.value.id, nextText);
   store.statusMessage = `Applied TOC settings: H1-H${depth}, ${tocNumberedDraft.value ? "numbered" : "plain"} entries`;
 }
 
@@ -17825,7 +17825,7 @@ function insertDataSourceTemplate() {
           path: "data/revenue.csv",
           kind: "csv" as const,
         };
-  store.updateText(
+  store.updateText(active.value.id, 
     appendFrontMatterDataSource(active.value.text, template),
   );
   store.statusMessage = "Inserted local data source template";
@@ -17897,7 +17897,7 @@ function dataSourceKindFromPath(path: string): SupportedDataSourceKind {
 function addFrontMatterDataSource() {
   const path = dataSourcePathDraft.value.trim();
   if (!path) return;
-  store.updateText(
+  store.updateText(active.value.id, 
     appendFrontMatterDataSource(active.value.text, {
       name: dataSourceNameDraft.value.trim() || dataSourceNameFromPath(path),
       path,
@@ -18131,7 +18131,7 @@ function insertSupportBundleHandoff() {
   }
   flushEditorTextToStore();
   insertBlock(supportBundleHandoffMarkdown(supportBundleReport.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "settings";
   selectedConfigurationSection.value = "support";
   store.statusMessage = "Inserted support and release handoff";
@@ -18144,7 +18144,7 @@ function insertEvidenceReturnPacket() {
   }
   flushEditorTextToStore();
   insertBlock(supportBundleEvidenceReturnPacketMarkdown(supportBundleReport.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "settings";
   selectedConfigurationSection.value = "support";
   store.statusMessage = `Inserted release evidence return packet with ${supportBundleReport.value.releaseActionPlan?.workItems?.length || 0} assignment${supportBundleReport.value.releaseActionPlan?.workItems?.length === 1 ? "" : "s"}`;
@@ -18157,7 +18157,7 @@ function insertManualReviewSignoffKit() {
   }
   flushEditorTextToStore();
   insertBlock(supportBundleManualReviewKitMarkdown(supportBundleReport.value));
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.sidebar = "settings";
   selectedConfigurationSection.value = "support";
   store.statusMessage = `Inserted ${supportBundleManualReviewWorkOrders.value.length} manual review sign-off template${supportBundleManualReviewWorkOrders.value.length === 1 ? "" : "s"}`;
@@ -18375,7 +18375,7 @@ function flushEditorTextToStore() {
   if (!editorView) return;
   const text = editorView.state.doc.toString();
   if (active.value.text === text) return;
-  previewTextCommit.flush(text);
+  previewTextCommit.schedule(active.value.id, text); previewTextCommit.flush();
 }
 
 async function exportDocument() {
@@ -18430,7 +18430,7 @@ async function exportDocumentAs(target: typeof store.exportTarget) {
 }
 
 async function copyExportAsHtml() {
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   try {
     await invoke("copy_export_as_html", { documentSource: editorView?.state.doc.toString() || active.value.text, documentPath: active.value.path || "" });
     store.statusMessage = "Copied to clipboard as HTML";
@@ -18440,7 +18440,7 @@ async function copyExportAsHtml() {
 }
 
 async function copyExportAsRichText() {
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   try {
     await invoke("copy_export_as_rich_text", { documentSource: editorView?.state.doc.toString() || active.value.text, documentPath: active.value.path || "" });
     store.statusMessage = "Copied to clipboard as Rich Text";
@@ -18723,7 +18723,7 @@ function replaceSelectionWithAiPaste(response: AiCleanupResponse) {
     changes: { from: range.from, to: range.to, insert: markdown },
     selection: { anchor: range.from + markdown.length },
   });
-  store.updateText(editorView.state.doc.toString());
+  store.updateText(active.value.id, editorView.state.doc.toString());
   editorView.focus();
   store.statusMessage = "Inserted cleaned AI paste into selection";
 }
@@ -18740,7 +18740,7 @@ function mergeAiPasteIntoCurrentSection(response: AiCleanupResponse) {
     changes: { from: position, insert: insertion },
     selection: { anchor: position + insertion.length },
   });
-  store.updateText(editorView.state.doc.toString());
+  store.updateText(active.value.id, editorView.state.doc.toString());
   editorView.focus();
   store.statusMessage = `Merged cleaned AI paste into current section with ${response.issues.length} issue notes`;
 }
@@ -19314,19 +19314,19 @@ function applyDocsLiveDraft() {
       changes: { from: range.from, to: range.to, insert: markdown },
       selection: { anchor: range.from + markdown.length },
     });
-    store.updateText(editorView.state.doc.toString());
+    store.updateText(active.value.id, editorView.state.doc.toString());
     editorView.focus();
   } else if (docsLiveInsertMode.value === "append") {
-    store.updateText(`${active.value.text.trimEnd()}\n\n${markdown}`);
+    store.updateText(active.value.id, `${active.value.text.trimEnd()}\n\n${markdown}`);
   } else if (docsLiveInsertMode.value === "section") {
     const target = docsLiveTargetSection.value;
     const fallbackSection = docsLiveDraft.value?.sections[0];
     const heading = target?.heading || fallbackSection?.title || docsLiveTitle.value;
     const preferredLevel = target ? target.level + 1 : fallbackSection ? fallbackSection.level + 1 : undefined;
     const nextText = replaceOrAppendMarkdownSection(active.value.text, markdown, heading, preferredLevel);
-    store.updateText(nextText);
+    store.updateText(active.value.id, nextText);
   } else {
-    store.updateText(markdown);
+    store.updateText(active.value.id, markdown);
   }
   store.sidebar = "review";
   store.statusMessage = docsLiveInsertMode.value === "section"
@@ -19337,7 +19337,7 @@ function applyDocsLiveDraft() {
 
 function appendDocsLiveDraftForReview() {
   if (!docsLiveGeneratedMarkdown.value.trim()) return;
-  store.updateText(`${active.value.text.trimEnd()}\n\n${docsLiveGeneratedMarkdown.value}`);
+  store.updateText(active.value.id, `${active.value.text.trimEnd()}\n\n${docsLiveGeneratedMarkdown.value}`);
   store.sidebar = "review";
   store.statusMessage = "Appended Docs Live draft for review";
 }
@@ -19397,7 +19397,7 @@ function captionKindLabel(kind: CaptionedReferenceItem["kind"]) {
 
 function appendDocsLiveHistoryDraft(item: DocsLiveDraftHistoryItem) {
   if (!item.markdown.trim()) return;
-  store.updateText(`${active.value.text.trimEnd()}\n\n${item.markdown}`);
+  store.updateText(active.value.id, `${active.value.text.trimEnd()}\n\n${item.markdown}`);
   store.sidebar = "review";
   store.statusMessage = `Appended saved Docs Live draft ${item.title}`;
 }
@@ -19755,7 +19755,7 @@ function applyCoverBuilderMetadata() {
   nextText = upsertFrontMatterField(nextText, "version", coverBuilderYamlValue(cover.version));
   nextText = upsertFrontMatterField(nextText, "coverPage", "true");
   store.exportDefaults.coverPage = true;
-  store.updateText(nextText);
+  store.updateText(active.value.id, nextText);
   store.statusMessage = "Applied cover metadata and enabled cover page export";
   void nextTick(() => syncEditorViewFromActiveDocument());
 }
@@ -19787,7 +19787,7 @@ function coverBuilderSectionMarkdown() {
 
 function insertCoverBuilderSection() {
   insertBlock(coverBuilderSectionMarkdown());
-  store.updateText(editorView?.state.doc.toString() || active.value.text);
+  store.updateText(active.value.id, editorView?.state.doc.toString() || active.value.text);
   store.statusMessage = "Inserted professional cover section";
 }
 
@@ -19871,14 +19871,14 @@ function addIndexExclusion() {
   const term = indexExcludeDraft.value.trim();
   if (!term) return;
   const nextTerms = [...indexExclusionTerms.value, term];
-  store.updateText(upsertFrontMatterListField(active.value.text, "indexExclude", nextTerms));
+  store.updateText(active.value.id, upsertFrontMatterListField(active.value.text, "indexExclude", nextTerms));
   indexExcludeDraft.value = "";
   store.statusMessage = `Excluded ${term} from generated index`;
 }
 
 function removeIndexExclusion(term: string) {
   const nextTerms = indexExclusionTerms.value.filter((value) => value !== term);
-  store.updateText(upsertFrontMatterListField(active.value.text, "indexExclude", nextTerms));
+  store.updateText(active.value.id, upsertFrontMatterListField(active.value.text, "indexExclude", nextTerms));
   store.statusMessage = `Removed ${term} from index exclusions`;
 }
 
@@ -20222,7 +20222,7 @@ function applyTableTextCellEdit() {
     return;
   }
   const nextText = replaceMarkdownTableCellInText(active.value.text, edit, tableTextCellValue.value);
-  store.updateText(nextText);
+  store.updateText(active.value.id, nextText);
   void nextTick(() => syncEditorViewFromActiveDocument());
   const refreshed = findMarkdownTableCellAtPosition(nextText, edit.lineNumber, 1);
   if (refreshed) {
@@ -20412,7 +20412,7 @@ function applyTableDraft(forceSourceOverwrite = false) {
     }
     const tableIndex = selectedTableDraftMatch.value?.index ?? selectedTableIndex.value;
     const replacement = replaceMarkdownTableInText(active.value.text, table, normalizedDraft);
-    store.updateText(replacement.text);
+    store.updateText(active.value.id, replacement.text);
     void nextTick(() => syncEditorViewFromActiveDocument());
     store.statusMessage = `Updated source table at lines ${replacement.startLine}-${replacement.endLine}`;
     tableSourceSnapshot.value = {
@@ -20427,7 +20427,7 @@ function applyTableDraft(forceSourceOverwrite = false) {
     const snapshot = tableSourceSnapshot.value;
     if (forceSourceOverwrite && snapshot && snapshot.documentId === active.value.id) {
       const replacement = replaceMarkdownTableSnapshotInText(active.value.text, snapshot, normalizedDraft);
-      store.updateText(replacement.text);
+      store.updateText(active.value.id, replacement.text);
       void nextTick(() => syncEditorViewFromActiveDocument());
       store.statusMessage = `Replaced source table range ${replacement.startLine}-${replacement.endLine}`;
       tableSourceSnapshot.value = {
@@ -20489,7 +20489,7 @@ function insertTableAtCursor(lines: string[]) {
   const prefix = !before ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
   const suffix = !after ? "\n" : after.startsWith("\n") ? "\n" : "\n\n";
   previewTextCommit.cancel();
-  store.updateText(`${before}${prefix}${block}${suffix}${after}`);
+  store.updateText(active.value.id, `${before}${prefix}${block}${suffix}${after}`);
   void nextTick(() => syncEditorViewFromActiveDocument());
 }
 
