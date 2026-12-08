@@ -67,6 +67,7 @@ Line numbers are not given here because they drift. Find each named symbol with 
   3. Run `pnpm install --frozen-lockfile` then `pnpm run gate`.
 - **Tests:** the workflow run on the pull request
 - **Accept:** both matrix legs are green
+- **Done:** 2026-12-08
 
 ### F02.3 Add UUIDv7 ids
 - **Milestone:** M0
