@@ -152,7 +152,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | F02.4 | Add the IPC error type (done) | F02.1 |
 | F03.1 | Make debounced commits carry their document (done) | F02.1 |
 | F03.2 | Write atomically and return a coded conflict (done) | F02.4 |
-| F03.3 | Derive one save state | F03.1, F03.2 |
+| F03.3 | Derive one save state (done) | F03.1, F03.2 |
 | F03.4 | Resolve external changes | F03.3 |
 
 ### M1

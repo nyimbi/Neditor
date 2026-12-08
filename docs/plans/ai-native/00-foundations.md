@@ -181,6 +181,7 @@ export function saveState(doc: OpenDocument): SaveState;
   4. The status bar renders this value and nothing else about saving. Autosave skips documents whose state is `conflict` or `externalChange`.
 - **Tests:** `tests/save-state.test.ts`: one case per state; precedence of conflict over dirty
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-08
 
 ### F03.4 Resolve external changes
 - **Milestone:** M0
