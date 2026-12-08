@@ -11470,7 +11470,8 @@ onMounted(async () => {
   window.addEventListener("mouseout", handleButtonHelpLeave);
   window.addEventListener("focusout", handleButtonHelpLeave);
   window.addEventListener("scroll", hideButtonHelp, true);
-  window.addEventListener("click", handleAppMenuDocumentClick); window.addEventListener("beforeunload", flushEditorTextToStore);
+  window.addEventListener("click", handleAppMenuDocumentClick);
+  window.addEventListener("beforeunload", flushEditorTextToStore);
 
   // ── Phase 2: background work ───────────────────────────────────────────────
   // Fire-and-forget; runs concurrently with the first rendered frame so it
@@ -11522,7 +11523,8 @@ onBeforeUnmount(() => {
   window.removeEventListener("mouseout", handleButtonHelpLeave);
   window.removeEventListener("focusout", handleButtonHelpLeave);
   window.removeEventListener("scroll", hideButtonHelp, true);
-  window.removeEventListener("click", handleAppMenuDocumentClick); window.removeEventListener("beforeunload", flushEditorTextToStore);
+  window.removeEventListener("click", handleAppMenuDocumentClick);
+  window.removeEventListener("beforeunload", flushEditorTextToStore);
   delete window.__NEDITOR_DESKTOP_WORKFLOW__;
   delete window.__NEDITOR_APP_E2E__;
   unlistenNativeMenuCommand?.();
@@ -13887,7 +13889,8 @@ async function collectNativeSplitSourcePaneEvidence(record: (name: string, passe
       secondaryEditorView.dispatch({
         changes: { from: secondaryEditorView.state.doc.length, insert: "\n\n## Native Secondary Pane Draft\nSecondary native pane edit." },
       });
-      previewTextCommit.schedule(active.value.id, secondaryEditorView.state.doc.toString()); previewTextCommit.flush();
+      previewTextCommit.schedule(active.value.id, secondaryEditorView.state.doc.toString());
+      previewTextCommit.flush();
       await waitForNativeWorkflowCondition(() => active.value.text.includes("Secondary native pane edit."), 1200);
       await store.compileActive();
       await nextTick();
@@ -16944,7 +16947,8 @@ async function saveCustomTransformTemplate() {
 }
 
 function activate(id: string) {
-  recordActiveScrollPosition(true); previewTextCommit.flush();
+  recordActiveScrollPosition(true);
+  previewTextCommit.flush();
   void store.activateDocument(id);
 }
 
@@ -16974,7 +16978,8 @@ async function closeDocument(id: string) {
       return;
     }
   }
-  previewTextCommit.flush(); store.closeDocument(id);
+  previewTextCommit.flush();
+  store.closeDocument(id);
 }
 
 function tabIdFromDrop(event?: DragEvent) {
@@ -16988,7 +16993,8 @@ function dropTabOnGroup(group: DocumentTabGroup, event?: DragEvent) {
   if (group.key.startsWith("set:") && document) {
     unpin(document.id);
     const currentDocument = store.documents.find((candidate) => candidate.id === document.id) || document;
-    previewTextCommit.flush(); store.setActiveDocument(currentDocument.id);
+    previewTextCommit.flush();
+    store.setActiveDocument(currentDocument.id);
     applyTextToDocument(currentDocument, setDocumentSetFrontMatter(currentDocument.text, group.label));
     documentSetDraft.value = group.label;
     documentSetRenameDraft.value = group.label;
@@ -18375,7 +18381,8 @@ function flushEditorTextToStore() {
   if (!editorView) return;
   const text = editorView.state.doc.toString();
   if (active.value.text === text) return;
-  previewTextCommit.schedule(active.value.id, text); previewTextCommit.flush();
+  previewTextCommit.schedule(active.value.id, text);
+  previewTextCommit.flush();
 }
 
 async function exportDocument() {
