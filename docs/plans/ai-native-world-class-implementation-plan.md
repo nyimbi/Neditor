@@ -149,7 +149,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | F02.1 | Discover tests and add the gate (done) | F01 |
 | F02.2 | Run the gate in CI (done) | F02.1 |
 | F02.3 | Add UUIDv7 ids (done) | F01 |
-| F02.4 | Add the IPC error type | F02.1 |
+| F02.4 | Add the IPC error type (done) | F02.1 |
 | F03.1 | Make debounced commits carry their document | F02.1 |
 | F03.2 | Write atomically and return a coded conflict | F02.4 |
 | F03.3 | Derive one save state | F03.1, F03.2 |

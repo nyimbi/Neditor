@@ -109,6 +109,7 @@ impl IpcError {
   3. The fixture is `{"code":"save.conflict","message":"File changed on disk.","retriable":false}`. A Rust test serialises the same value and compares parsed JSON with the fixture (`include_str!`).
 - **Tests:** `tests/ipc-error.test.ts`: fixture passes through; a plain string becomes `unknown`. `#[cfg(test)]` in `ipc_error.rs`: serialisation equals the fixture
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-08
 
 ## F03 Save safety
 
