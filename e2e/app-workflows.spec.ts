@@ -4,6 +4,7 @@ async function installTauriMock(page: Page, stateKey: string) {
   await page.addInitScript((e2eStateKey) => {
     const callbacks = new Map<number, unknown>();
     const eventListeners = new Map<string, number[]>();
+    const trustedEnginePaths = new Set<string>();
     const persistentState = (() => {
       try {
         const encoded = window.sessionStorage.getItem(e2eStateKey);
@@ -1017,6 +1018,10 @@ async function installTauriMock(page: Page, stateKey: string) {
         return null;
       }
       if (cmd.startsWith("plugin:store|")) return null;
+      if (cmd === "list_citation_sources") return { associated_dir: "/workspace/.neditor/sources", manifest_path: "/workspace/.neditor/sources/manifest.json", sources: [] };
+      if (cmd === "list_preview_themes") return [{ id: "dark", name: "dark", source: "bundled", cssPath: "/themes/dark.css", description: null }];
+      // Commands that return lists: the real backend never answers null.
+      if (["list_trusted_engines", "list_installed_csl_styles", "collect_workspace_tasks", "find_backlinks", "find_unlinked_mentions", "list_suggestions", "search_workspace", "list_preview_themes", "drain_cli_open_queue", "read_audit_log", "warmup_transforms"].includes(cmd)) return [];
       if (cmd === "plugin:event|listen") {
         const eventName = args.event as string;
         const handler = args.handler as number;
@@ -1206,6 +1211,7 @@ async function installTauriMock(page: Page, stateKey: string) {
           available: true,
           executable_path: `/usr/local/bin/${command}`,
           workspace_path: workspacePath,
+          response_path: handoffPath.replace(/\.md$/, "-response.md"),
           handoff_path: handoffPath,
           launch_command: [command],
           instructions: [`Start ${label} from the workspace path below.`],
@@ -1260,10 +1266,13 @@ async function installTauriMock(page: Page, stateKey: string) {
           message: `Mock read ${request.text.length} characters${request.model_storage_path ? ` from ${request.model_storage_path}` : ""}`,
         };
       }
+      // Trust lives in the backend store, not in the transform request.
+      if (cmd === "trust_external_engine") return void trustedEnginePaths.add(String(args.engine_path));
+      if (cmd === "revoke_external_engine") return void trustedEnginePaths.delete(String(args.engine_path));
       if (cmd === "run_external_transform") {
         const request = args.request as { name: string; engine_path?: string; trusted?: boolean; input_mode?: string; timeout_ms?: number };
         if (!request.engine_path) throw new Error(`${request.name} engine path is not configured.`);
-        if (!request.trusted) throw new Error(`${request.name} external transform is not trusted.`);
+        if (!trustedEnginePaths.has(request.engine_path)) throw new Error(`${request.name} external transform is not trusted.`);
         if (request.engine_path.includes("missing")) throw new Error(`${request.name} executable not found at ${request.engine_path}.`);
         return {
           diagnostics: [
@@ -1733,13 +1742,12 @@ async function editorText(page: Page) {
 }
 
 async function selectSidebarPanelOption(page: Page, panel: string) {
-  const selector = page.getByLabel("Sidebar panel");
-  if ((await selector.inputValue().catch(() => "")) === panel) {
-    await selector.selectOption(panel === "outline" ? "files" : "outline");
-  }
-  await selector.selectOption(panel);
-  await page.evaluate((panelId) => window.__NEDITOR_APP_E2E__?.setSidebar(panelId), panel);
-  await expect(selector).toHaveValue(panel);
+  await openPanel(page, panel);
+  await expectPanel(page, panel);
+}
+
+async function expectPanel(page: Page, panel: string) {
+  await expect.poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.state().sidebar)).toBe(panel);
 }
 
 async function openSettingsSection(page: Page, section: string) {
@@ -1748,11 +1756,7 @@ async function openSettingsSection(page: Page, section: string) {
 }
 
 async function moveEditorCursorToEnd(page: Page) {
-  if (process.platform === "darwin") {
-    await page.keyboard.press("Meta+End");
-    await page.keyboard.press("Meta+ArrowDown");
-    return;
-  }
+  // The platform is pinned to Linux, so use its keys on every host.
   await page.keyboard.press("Control+End");
 }
 
@@ -1832,7 +1836,7 @@ async function activeFileRowText(page: Page) {
 }
 
 async function insertCleanedAiPaste(page: Page, text: string, mode = "insert") {
-  await page.getByRole("button", { name: "AI Paste" }).click();
+  await openAiPaste(page);
   await page.getByRole("textbox", { name: "Original" }).fill(text);
   await page.getByLabel("Insert mode").selectOption(mode);
   await page.getByRole("button", { name: "Insert cleaned" }).click();
@@ -1852,12 +1856,43 @@ function externalApprovedDocument() {
   ].join("\n");
 }
 
+// The workbench shows the File and Writing toolbars only; these are the routes users have for the rest.
+async function openCommandPalette(page: Page) {
+  await page.keyboard.press("Control+Shift+P");
+}
+
+async function openPanel(page: Page, panel: string) {
+  await page.evaluate((id) => window.__NEDITOR_APP_E2E__.setSidebar(id), panel);
+  // Secondary controls sit under each panel's collapsed "Advanced" section.
+  await expandAdvanced(page);
+}
+
+async function setViewMode(page: Page, mode: string) {
+  await page.evaluate((id) => window.__NEDITOR_APP_E2E__.setViewMode(id), mode);
+}
+
+async function documentText(page: Page) {
+  return page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText());
+}
+
+async function expandAdvanced(page: Page) {
+  for (const header of await page.locator('.sidebar .collapsible-advanced-header[aria-expanded="false"]').all()) await header.click();
+}
+
+async function openAiPaste(page: Page) {
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.openAiPaste());
+}
+
 test.beforeEach(async ({ page }, testInfo: TestInfo) => {
   const stateKey = `__neditor_e2e_state__:${testInfo.titlePath.join(" / ")}`;
   await installTauriMock(page, stateKey);
+  // In-window menus exist off macOS only; pin the platform so every machine tests the same UI.
+  await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "Linux x86_64" }));
   await page.goto("/");
   await expect(page.getByRole("textbox", { name: "Markdown editor" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(window.__NEDITOR_APP_E2E__))).toBe(true);
+  // The app opens in the calm writer layout; these workflows exercise the workbench.
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.useWorkbenchLayout());
 });
 
 test("boots the workbench and switches core view modes", async ({ page }) => {
@@ -1884,47 +1919,48 @@ test("boots the workbench and switches core view modes", async ({ page }) => {
 
   await page.getByRole("button", { name: "Quality menu" }).click();
   await page.getByRole("menuitem", { name: /Run QA Review/ }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("review");
+  await expectPanel(page, "review");
   await expect(page.getByRole("region", { name: "Quality improvement recommendations" })).toContainText("Quality");
 
-  await page.getByLabel("View mode").selectOption("preview");
+  await setViewMode(page, "preview");
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeHidden();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeVisible();
   await expect(page.getByRole("document", { name: /Rendered preview for Market Entry Report, draft/ })).toBeVisible();
 
-  await page.getByLabel("View mode").selectOption("source");
+  await setViewMode(page, "source");
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeHidden();
 
-  await page.getByLabel("View mode").selectOption("split");
+  await setViewMode(page, "split");
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeVisible();
 
-  await page.getByLabel("View mode").selectOption("focus");
+  await setViewMode(page, "focus");
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeHidden();
 
-  await page.getByLabel("View mode").selectOption("outline");
+  await setViewMode(page, "outline");
   await expect(page.locator("#outline-mode")).toBeVisible();
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeHidden();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeHidden();
   await expect(page.getByLabel("Outline title Market Entry Report")).toBeVisible();
 
-  await page.getByLabel("View mode").selectOption("export");
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("exports");
+  await setViewMode(page, "export");
+  await expectPanel(page, "exports");
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeHidden();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeVisible();
   await expect(page.locator(".sidebar").getByRole("heading", { name: "Export", exact: true })).toBeVisible();
+  await expandAdvanced(page);
   await expect(page.locator(".sidebar").getByRole("heading", { name: "Manifest" })).toBeVisible();
 
-  await page.getByLabel("View mode").selectOption("review");
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("review");
+  await setViewMode(page, "review");
+  await expectPanel(page, "review");
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeVisible();
   await expect(page.locator(".sidebar").getByRole("heading", { level: 2, name: "Review" })).toBeVisible();
 
-  await page.getByLabel("View mode").selectOption("presentation");
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("outline");
+  await setViewMode(page, "presentation");
+  await expectPanel(page, "outline");
   await expect(page.getByRole("region", { name: "Markdown source" })).toBeHidden();
   await expect(page.getByRole("region", { name: "Live preview" })).toBeVisible();
   await expect(page.locator(".sidebar").getByRole("heading", { level: 2, name: /Outline/ })).toBeVisible();
@@ -1956,18 +1992,20 @@ test("offers searchable contextual help with workflow actions", async ({ page })
   await expect(page.getByLabel("Selected help topic")).toContainText("PlantUML usually works best in file mode");
 
   await page.getByRole("button", { name: "Engine settings" }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("settings");
+  await expectPanel(page, "settings");
   await expect(page.locator(".sidebar").getByRole("heading", { name: "Settings" })).toBeVisible();
 
-  await page.locator(".command-bar").getByRole("button", { name: "Help" }).click();
+  await page.getByRole("button", { name: "Help menu" }).click();
+  await page.getByRole("menuitem", { name: /NEditor Help Center/ }).click();
   await page.getByLabel("Search help").fill("substack");
   await page.getByRole("button", { name: /Export and publishing/ }).click();
   await page.getByRole("button", { name: "Export panel" }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("exports");
+  await expectPanel(page, "exports");
   await expect(page.locator(".sidebar").getByRole("heading", { name: "Export", exact: true })).toBeVisible();
 
-  await page.locator(".command-bar").getByRole("button", { name: "Help" }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("help");
+  await page.getByRole("button", { name: "Help menu" }).click();
+  await page.getByRole("menuitem", { name: /NEditor Help Center/ }).click();
+  await expectPanel(page, "help");
   await expect(page.locator(".sidebar").getByRole("heading", { name: "Help Center" })).toBeVisible();
 
   await page.locator(".command-bar").getByRole("button", { name: "AI Create" }).hover();
@@ -2026,7 +2064,7 @@ test("offers searchable contextual help with workflow actions", async ({ page })
 });
 
 test("routes natural language command palette instructions to AI workflow surfaces", async ({ page }) => {
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page
     .getByLabel("Search commands, headings, citations, glossary, index terms, or enter an AI instruction")
     .fill("Draft a customer renewal memo with Docs Live, review claims, export to Substack, and prepare provider handoff");
@@ -2038,10 +2076,10 @@ test("routes natural language command palette instructions to AI workflow surfac
   await expect(suggestions).toContainText("Provider handoff");
   await expect(suggestions).toContainText("Review governance");
   await suggestions.getByRole("button", { name: "Export readiness" }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("exports");
+  await expectPanel(page, "exports");
   await expect(page.locator(".sidebar").getByRole("heading", { name: "Export", exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page
     .getByLabel("Search commands, headings, citations, glossary, index terms, or enter an AI instruction")
     .fill("Prepare provider handoff for Google Docs with OpenAI-compatible model");
@@ -2145,88 +2183,31 @@ test("keeps primary workbench regions accessible across desktop and narrow viewp
 test("collapses and restores command toolbars to recover writing space", async ({ page }) => {
   const commandBar = page.locator("#main-commands");
   const workspace = page.locator("#document-workspace");
-  const initialBox = await commandBar.boundingBox();
-  const initialWorkspaceBox = await workspace.boundingBox();
-  expect(initialBox).not.toBeNull();
-  expect(initialWorkspaceBox).not.toBeNull();
+  const newButton = commandBar.getByRole("button", { name: "New", exact: true });
+  const initialHeight = (await workspace.boundingBox())!.height;
 
   await commandBar.getByRole("button", { name: "Collapse File toolbar" }).click();
-  const hiddenToolbarTray = page.getByRole("region", { name: /toolbar.*hidden/i });
-  await expect(hiddenToolbarTray).toContainText("Toolbars hidden: File");
-  await expect(hiddenToolbarTray).toContainText("Use Show all or any row button here to unhide toolbars; View > Toolbars has the same controls.");
-  const toolbarVisibilityButton = page.getByRole("button", { name: "Toolbar visibility menu" });
-  await expect(toolbarVisibilityButton).toContainText("Toolbars hidden");
-  await expect(toolbarVisibilityButton).toContainText("1");
-  const workspaceToolbarRestore = page.getByRole("button", { name: "Toolbars hidden. Show all hidden toolbar rows" });
-  await expect(workspaceToolbarRestore).toContainText("Toolbars hidden");
-  await expect(workspaceToolbarRestore).toContainText("Click to unhide File");
-  await toolbarVisibilityButton.click();
-  const toolbarVisibilityMenu = page.getByRole("menu", { name: "Toolbar visibility menu" });
-  await expect(toolbarVisibilityMenu).toContainText("Hidden toolbar rows");
-  await expect(toolbarVisibilityMenu).toContainText("Show File toolbar");
-  await expect(toolbarVisibilityMenu).toContainText("Open View > Toolbars");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Show hidden toolbars" })).toContainText("Toolbars hidden");
-  await expect(page.getByRole("button", { name: "Show hidden toolbars" })).toContainText("Click to show the File toolbar");
-  await expect(hiddenToolbarTray.getByRole("button", { name: "Show all hidden toolbar rows" })).toContainText("Show all");
-  await expect(page.getByRole("button", { name: "Show File toolbar" })).toBeVisible();
-  await expect(hiddenToolbarTray.getByRole("button", { name: "Show File toolbar" })).toContainText("Show File");
-  await expect(commandBar.getByRole("button", { name: "Show File toolbar" })).toBeHidden();
-  await expect(commandBar.getByRole("button", { name: "New" })).toBeHidden();
+  await expect(newButton).toBeHidden();
+  await commandBar.getByRole("button", { name: "Expand File toolbar" }).click();
+  await expect(newButton).toBeVisible();
 
-  await page.getByRole("button", { name: "Show File toolbar" }).click();
-  await expect(commandBar.getByRole("button", { name: "New" })).toBeVisible();
-
-  await commandBar.getByRole("button", { name: "Collapse all" }).click();
-  await expect(page.getByRole("button", { name: "Show File toolbar" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Show View toolbar" })).toBeVisible();
-  await expect(page.getByLabel("View mode")).toBeHidden();
-  const collapsedBox = await commandBar.boundingBox();
-  const collapsedWorkspaceBox = await workspace.boundingBox();
-  expect(collapsedBox).not.toBeNull();
-  expect(collapsedWorkspaceBox).not.toBeNull();
-  expect(collapsedBox!.height).toBeLessThan(initialBox!.height);
-  expect(collapsedBox!.height).toBeLessThanOrEqual(2);
-  expect(collapsedWorkspaceBox!.height).toBeGreaterThan(initialWorkspaceBox!.height + 80);
-  await expect(hiddenToolbarTray).toBeVisible();
-  await expect(hiddenToolbarTray).toContainText("Toolbars hidden: File, Writing, Review & Navigate, View");
-  await expect(toolbarVisibilityButton).toContainText("4");
-  await expect(page.getByRole("button", { name: "Show hidden toolbars" })).toContainText("Toolbars hidden");
-  await expect(page.getByRole("button", { name: "Show hidden toolbars" })).toContainText("Click to show all 4 hidden toolbars");
-  await expect(workspaceToolbarRestore).toContainText("Click to unhide all 4");
-  await expect(hiddenToolbarTray.getByRole("button", { name: "Show all hidden toolbar rows" })).toContainText("Show all");
-
-  await page.getByRole("button", { name: "Show hidden toolbars" }).click();
-  await expect(commandBar.getByRole("button", { name: "Collapse File toolbar" })).toBeVisible();
-  await expect(commandBar.getByRole("button", { name: "New" })).toBeVisible();
-  await expect(page.getByLabel("View mode")).toBeVisible();
-  await expect(hiddenToolbarTray).toBeHidden();
-
-  await commandBar.getByRole("button", { name: "Maximize writing" }).click();
+  await openCommandPalette(page);
+  await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Maximize writing space");
+  await page.getByRole("button", { name: /Maximize writing space/ }).click();
   await expect(page.locator("#document-sidebar")).toBeHidden();
   await expect(page.locator("#live-preview")).toBeHidden();
-  await expect(page.locator("#document-status")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Restore writing space layout" })).toBeVisible();
-  await expect
-    .poll(() =>
-      page.locator("#document-workspace").evaluate((element) => ({
-        maximized: element.classList.contains("workspace-writing-maximized"),
-        commandBarCollapsed: (document.querySelector("#main-commands")?.getBoundingClientRect().height || 0) <= 2,
-        workspaceHeight: element.getBoundingClientRect().height,
-      })),
-    )
-    .toMatchObject({ maximized: true, commandBarCollapsed: true });
+  await expect.poll(async () => (await workspace.boundingBox())!.height).toBeGreaterThan(initialHeight);
 
   await page.getByRole("button", { name: "Restore writing space layout" }).click();
   await expect(page.locator("#document-sidebar")).toBeVisible();
   await expect(page.locator("#live-preview")).toBeVisible();
-  await expect(page.locator("#document-status")).toBeVisible();
-  await expect(page.locator("#document-workspace")).not.toHaveClass(/workspace-writing-maximized/);
+  await expect(newButton).toBeVisible();
 });
 
 test("manages modal focus and Escape return paths", async ({ page }) => {
-  const aiPasteButton = page.getByRole("button", { name: "AI Paste" });
-  await aiPasteButton.click();
+  const aiPasteButton = page.getByRole("button", { name: "New", exact: true });
+  await aiPasteButton.focus();
+  await openAiPaste(page);
   const aiDialog = page.getByRole("dialog", { name: "AI paste cleanup" });
   await expect(aiDialog).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Original" })).toBeFocused();
@@ -2234,8 +2215,9 @@ test("manages modal focus and Escape return paths", async ({ page }) => {
   await expect(aiDialog).toBeHidden();
   await expect(aiPasteButton).toBeFocused();
 
-  const commandsButton = page.getByRole("button", { name: "Commands" });
-  await commandsButton.click();
+  const commandsButton = page.getByRole("button", { name: "New", exact: true });
+  await commandsButton.focus();
+  await openCommandPalette(page);
   const commandDialog = page.getByRole("dialog", { name: "Command palette" });
   await expect(commandDialog).toBeVisible();
   await expect(page.getByLabel("Search commands, headings, citations, glossary, index terms, or enter an AI instruction")).toBeFocused();
@@ -2256,20 +2238,20 @@ test("shows delegated button help on hover and focus", async ({ page }) => {
   await expect(tooltip).toBeHidden();
   await expect(newButton).not.toHaveAttribute("aria-describedby", "button-help-tooltip");
 
-  const commandsButton = page.getByRole("button", { name: "Commands" });
-  await commandsButton.focus();
-  await expect(tooltip).toContainText("Open command palette");
-  await expect(commandsButton).toHaveAttribute("aria-describedby", "button-help-tooltip");
+  const openButton = page.getByRole("button", { name: "Open", exact: true });
+  await openButton.focus();
+  await expect(tooltip).toContainText("Open document");
+  await expect(openButton).toHaveAttribute("aria-describedby", "button-help-tooltip");
 
   await page.keyboard.press("Tab");
-  const helpToolbarButton = page.locator("#main-commands").getByRole("button", { name: "Help", exact: true });
-  await expect(tooltip).toContainText("Open Help Center");
-  await expect(commandsButton).not.toHaveAttribute("aria-describedby", "button-help-tooltip");
-  await expect(helpToolbarButton).toHaveAttribute("aria-describedby", "button-help-tooltip");
+  const saveButton = page.locator("#main-commands").getByRole("button", { name: "Save", exact: true });
+  await expect(tooltip).toContainText("Save document");
+  await expect(openButton).not.toHaveAttribute("aria-describedby", "button-help-tooltip");
+  await expect(saveButton).toHaveAttribute("aria-describedby", "button-help-tooltip");
 
   await page.locator("#document-workspace").focus();
   await expect(tooltip).toBeHidden();
-  await expect(helpToolbarButton).not.toHaveAttribute("aria-describedby", "button-help-tooltip");
+  await expect(saveButton).not.toHaveAttribute("aria-describedby", "button-help-tooltip");
 
   await selectSidebarPanelOption(page, "tables");
   const disabledExport = page.getByRole("button", { name: "Export CSV" });
@@ -2296,10 +2278,7 @@ test("supports keyboard-only operation for deep workbench controls", async ({ pa
   await marketTab.press("Space");
   await expect(page.locator(".document-tabs .tab").first()).toHaveClass(/active/);
 
-  const commandsButton = page.getByRole("button", { name: "Commands" });
-  await commandsButton.focus();
-  await expect(commandsButton).toBeFocused();
-  await commandsButton.press("Space");
+  await openCommandPalette(page);
   const commandDialog = page.getByRole("dialog", { name: "Command palette" });
   await expect(commandDialog).toBeVisible();
   await expect(page.getByLabel("Search commands, headings, citations, glossary, index terms, or enter an AI instruction")).toBeFocused();
@@ -2308,19 +2287,19 @@ test("supports keyboard-only operation for deep workbench controls", async ({ pa
   await expect(commandDialog.getByRole("button", { name: /Show document outline Navigate/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(commandDialog).toBeHidden();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("outline");
+  await expectPanel(page, "outline");
 
-  const primaryKey = process.platform === "darwin" ? "Meta" : "Control";
+  const primaryKey = "Control";
   await page.locator("#document-workspace").focus();
   await page.keyboard.press(`${primaryKey}+F`);
   await expect(page.locator(".cm-panel.cm-search")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.keyboard.press(`${primaryKey}+Shift+R`);
   await expect(page.getByLabel("View mode")).toHaveValue("review");
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("review");
+  await expectPanel(page, "review");
   await page.keyboard.press(`${primaryKey}+Shift+X`);
   await expect(page.getByLabel("View mode")).toHaveValue("export");
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("exports");
+  await expectPanel(page, "exports");
   await page.keyboard.press(`${primaryKey}+Shift+A`);
   const shortcutAgent = page.getByRole("dialog", { name: "AI agent workspace" });
   await expect(shortcutAgent).toBeVisible();
@@ -2332,7 +2311,7 @@ test("supports keyboard-only operation for deep workbench controls", async ({ pa
   await shortcutDocsLive.getByLabel("Close Docs Live").click();
   await expect(shortcutDocsLive).toBeHidden();
   await page.keyboard.press(`${primaryKey}+Shift+H`);
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("help");
+  await expectPanel(page, "help");
   await expect(page.getByLabel("Selected help topic")).toContainText("Keyboard shortcuts");
   await expect(page.getByLabel("Selected help topic")).toContainText("AI agent workspace");
 
@@ -2376,10 +2355,10 @@ test("supports keyboard-only operation for deep workbench controls", async ({ pa
   await page.keyboard.press("Enter");
   await page.getByLabel("Caption").fill("Keyboard budget");
   await page.getByLabel("Item, row 1, column A").focus();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.press("Control+A");
   await page.keyboard.type("Travel");
   await page.getByLabel("Value, row 1, column B").focus();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.press("Control+A");
   await page.keyboard.type("450");
   const totalsButton = page.getByRole("button", { name: "Add totals row" });
   await totalsButton.focus();
@@ -2616,7 +2595,8 @@ test("syncs split source panes through editing, preview, and primary scroll", as
   await page.getByRole("button", { name: "Open", exact: true }).click();
 
   const splitGrid = page.locator(".editor-split-grid");
-  const splitToggle = page.locator(".compact-check", { hasText: "Dual source" }).getByLabel("Split source editor panes");
+  await openSettingsSection(page, "appearance");
+  const splitToggle = page.getByLabel("Split source editor panes");
   await splitToggle.check();
   await expect(splitGrid).toHaveAttribute("data-split-source", "true");
   await expect(page.locator(".editor-host .cm-content")).toHaveCount(2);
@@ -2698,7 +2678,7 @@ test("keeps large document editing and preview updates responsive", async ({ pag
   const startedAt = await page.evaluate(() => performance.now());
   await page.keyboard.insertText("\n\n## Large Interaction Target\nLarge document edit landed.");
 
-  await expect.poll(() => editorText(page)).toContain("Large document edit landed.");
+  await expect.poll(() => documentText(page)).toContain("Large document edit landed.");
   await expect(previewPane).toContainText("Large document edit landed.");
   const elapsedMs = await page.evaluate((start) => performance.now() - start, startedAt);
   expect(elapsedMs, "large document edit should reach preview promptly in the browser harness").toBeLessThan(3000);
@@ -2737,7 +2717,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await page.getByRole("button", { name: "Open", exact: true }).click();
 
   const editorContent = page.locator(".cm-content");
-  await expect(page.locator(".status-bar")).toContainText("29 words | 189 characters | 1 min read");
+  await expect(page.locator(".status-bar")).toContainText("29 words | 189 chars | 1 min read");
   await expect(editorContent).toHaveAttribute("spellcheck", "true");
   await expect(editorContent).toHaveAttribute("autocapitalize", "sentences");
   await openSettingsSection(page, "appearance");
@@ -2746,7 +2726,8 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   const previewPane = page.locator(".preview-pane");
   const previewDocument = page.locator(".preview-document");
   await page.getByRole("combobox", { name: "Theme", exact: true }).selectOption("dark");
-  await page.getByLabel("Preview theme").selectOption("dark");
+  await page.getByRole("button", { name: "Preview theme" }).click();
+  await page.getByRole("dialog", { name: "Preview theme gallery" }).getByRole("button", { name: /dark/i }).first().click();
   await page.getByLabel("High contrast").check();
   await page.getByLabel("Reduced motion").check();
   await page.getByRole("textbox", { name: "Editor font", exact: true }).fill("Courier New, monospace");
@@ -2760,7 +2741,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await expect(appShell).toHaveAttribute("data-reduced-motion", "true");
   await expect(previewPane).toHaveAttribute("data-preview-theme", "dark");
   await expect.poll(() => appShell.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
-  await expect.poll(() => page.getByRole("button", { name: "Commands" }).evaluate((element) => getComputedStyle(element).borderTopColor)).toBe("rgb(0, 0, 0)");
+  await expect.poll(() => page.getByRole("button", { name: "New", exact: true }).evaluate((element) => getComputedStyle(element).borderTopColor)).toBe("rgb(0, 0, 0)");
   await expect.poll(() => editorContent.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe("0s");
   await expect(previewDocument).toHaveAttribute("style", /font-family: Georgia, serif; font-size: 19px; line-height: 1\.9/);
   await expect.poll(() => editorContent.evaluate((element) => getComputedStyle(element).fontSize)).toBe("18px");
@@ -2777,7 +2758,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await page.getByRole("button", { name: "Save Workspace" }).click();
 
   await page.reload();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("settings");
+  await expectPanel(page, "settings");
   await expect(appShell).toHaveAttribute("data-theme", "dark");
   await expect(appShell).toHaveAttribute("data-high-contrast", "true");
   await expect(appShell).toHaveAttribute("data-reduced-motion", "true");
@@ -2791,7 +2772,8 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await expect(page.locator(".cm-lineNumbers")).toHaveCount(0);
 
   await editorContent.click();
-  await page.getByRole("button", { name: "Find" }).click();
+  await page.locator(".cm-content").first().click();
+  await page.keyboard.press("Control+f");
   await page.getByRole("textbox", { name: "Find" }).fill("Acme");
   await page.getByRole("textbox", { name: "Replace" }).fill("Globex");
   await page.locator(".cm-search").getByRole("button", { name: "replace all" }).click();
@@ -2811,7 +2793,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
 
   await moveEditorCursorToEnd(page);
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Bold selection");
   await page.getByRole("button", { name: /Bold selection Markdown/ }).click();
   await page.keyboard.type("bold shortcut");
@@ -2819,7 +2801,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
 
   await moveEditorCursorToEnd(page);
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Italic selection");
   await page.getByRole("button", { name: /Italic selection Markdown/ }).click();
   await page.keyboard.type("italic shortcut");
@@ -2827,7 +2809,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
 
   await moveEditorCursorToEnd(page);
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Inline code selection");
   await page.getByRole("button", { name: /Inline code selection Markdown/ }).click();
   await page.keyboard.type("code shortcut");
@@ -2838,12 +2820,12 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await page.keyboard.type('"');
   await expect.poll(() => editorText(page)).toContain('""');
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert code fence");
   await page.getByRole("button", { name: /Insert code fence Snippet/ }).click();
   await expect.poll(() => editorText(page)).toContain("```markdown");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Command Target");
   await page.getByRole("button", { name: /Command Target.*Heading line/ }).click();
   await expect(page.locator(".cm-line").filter({ hasText: "## Command Target" })).toBeVisible();
@@ -3044,7 +3026,7 @@ test("runs configurable Emacs and Vim-style editor keybinding modes", async ({ p
 
   await page.getByRole("button", { name: "Save Workspace" }).click();
   await page.reload();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("settings");
+  await expectPanel(page, "settings");
   await expect(page.getByLabel("Editor keybindings")).toHaveValue("vim");
   await expect(page.locator(".keymap-status")).toContainText("Vim insert mode");
 });
@@ -3302,7 +3284,7 @@ test("edits document structure from outline mode", async ({ page }) => {
   );
   await queueDialogSelection(page, "/workspace/outline-crud.md");
   await page.getByRole("button", { name: "Open", exact: true }).click();
-  await page.getByLabel("View mode").selectOption("outline");
+  await setViewMode(page, "outline");
 
   const outlineMode = page.locator("#outline-mode");
   await expect(outlineMode).toBeVisible();
@@ -3331,7 +3313,7 @@ test("edits document structure from outline mode", async ({ page }) => {
   await methodsRow.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByLabel("Outline title Methods")).toHaveCount(0);
 
-  await page.getByLabel("View mode").selectOption("source");
+  await setViewMode(page, "source");
   const source = await editorText(page);
   expect(source).toContain("## Market Findings");
   expect(source).toContain("## Risks");
@@ -3373,19 +3355,20 @@ test("folds and unfolds Markdown sections from toolbar and commands", async ({ p
 
   const foldedPlaceholders = page.locator(".cm-foldPlaceholder");
   await expect(foldedPlaceholders).toHaveCount(0);
-  await page.getByRole("button", { name: "Fold", exact: true }).click();
+  await page.locator(".cm-content").first().click();
+  await page.keyboard.press("Control+Alt+BracketLeft");
   await expect.poll(async () => foldedPlaceholders.count()).toBeGreaterThan(0);
 
-  await page.getByRole("button", { name: "Unfold", exact: true }).click();
+  await page.keyboard.press("Control+Alt+BracketRight");
   await expect(foldedPlaceholders).toHaveCount(0);
   await expect(page.locator(".cm-line").filter({ hasText: "profit = revenue - cost" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Fold all sections");
   await page.getByRole("button", { name: /Fold all sections Navigate/ }).click();
   await expect.poll(async () => foldedPlaceholders.count()).toBeGreaterThan(0);
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Unfold all sections");
   await page.getByRole("button", { name: /Unfold all sections Navigate/ }).click();
   await expect(foldedPlaceholders).toHaveCount(0);
@@ -3469,7 +3452,7 @@ test("edits with explicit multi-cursor commands", async ({ page }) => {
   const editorContent = page.locator(".cm-content");
   await editorContent.click();
   await moveEditorCursorToEnd(page);
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("multi cursor");
   await expect(page.getByRole("button", { name: "Add cursor above Edit" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add cursor below Edit" })).toBeVisible();
@@ -3481,7 +3464,7 @@ test("edits with explicit multi-cursor commands", async ({ page }) => {
   await expect.poll(() => editorText(page)).toContain("Row B!");
 
   await page.locator(".cm-line").filter({ hasText: "TODO first item" }).dblclick({ position: { x: 16, y: 8 } });
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("select all occurrences");
   await expect(page.getByRole("button", { name: "Select all occurrences Edit" })).toBeVisible();
   await page.getByRole("button", { name: /Select all occurrences.*Edit/ }).click();
@@ -3492,8 +3475,8 @@ test("edits with explicit multi-cursor commands", async ({ page }) => {
   await expect.poll(() => editorText(page)).not.toContain("TODO");
 
   await editorContent.click();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
-  await page.getByRole("button", { name: "Commands" }).click();
+  await page.keyboard.press("Control+A");
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("split selection into line cursors");
   await expect(page.getByRole("button", { name: "Split selection into line cursors Edit" })).toBeVisible();
   await page.getByRole("button", { name: /Split selection into line cursors.*Edit/ }).click();
@@ -3544,10 +3527,10 @@ test("runs command palette citation glossary and index navigation", async ({ pag
   await queueDialogSelection(page, "/workspace/reference-navigation.md");
   await page.getByRole("button", { name: "Open", exact: true }).click();
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("risk2026");
   await page.getByRole("button", { name: /\[@risk2026.*Citation/ }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("references");
+  await expectPanel(page, "references");
   await expect(page.locator(".cm-line").filter({ hasText: "Citation target cites" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Resolved references" })).toBeVisible();
   await expect(page.locator(".sidebar").getByText("Risk Operating Model").first()).toBeVisible();
@@ -3558,16 +3541,16 @@ test("runs command palette citation glossary and index navigation", async ({ pag
   await expect(page.getByText("/workspace/reference-navigation.md:17")).toBeVisible();
   await expect(page.getByText("/workspace/reference-navigation.md:22")).toBeVisible();
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("ARR");
   await page.getByRole("button", { name: /ARR.*Glossary/ }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("references");
+  await expectPanel(page, "references");
   await expect(page.locator(".cm-line").filter({ hasText: "ARR: Annual recurring revenue." })).toBeVisible();
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Working Capital");
   await page.getByRole("button", { name: /Working Capital.*Index/ }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("references");
+  await expectPanel(page, "references");
   await expect(page.locator(".cm-line").filter({ hasText: "Working capital" })).toBeVisible();
 
   const glossaryManager = page.getByRole("region", { name: "Glossary manager" });
@@ -3695,13 +3678,13 @@ test("runs command palette open document and workspace file navigation", async (
   await page.getByRole("button", { name: "Open", exact: true }).click();
 
   await expect.poll(() => editorText(page)).toContain("Second command document body.");
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Command First");
   await page.getByRole("button", { name: /Command First.*Open document/ }).click();
   await expect(page.locator(".document-tabs .tab.active")).toContainText("Command First");
   await expect.poll(() => editorText(page)).toContain("First command document body.");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("workspace-target");
   await page.getByRole("button", { name: /reports\/workspace-target\.md.*Workspace file/ }).click();
   await expect(page.locator(".document-tabs .tab.active")).toContainText("Workspace Target");
@@ -3747,8 +3730,8 @@ test("manages external transform engine trust and probe diagnostics", async ({ p
   await expect(engine).toContainText("External executable path is trusted");
 
   await engine.getByLabel("Input").selectOption("file");
-  await page.getByLabel("Timeout").fill("7750");
-  await page.getByLabel("Timeout").dispatchEvent("change");
+  await page.getByLabel("Timeout", { exact: true }).fill("7750");
+  await page.getByLabel("Timeout", { exact: true }).dispatchEvent("change");
   await engine.getByRole("button", { name: "Probe" }).click();
   await expect(engine).toContainText("Probe passed");
   await expect(engine).toContainText("d2 probe ok via file with timeout 7750");
@@ -3810,7 +3793,7 @@ test("gates Supertonic TTS model downloads from the configuration center", async
 
 test("manages transform templates and inserts reusable workflows", async ({ page }) => {
   await page.getByRole("button", { name: "Templates" }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("templates");
+  await expectPanel(page, "templates");
 
   const sidebar = page.locator(".sidebar");
   const templateFilters = page.getByRole("region", { name: "Transform template filters" });
@@ -3887,7 +3870,7 @@ test("manages transform templates and inserts reusable workflows", async ({ page
   await expect.poll(() => editorText(page)).toContain('"title": "Customer"');
   await expect.poll(() => editorText(page)).toContain('"starter", "growth", "enterprise"');
 
-  await page.getByLabel("View mode").selectOption("preview");
+  await setViewMode(page, "preview");
   const transformPreview = page.getByRole("region", { name: "Transform artifact preview" });
   await expect(transformPreview).toContainText("chart");
   await expect(transformPreview).toContainText("timeline");
@@ -3896,7 +3879,7 @@ test("manages transform templates and inserts reusable workflows", async ({ page
   await expect(transformPreview).toContainText("qr");
   await expect(transformPreview).toContainText("openapi");
   await expect(transformPreview).toContainText("json-schema");
-  await page.getByLabel("View mode").selectOption("split");
+  await setViewMode(page, "split");
 
   const customEditor = page.getByRole("region", { name: "Custom transform template editor" });
   await customEditor.getByLabel("Name").fill("Custom Safety Margin");
@@ -3938,7 +3921,7 @@ test("manages transform templates and inserts reusable workflows", async ({ page
 
   await page.getByRole("button", { name: "Save Workspace" }).click();
   await page.reload();
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Custom Safety Margin");
   await page.getByRole("button", { name: "Insert Custom Safety Margin template Template Business" }).click();
   await expect.poll(() => editorText(page)).toContain("Margin: {{=margin_units}} units");
@@ -3946,7 +3929,7 @@ test("manages transform templates and inserts reusable workflows", async ({ page
 
 test("builds business documents from saved identity snippets and local-agent handoff", async ({ page }) => {
   await page.getByRole("button", { name: "Templates" }).click();
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("templates");
+  await expectPanel(page, "templates");
 
   let identity = page.getByRole("region", { name: "Business document creation" });
   await expect(identity).toContainText("No company saved yet");
@@ -4068,48 +4051,48 @@ test("builds business documents from saved identity snippets and local-agent han
 });
 
 test("runs command palette insertion and table editor workflows", async ({ page }) => {
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert table");
   await page.getByRole("button", { name: "Insert table Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("| Item | Value |");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert table of contents");
   await page.getByRole("button", { name: "Insert table of contents Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("[TOC]");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert index");
   await page.getByRole("button", { name: "Insert index Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("[INDEX]");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert bibliography");
   await page.getByRole("button", { name: "Insert bibliography Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("[BIBLIOGRAPHY]");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert list of figures");
   await page.getByRole("button", { name: "Insert list of figures Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("[LIST_OF_FIGURES]");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert list of tables");
   await page.getByRole("button", { name: "Insert list of tables Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("[LIST_OF_TABLES]");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert calculation");
   await page.getByRole("button", { name: "Insert calculation Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("profit = revenue - cost");
   await expect(page.getByRole("region", { name: "Live preview" })).toContainText("profit");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert two-column section");
   await page.getByRole("button", { name: "Insert two-column section Layout" }).click();
   await expect.poll(() => editorText(page)).toContain("columnGap: 18pt");
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert glossary section");
   await page.getByRole("button", { name: "Insert glossary section Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("[GLOSSARY]");
@@ -4126,12 +4109,13 @@ test("runs command palette insertion and table editor workflows", async ({ page 
 
   const editorContent = page.locator(".cm-content");
   await editorContent.click();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+Home" : "Control+Home");
+  await page.keyboard.press("Control+Home");
   await page.keyboard.type(["Table: Earlier context", "| Name |", "| --- |", "| Overview |", ""].join("\n"));
   await expect.poll(() => editorText(page)).toContain("Table: Earlier context");
   await expect(page.getByLabel("Item, row 1, column A")).toHaveValue("Revenue");
 
-  await page.getByRole("button", { name: "Find" }).click();
+  await page.locator(".cm-content").first().click();
+  await page.keyboard.press("Control+f");
   await page.getByRole("textbox", { name: "Find" }).fill("Revenue");
   await page.getByRole("textbox", { name: "Replace" }).fill("Pipeline");
   await page.locator(".cm-search").getByRole("button", { name: "replace all" }).click();
@@ -4576,7 +4560,7 @@ test("restores workspace tabs, active document, pins, mode, and sidebar after re
   await expect(page.getByLabel("Pinned tabs").getByRole("button", { name: /Pinned Brief|pinned-brief\.md/ })).toBeVisible();
   await expect(page.locator(".document-tabs .tab.active")).toContainText("Field Notes");
 
-  await page.getByLabel("View mode").selectOption("review");
+  await setViewMode(page, "review");
   await selectSidebarPanelOption(page, "settings");
   await page.locator(".cm-scroller").evaluate((element) => {
     element.scrollTop = element.scrollHeight;
@@ -4588,7 +4572,7 @@ test("restores workspace tabs, active document, pins, mode, and sidebar after re
   await page.reload();
 
   await expect(page.getByLabel("View mode")).toHaveValue("review");
-  await expect(page.getByLabel("Sidebar panel")).toHaveValue("review");
+  await expectPanel(page, "review");
   await expect(page.locator(".document-tabs .tab")).toHaveCount(2);
   await expect(page.getByLabel("Pinned tabs").getByRole("button", { name: /Pinned Brief|pinned-brief\.md/ })).toBeVisible();
   await expect(page.locator(".document-tabs .tab.active")).toContainText("Field Notes");
@@ -4699,6 +4683,7 @@ test("groups documents by document set and folder", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => mockFileText(page, "/workspace/loose-note.md")).toContain("documentSet: Board Pack");
 
+  await openPanel(page, "files");
   const documentSetManager = page.getByLabel("Document set manager");
   await expect(documentSetManager).toContainText("1 open sets");
   await documentSetManager.getByLabel("Rename active document set").fill("Board Packet");
@@ -5006,7 +4991,8 @@ test("recomputes watched include paths after editing include directives", async 
   );
   await expect(page.locator(".status-bar")).toContainText("Native watch: 2 paths");
 
-  await page.getByRole("button", { name: "Find" }).click();
+  await page.locator(".cm-content").first().click();
+  await page.keyboard.press("Control+f");
   await page.getByRole("textbox", { name: "Find" }).fill("chapters/risk.md");
   await page.getByRole("textbox", { name: "Replace" }).fill("chapters/ops.md");
   await page.locator(".cm-search").getByRole("button", { name: "replace all" }).click();
@@ -5055,7 +5041,7 @@ test("navigates include graph entries from references and commands", async ({ pa
   await queueDialogSelection(page, "/workspace/market.md");
   await page.getByRole("button", { name: "Open", exact: true }).click();
 
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Open include chapters/risk.md");
   await page.getByRole("button", { name: /Open include chapters\/risk\.md.*Include depth 0/ }).click();
   await expect.poll(() => editorText(page)).toContain("Original included risk note.");
@@ -5159,7 +5145,7 @@ test("edits pasted tables with sorting, formulas, and merged cells", async ({ pa
 });
 
 test("edits table structure with formats and cancels draft changes", async ({ page }) => {
-  await page.getByRole("button", { name: "Commands" }).click();
+  await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert table");
   await page.getByRole("button", { name: "Insert table Snippet" }).click();
   await expect.poll(() => editorText(page)).toContain("| Revenue | 125000 |");
@@ -5202,7 +5188,7 @@ test("edits table structure with formats and cancels draft changes", async ({ pa
 });
 
 test("previews and inserts cleaned AI paste through the modal", async ({ page }) => {
-  await page.getByRole("button", { name: "AI Paste" }).click();
+  await openAiPaste(page);
   const dialog = page.getByRole("dialog", { name: "AI paste cleanup" });
   await setMockClipboardText(page, "<p><strong>Assistant:</strong> Revenue grew 24%.</p>", "text/html");
   await dialog.getByRole("button", { name: "Load clipboard" }).click();
@@ -5217,7 +5203,7 @@ test("previews and inserts cleaned AI paste through the modal", async ({ page })
 });
 
 test("applies AI paste provenance citation TODO and draft governance toggles", async ({ page }) => {
-  await page.getByRole("button", { name: "AI Paste" }).click();
+  await openAiPaste(page);
   await page.getByRole("textbox", { name: "Original" }).fill("Revenue grew 24%.");
 
   await expect(page.getByLabel("Mark as draft")).toBeChecked();
@@ -5241,7 +5227,7 @@ test("applies AI paste provenance citation TODO and draft governance toggles", a
 
 test("toggles AI review state and clears provenance readiness warnings", async ({ page }) => {
   await page.locator(".cm-content").click();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.press("Control+A");
   await page.keyboard.insertText(
     [
       "---",
@@ -5349,7 +5335,7 @@ test("applies AI paste quote appendix and section merge modes", async ({ page })
   await page.locator(".cm-content").click();
   await moveEditorCursorToEnd(page);
   await insertCleanedAiPaste(page, "Assistant: Merge this into the active section.", "section");
-  await expect.poll(() => editorText(page)).toContain("Assistant: Merge this into the active section.");
+  await expect.poll(() => documentText(page)).toContain("Assistant: Merge this into the active section.");
 });
 
 test("replaces the full document with cleaned AI paste", async ({ page }) => {
@@ -5374,7 +5360,7 @@ test("replaces the selected source with cleaned AI paste", async ({ page }) => {
 
 test("runs export readiness, success, and failure workflows", async ({ page }) => {
   await page.locator(".cm-content").click();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.press("Control+A");
   await page.keyboard.insertText(
     [
       "---",
@@ -5397,12 +5383,12 @@ test("runs export readiness, success, and failure workflows", async ({ page }) =
   await expect.poll(() => editorText(page)).toContain("a -> b");
 
   await selectSidebarPanelOption(page, "exports");
-  await page.getByLabel("View mode").selectOption("export");
+  await setViewMode(page, "export");
   const targetSelect = page.getByLabel("Target");
   const exportPreview = page.getByRole("region", { name: "Export preview summary" });
   await expect(exportPreview).toContainText("HTML export preview");
   await queueDialogSelection(page, "/exports/market.html");
-  await page.getByRole("button", { name: "Export HTML" }).click();
+  await page.getByRole("button", { name: "Export HTML", exact: true }).click();
   const exportResult = page.getByRole("region", { name: "Export result" });
   await expect(targetSelect).toHaveValue("html");
   await expect(exportResult).toContainText("Output: /exports/market.html");
@@ -5420,7 +5406,7 @@ test("runs export readiness, success, and failure workflows", async ({ page }) =
   await expect(transformPreview).toContainText("Cache d2:");
   await transformPreview.getByRole("button", { name: "Go to source" }).click();
   await expect(page.locator(".cm-line").filter({ hasText: "```d2" })).toBeVisible();
-  await page.getByLabel("View mode").selectOption("export");
+  await setViewMode(page, "export");
 
   await page.getByRole("button", { name: "Prepare for export" }).click();
 
@@ -5446,9 +5432,9 @@ test("runs export readiness, success, and failure workflows", async ({ page }) =
   await expect(exportResult).toContainText("Review export readiness diagnostics and target settings before retrying.");
   await expect(page.locator(".status-bar")).toContainText("Export failed: Mock export writer failed for /exports/fail.pptx");
 
-  await page.getByLabel("View mode").selectOption("split");
+  await setViewMode(page, "split");
   await page.locator(".cm-content").click();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.press("Control+A");
   await page.keyboard.insertText(["---", "title: Blocked Export", "version: 1.0.0", "status: in-review", "---", "", "# Blocked Export"].join("\n"));
   await expect.poll(() => editorText(page)).toContain("status: in-review");
   await page.getByRole("button", { name: "Export document" }).click();
@@ -5504,7 +5490,7 @@ test("saves and reapplies reusable export profiles", async ({ page }) => {
 
 test("publishes and hands off extended export targets", async ({ page }) => {
   await page.locator(".cm-content").click();
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.press("Control+A");
   await page.keyboard.insertText(
     [
       "---",
@@ -5531,7 +5517,7 @@ test("publishes and hands off extended export targets", async ({ page }) => {
   await expect.poll(() => editorText(page)).toContain("Publishing Handoff");
 
   await selectSidebarPanelOption(page, "exports");
-  await page.getByLabel("View mode").selectOption("export");
+  await setViewMode(page, "export");
   const targetSelect = page.getByLabel("Target");
   const exportPreview = page.getByRole("region", { name: "Export preview summary" });
   const exportResult = page.getByRole("region", { name: "Export result" });

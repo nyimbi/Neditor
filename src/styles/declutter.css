@@ -240,13 +240,7 @@
 .editor-pane {
   background: #fcfcfd;
 }
-.cm-editor {
-  font-size: 14px;
-}
-.cm-editor .cm-scroller {
-  line-height: 1.7;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
+/* Editor font, size and line height come from the user's settings; do not set them here. */
 .cm-editor .cm-content {
   padding: 24px 24px 40px;
 }

@@ -1,7 +1,7 @@
 <template>
   <section
     v-if="aiPasteOpen"
-    :ref="(el) => (aiPasteDialog.value = el as HTMLElement | null)"
+    :ref="setDialog"
     class="modal-backdrop"
     role="dialog"
     aria-modal="true"
@@ -96,4 +96,9 @@ const {
   closeAiPaste,
   handleModalKeydown,
 } = _ctx;
+
+// A template would unwrap the ref, so assign it from script.
+const setDialog = (el: unknown) => {
+  aiPasteDialog.value = el as HTMLElement | null;
+};
 </script>

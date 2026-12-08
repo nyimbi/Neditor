@@ -11441,6 +11441,21 @@ async function installDesktopWorkflowTestHooks() {
 function installE2eAppHooks() {
   if (!window.__NEDITOR_E2E__) return;
   window.__NEDITOR_APP_E2E__ = {
+    setViewMode: async (mode: string) => {
+      store.mode = mode as typeof store.mode;
+      await nextTick();
+    },
+    openAiPaste: async () => {
+      openAiPaste();
+      await nextTick();
+    },
+    documentText: () => active.value?.text ?? "",
+    useWorkbenchLayout: async () => {
+      store.uiMode = "workbench";
+      store.toolbarDisplay = "both";
+      store.toolbarCollapsedRows = [];
+      await nextTick();
+    },
     setSidebar: async (panelId: string) => {
       selectSidebarPanel(panelId);
       await nextTick();
@@ -21723,7 +21738,7 @@ function handleShortcut(event: KeyboardEvent) {
     if (k === 'u' && event.shiftKey) { event.preventDefault(); openHumanizer(); return; }
     if (k === 'b' && !event.shiftKey && !event.altKey) { event.preventDefault(); toggleSidebarCollapsed(); return; }
     if (k === 'f' && event.altKey) { event.preventDefault(); store.focusMode = store.focusMode === 'off' ? 'paragraph' : store.focusMode === 'paragraph' ? 'sentence' : 'off'; return; }
-    if (k === 'f' && event.ctrlKey && !event.altKey) { event.preventDefault(); store.zenMode = !store.zenMode; return; }
+    if (k === 'f' && event.ctrlKey && event.metaKey && !event.altKey) { event.preventDefault(); store.zenMode = !store.zenMode; return; }
     if (k === 'a' && event.altKey) { event.preventDefault(); void generateInlineVariations(); return; }
     // ⌘1–7: switch activity group in Pilot mode (before editable-target guard)
     if (store.uiMode === 'pilot' && !event.shiftKey && !event.altKey) {
@@ -32675,6 +32690,16 @@ del.tracked-del { background: #fee2e2; color: #b91c1c; text-decoration: line-thr
   --c-fill: rgba(255,255,255,0.05); --c-fill-hover: rgba(255,255,255,0.09); --c-fill-press: rgba(255,255,255,0.14);
 }
 
+/* High contrast overrides every theme; the doubled attribute outranks the theme blocks. */
+.app-shell[data-high-contrast="true"][data-high-contrast="true"] {
+  --c-bg: #ffffff; --c-surface: #ffffff; --c-chrome: #ffffff; --c-sidebar-bg: #ffffff;
+  --c-border: #000000; --c-sep: #000000;
+  --c-text: #000000; --c-text2: #000000; --c-text3: #000000;
+  --c-accent: #00309c; --c-accent-tint: rgba(0,48,156,0.18);
+  --c-fill: transparent; --c-fill-hover: #fff6a3; --c-fill-press: #ffe94d;
+}
+.app-shell[data-high-contrast="true"][data-high-contrast="true"] button { border: 1px solid #000000 !important; }
+
 /* App shell */
 .app-shell { background: var(--c-bg) !important; color: var(--c-text); }
 
@@ -32690,7 +32715,8 @@ del.tracked-del { background: #fee2e2; color: #b91c1c; text-decoration: line-thr
 .app-shell .command-bar button.primary { background: transparent !important; color: var(--c-text) !important; filter: none !important; }
 
 /* Titlebar */
-.titlebar { background: var(--c-chrome) !important; backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); border-bottom: 1px solid var(--c-border) !important; }
+/* backdrop-filter makes a stacking context; without a z-index the menus open underneath the editor. */
+.titlebar { position: relative; z-index: 40; background: var(--c-chrome) !important; backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); border-bottom: 1px solid var(--c-border) !important; }
 
 /* App menu */
 .app-menu-trigger { background: transparent !important; border: none !important; color: var(--c-text) !important; font-size: 12px; font-weight: 500; padding: 2px 8px !important; min-height: 0 !important; height: 22px; border-radius: var(--c-radius-sm); }

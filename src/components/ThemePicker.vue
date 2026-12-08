@@ -16,7 +16,12 @@
             :key="theme.id"
             class="preview-theme-item"
             :class="{ active: store.previewTheme === theme.id }"
+            role="button"
+            tabindex="0"
+            :aria-pressed="store.previewTheme === theme.id"
             @click="$emit('select-theme', theme.id); $emit('update:open', false)"
+            @keydown.enter.prevent="$emit('select-theme', theme.id); $emit('update:open', false)"
+            @keydown.space.prevent="$emit('select-theme', theme.id); $emit('update:open', false)"
           >
             <div class="preview-theme-swatch" :data-theme-source="theme.source"></div>
             <span class="preview-theme-name">{{ theme.name }}</span>

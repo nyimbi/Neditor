@@ -10,23 +10,25 @@
       </span>
     </header>
     <p v-if="!compileDiagnostics.length" class="sidebar-hint">No compile diagnostics.</p>
-    <article
-      v-for="diagnostic in compileDiagnostics"
-      :key="`${diagnostic.severity}-${diagnostic.source_file || ''}-${diagnostic.line || ''}-${diagnostic.column || ''}-${diagnostic.message}`"
-      class="diagnostic"
-      :class="diagnostic.severity"
-      role="listitem"
-      :aria-label="diagnosticAnnouncementLabel(diagnostic)"
-    >
-      <strong>{{ diagnostic.severity }}</strong>
-      <p>{{ diagnostic.message }}</p>
-      <small v-if="diagnosticLocation(diagnostic)">{{ diagnosticLocation(diagnostic) }}</small>
-      <small v-if="diagnostic.suggestion">{{ diagnostic.suggestion }}</small>
-      <ul v-if="diagnostic.related.length" class="diagnostic-related">
-        <li v-for="related in diagnostic.related" :key="related">{{ related }}</li>
-      </ul>
-      <button v-if="canNavigateDiagnostic(diagnostic)" type="button" @click="goToSourceTarget(diagnostic)">Go to source</button>
-    </article>
+    <div v-if="compileDiagnostics.length" role="list" aria-label="Compiler diagnostics">
+      <article
+        v-for="diagnostic in compileDiagnostics"
+        :key="`${diagnostic.severity}-${diagnostic.source_file || ''}-${diagnostic.line || ''}-${diagnostic.column || ''}-${diagnostic.message}`"
+        class="diagnostic"
+        :class="diagnostic.severity"
+        role="listitem"
+        :aria-label="diagnosticAnnouncementLabel(diagnostic)"
+      >
+        <strong>{{ diagnostic.severity }}</strong>
+        <p>{{ diagnostic.message }}</p>
+        <small v-if="diagnosticLocation(diagnostic)">{{ diagnosticLocation(diagnostic) }}</small>
+        <small v-if="diagnostic.suggestion">{{ diagnostic.suggestion }}</small>
+        <ul v-if="diagnostic.related.length" class="diagnostic-related">
+          <li v-for="related in diagnostic.related" :key="related">{{ related }}</li>
+        </ul>
+        <button v-if="canNavigateDiagnostic(diagnostic)" type="button" @click="goToSourceTarget(diagnostic)">Go to source</button>
+      </article>
+    </div>
   </section>
 
   <!-- ── Transform trust group ──────────────────────────────────────────── -->
@@ -54,7 +56,7 @@
   </section>
 
   <!-- ── Engine group ───────────────────────────────────────────────────── -->
-  <section class="diagnostics-group" aria-label="Compiler output inventory">
+  <section class="diagnostics-group" aria-label="Engine issues">
     <header class="diagnostics-group-header">
       <h3>Engine</h3>
       <span class="diagnostics-count" :data-severity="engineIssues.length ? 'warning' : 'ok'">{{ engineIssues.length }}</span>
