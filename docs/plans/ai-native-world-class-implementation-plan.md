@@ -41,7 +41,7 @@
 ### Known gaps, not yet fixed
 
 - Flaky browser test, about 1 run in 20 under load: "runs command palette insertion and table editor workflows". It clicks the middle of the editor, so the cursor can land in the other table and the table editor follows it. Moving the cursor to the end of the document is not the fix: later steps then fail. Fix this in the test first.
-- The Rust test `external_transforms_are_trust_gated_and_limited` can exceed its 20 s timeout when the machine is heavily loaded.
+- The Rust test `external_transforms_are_trust_gated_and_limited` timed out (20 s) in two of three full gate runs on a busy machine, and passes in 0.03 s on its own. The cause is unknown. If it is the only failure and you changed no Rust, run it alone with `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib external_transforms_are_trust`, then run the gate again. Do not commit until the gate exits 0.
 - The preview does not sanitise raw HTML. This is task `Q01.1`.
 - The workbench layout has no on-screen control for editor, split and preview views.
 - Zen mode has no keyboard shortcut on Windows and Linux (use the command palette; Escape leaves it).
