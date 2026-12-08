@@ -17999,7 +17999,7 @@ function clampSnapshotInterval(value: number) {
 function scheduleAutosave() {
   window.clearTimeout(autosaveHandle);
   const doc = active.value;
-  if (!store.autosave || !doc.path || !doc.dirty || store.externalConflict) return;
+  if (!store.autosave || !doc.path || !doc.dirty || store.externalConflict || ["conflict", "externalChange"].includes(store.activeSaveState)) return;
   autosaveHandle = window.setTimeout(() => {
     void store.saveActive().catch((error) => {
       store.lastError = error instanceof Error ? error.message : String(error);

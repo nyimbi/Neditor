@@ -15,6 +15,13 @@
       <button type="button" @click="store.keepLocalChanges">Keep local</button>
       <button type="button" @click="$emit('save-conflict-copy')">Save copy</button>
     </span>
+    <span
+      class="save-state"
+      :data-save-state="saveStateValue"
+      :aria-label="`Save state: ${saveStateLabel}`"
+    >
+      {{ saveStateLabel }}
+    </span>
     <span class="word-stats" :aria-label="`Document statistics: ${wordStats}`" @click="$emit('open-word-goal-dialog')" style="cursor:pointer" title="Click to set word count goal">{{ wordStats }}</span>
     <span v-if="wordGoalProgress && store.uiMode !== 'writer'" class="word-goal-progress" :title="`Word goal: ${wordGoalProgress.current} / ${wordGoalProgress.target}`">
       <span class="word-goal-bar" :style="{ width: wordGoalProgress.pct + '%' }" :class="{ done: wordGoalProgress.done }"></span>
@@ -94,6 +101,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useDocumentsStore } from "../stores/documents";
+import { saveState, type SaveState } from "../lib/fileLifecycle";
 
 const store = useDocumentsStore();
 
@@ -123,6 +131,20 @@ const wordGoalProgress = computed(() => {
   const pct = Math.min(100, Math.round((current / target) * 100));
   return { target, current, pct, done: current >= target };
 });
+
+const saveStateLabels: Record<SaveState, string> = {
+  unsaved: "Unsaved",
+  dirty: "Unsaved changes",
+  saving: "Saving",
+  saved: "Saved",
+  autosaved: "Autosaved",
+  failed: "Save failed",
+  externalChange: "Changed on disk",
+  conflict: "Save conflict",
+};
+
+const saveStateValue = computed<SaveState>(() => saveState(store.activeDocument));
+const saveStateLabel = computed(() => saveStateLabels[saveStateValue.value]);
 
 const wordStats = computed(() => {
   const words = activeWordCount.value;

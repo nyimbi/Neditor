@@ -380,6 +380,11 @@ export interface OpenDocument {
   savedHash: string;
   savedText?: string;
   dirty: boolean;
+  diskHash?: string | null;
+  saving?: boolean;
+  saveError?: string | null;
+  external?: "changed" | "conflict" | null;
+  lastSaveWasAuto?: boolean;
   pinned?: boolean;
   modified?: string | null;
   editorScrollRatio?: number;

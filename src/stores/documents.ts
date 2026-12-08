@@ -75,7 +75,9 @@ import {
   createOpenedDocumentState,
   createUntitledDocumentState,
   folderFromPath,
+  saveState,
   titleFromPath,
+  type SaveState,
 } from "../lib/fileLifecycle";
 import { isAiSourceFenceOpener, rewriteAiAssistedMarker, rewriteAiSourceReviewBlock } from "../lib/provenanceReview";
 import {
@@ -357,6 +359,7 @@ export const useDocumentsStore = defineStore("documents", {
         savedHash: fallbackHash(starterDocument),
         savedText: starterDocument,
         dirty: true,
+        diskHash: null,
       },
     ] as OpenDocument[],
     activeId: "",
@@ -549,6 +552,9 @@ export const useDocumentsStore = defineStore("documents", {
   getters: {
     activeDocument(state): OpenDocument {
       return activeDocumentState(state.documents, state.activeId) || state.documents[0];
+    },
+    activeSaveState(): SaveState {
+      return saveState(this.activeDocument);
     },
     windowTitle(): string {
       return windowTitleState(this.activeDocument);
@@ -880,7 +886,8 @@ export const useDocumentsStore = defineStore("documents", {
       const pathChanged = !doc.path || target !== doc.path;
       if (isExistingDocumentSave) {
         const metadata = await invoke<FileMetadataResponse>("file_metadata", { path: target });
-        if (metadata.exists && metadata.hash && !equivalentSha256Hash(metadata.hash, doc.savedHash)) {
+        if (!doc.diskHash && metadata.hash) doc.diskHash = metadata.hash;
+        if (metadata.exists && metadata.hash && !equivalentSha256Hash(metadata.hash, doc.diskHash)) {
           await this.openExternalConflict(doc, target, "root", "The root file changed outside NEditor before save.", metadata.hash);
           this.statusMessage = "Save blocked; resolve external changes first";
           return;
@@ -889,7 +896,7 @@ export const useDocumentsStore = defineStore("documents", {
       let response: { path: string; text: string; hash: string; modified?: string };
       try {
         response = await invoke<{ path: string; text: string; hash: string; modified?: string }>("save_file", {
-          request: { path: target, text: doc.text, expected_hash: isExistingDocumentSave ? doc.savedHash : null },
+          request: { path: target, text: doc.text, expected_hash: isExistingDocumentSave ? doc.diskHash : null },
         });
       } catch (error) {
         if (isExistingDocumentSave && isStaleSaveConflict(error)) {
