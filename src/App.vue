@@ -676,8 +676,6 @@
       :ai-elapsed-seconds="aiElapsedSeconds"
       :editor-keymap-status="editorKeymapStatus"
       @open-word-goal-dialog="openWordGoalDialog"
-      @open-conflict="conflictOpen = true"
-      @save-conflict-copy="saveConflictCopy"
       @dismiss-nudge="dismissNudge"
     />
 
@@ -1654,9 +1652,9 @@
           </article>
         </section>
         <footer>
-          <button type="button" @click="store.keepLocalChanges(); closeConflictDialog()">Keep local</button>
+          <button type="button" @click="store.keepLocalChanges">Keep mine</button>
           <button type="button" @click="saveConflictCopy">Save copy</button>
-          <button type="button" @click="store.acceptExternalChanges(); closeConflictDialog()">Accept external</button>
+          <button type="button" @click="store.acceptExternalChanges">Take theirs</button>
         </footer>
       </div>
     </section>
@@ -11542,6 +11540,7 @@ watch(configurationSetupOpen, (open) => handleModalStateChange(open, configurati
 watch(equationEditorOpen, (open) => handleModalStateChange(open, equationEditorDialog));
 watch(guidedDemoOpen, (open) => handleModalStateChange(open, guidedDemoDialog));
 watch(conflictOpen, (open) => handleModalStateChange(open, conflictDialog));
+watch(() => store.externalConflict, (conflict) => { conflictOpen.value = Boolean(conflict); });
 watch(() => store.aiProviderDefaults, applyStoredAiProviderDefaults, { deep: true });
 watch(() => store.googleIntegration, syncGoogleIntegrationFields, { deep: true });
 watch(
@@ -13273,9 +13272,9 @@ async function collectNativeFileWorkflowEvidence(record: (name: string, passed: 
         nativeWorkflowButtonExists("Use local as merge base", conflictModal) &&
         nativeWorkflowButtonExists("Use external as merge base", conflictModal) &&
         nativeWorkflowButtonExists("Apply merged text", conflictModal) &&
-        nativeWorkflowButtonExists("Keep local", conflictModal) &&
+        nativeWorkflowButtonExists("Keep mine", conflictModal) &&
         nativeWorkflowButtonExists("Save copy", conflictModal) &&
-        nativeWorkflowButtonExists("Accept external", conflictModal),
+        nativeWorkflowButtonExists("Take theirs", conflictModal),
     ),
     JSON.stringify({
       hasDialog: Boolean(conflictModal),
@@ -13303,7 +13302,7 @@ async function collectNativeFileWorkflowEvidence(record: (name: string, passed: 
   await nextTick();
   record(
     "native workflow kept local conflict changes",
-    !store.externalConflict && active.value.dirty && active.value.text.includes("Local unsaved native conflict edit"),
+    !store.externalConflict && !active.value.dirty && active.value.text.includes("Local unsaved native conflict edit"),
     JSON.stringify({ title: active.value.title, dirty: active.value.dirty, statusMessage: store.statusMessage }),
   );
   await store.saveActive(filePath);

@@ -1198,9 +1198,9 @@ export const useDocumentsStore = defineStore("documents", {
       if (!targetDoc.path) return;
       const metadata = await invoke<FileMetadataResponse>("file_metadata", { path: targetDoc.path });
       this.externalHash = metadata.hash || "";
-      const rootEventIsRealChange = event?.reason === "root" && (!event.hash || event.hash !== targetDoc.savedHash);
+      const rootEventIsRealChange = event?.reason === "root" && (!event.hash || event.hash !== targetDoc.diskHash);
       const mainChanged =
-        rootEventIsRealChange || Boolean(metadata.exists && metadata.hash && metadata.hash !== targetDoc.savedHash);
+        rootEventIsRealChange || Boolean(metadata.exists && metadata.hash && metadata.hash !== targetDoc.diskHash);
       const changedInclude =
         event?.reason === "include"
           ? { path: event.path, hash: event.hash || "include-change" }
@@ -1272,23 +1272,41 @@ export const useDocumentsStore = defineStore("documents", {
       await this.compileActive();
       await this.refreshGitStatus();
     },
-    keepLocalChanges() {
+    async keepLocalChanges() {
       const conflict = this.externalConflict;
-      if (conflict?.externalHash) {
+      if (!conflict) return;
+      if (conflict.externalHash) {
         this.rememberIgnoredConflict(conflict.path, conflict.externalHash);
       }
-      if (conflict?.reason === "root") {
-        const doc = this.documents.find((document) => document.id === conflict.documentId) || this.activeDocument;
-        this.setActiveDocument(doc.id);
-        const kept = keepLocalRootConflictState(doc, conflict);
-        Object.assign(doc, kept.document);
-        this.externalHash = kept.externalHash;
-        this.externalConflict = kept.externalConflict;
-        this.statusMessage = kept.statusMessage;
+      if (conflict.reason !== "root") {
+        this.externalConflict = null;
+        this.statusMessage = "Keeping local edits";
         return;
       }
-      this.externalConflict = null;
-      this.statusMessage = "Keeping local edits";
+      const doc = this.documents.find((document) => document.id === conflict.documentId) || this.activeDocument;
+      this.setActiveDocument(doc.id);
+      try {
+        await invoke("create_snapshot", {
+          request: {
+            text: conflict.externalText,
+            file_path: conflict.path,
+            label: "pre-keep-mine",
+            storage: this.snapshotStorage,
+          },
+        });
+      } catch (error) {
+        this.statusMessage = `Snapshot failed; the external conflict is still open: ${errorText(error)}`;
+        return;
+      }
+      const kept = keepLocalRootConflictState(doc, conflict);
+      Object.assign(doc, kept.document);
+      this.externalHash = kept.externalHash;
+      this.externalConflict = kept.externalConflict;
+      this.statusMessage = kept.statusMessage;
+      await this.saveActive();
+      if (this.externalConflict) return;
+      await this.listSnapshots();
+      this.statusMessage = `Saved ${doc.title} over the external change`;
     },
     async saveLocalConflictCopy(path: string) {
       const conflict = this.externalConflict;
@@ -1343,6 +1361,7 @@ export const useDocumentsStore = defineStore("documents", {
       } catch {
         externalText = reason === "include" ? "The changed included file could not be read. It may have been deleted or moved." : "";
       }
+      if (reason === "root") doc.external = "conflict";
       this.externalConflict = createExternalConflictState(doc, path, reason, message, externalHash, externalText);
     },
     async exportActive(path: string) {

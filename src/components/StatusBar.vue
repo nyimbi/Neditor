@@ -10,10 +10,8 @@
       {{ store.statusMessage }}
     </span>
     <span v-if="store.externalConflict" class="conflict-actions">
-      <button type="button" @click="$emit('open-conflict')">Compare</button>
-      <button type="button" @click="store.acceptExternalChanges">Accept external</button>
-      <button type="button" @click="store.keepLocalChanges">Keep local</button>
-      <button type="button" @click="$emit('save-conflict-copy')">Save copy</button>
+      <button type="button" @click="store.keepLocalChanges">Keep mine</button>
+      <button type="button" @click="store.acceptExternalChanges">Take theirs</button>
     </span>
     <span
       class="save-state"
@@ -114,8 +112,6 @@ defineProps<{
 
 defineEmits<{
   'open-word-goal-dialog': [];
-  'open-conflict': [];
-  'save-conflict-copy': [];
   'dismiss-nudge': [];
 }>();
 

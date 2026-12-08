@@ -2378,14 +2378,11 @@ test("supports keyboard-only operation for deep workbench controls", async ({ pa
   await page.getByRole("button", { name: "Save", exact: true }).focus();
   await page.keyboard.press("Space");
 
-  const compareButton = page.locator(".status-bar .conflict-actions").getByRole("button", { name: "Compare" });
-  await compareButton.focus();
-  await page.keyboard.press("Space");
   const conflictDialog = page.getByRole("dialog", { name: "External file conflict" });
   await expect(conflictDialog).toBeVisible();
   await expect(conflictDialog.getByLabel("Close external file conflict")).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(conflictDialog.getByRole("button", { name: "Accept external" })).toBeFocused();
+  await expect(conflictDialog.getByRole("button", { name: "Take theirs" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(conflictDialog.getByLabel("Close external file conflict")).toBeFocused();
 
@@ -2403,7 +2400,7 @@ test("supports keyboard-only operation for deep workbench controls", async ({ pa
   await conflictDialog.getByLabel("Close external file conflict").focus();
   await page.keyboard.press("Escape");
   await expect(conflictDialog).toBeHidden();
-  await expect(compareButton).toBeFocused();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeFocused();
 });
 
 test("exposes status and progress messages as live regions", async ({ page }) => {
@@ -4747,12 +4744,9 @@ test("blocks stale saves and preserves local conflict copies", async ({ page }) 
   await expect(page.getByText("Save blocked; resolve external changes first")).toBeVisible();
 
   const conflictActions = page.locator(".status-bar .conflict-actions");
-  await expect(conflictActions.getByRole("button", { name: "Compare" })).toBeVisible();
-  await expect(conflictActions.getByRole("button", { name: "Accept external" })).toBeVisible();
-  await expect(conflictActions.getByRole("button", { name: "Keep local" })).toBeVisible();
-  await expect(conflictActions.getByRole("button", { name: "Save copy" })).toBeVisible();
+  await expect(conflictActions.getByRole("button", { name: "Keep mine" })).toBeVisible();
+  await expect(conflictActions.getByRole("button", { name: "Take theirs" })).toBeVisible();
 
-  await conflictActions.getByRole("button", { name: "Compare" }).click();
   const conflictDialog = page.getByRole("dialog", { name: "External file conflict" });
   await expect(conflictDialog).toBeVisible();
   await expect(conflictDialog).toContainText("The root file changed outside NEditor before save.");
@@ -4780,7 +4774,6 @@ test("merges external conflict text back into the original file", async ({ page 
   await setMockFileText(page, "/workspace/market.md", externalApprovedDocument());
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.locator(".status-bar .conflict-actions").getByRole("button", { name: "Compare" }).click();
 
   const conflictDialog = page.getByRole("dialog", { name: "External file conflict" });
   const mergeComposition = conflictDialog.getByRole("region", { name: "Merge composition" });
@@ -4831,14 +4824,14 @@ test("keeps local edits after reviewing an external conflict", async ({ page }) 
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const conflictActions = page.locator(".status-bar .conflict-actions");
-  await expect(conflictActions.getByRole("button", { name: "Keep local" })).toBeVisible();
-  await conflictActions.getByRole("button", { name: "Keep local" }).click();
+  await expect(conflictActions.getByRole("button", { name: "Keep mine" })).toBeVisible();
+  await page.getByRole("dialog", { name: "External file conflict" }).getByRole("button", { name: "Keep mine" }).click();
 
   await expect(conflictActions).toHaveCount(0);
   await expect.poll(() => editorText(page)).toContain("status: in-review");
   await expect.poll(() => editorText(page)).not.toContain("External disk edit.");
-  await expect.poll(() => mockFileText(page, "/workspace/market.md")).toContain("status: approved");
-  await expect.poll(() => mockFileText(page, "/workspace/market.md")).toContain("External disk edit.");
+  await expect.poll(() => mockFileText(page, "/workspace/market.md")).toContain("status: in-review");
+  await expect.poll(() => mockFileText(page, "/workspace/market.md")).not.toContain("External disk edit.");
 });
 
 test("accepts external conflict changes into the active document", async ({ page }) => {
@@ -4851,8 +4844,8 @@ test("accepts external conflict changes into the active document", async ({ page
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const conflictActions = page.locator(".status-bar .conflict-actions");
-  await expect(conflictActions.getByRole("button", { name: "Accept external" })).toBeVisible();
-  await conflictActions.getByRole("button", { name: "Accept external" }).click();
+  await expect(conflictActions.getByRole("button", { name: "Take theirs" })).toBeVisible();
+  await page.getByRole("dialog", { name: "External file conflict" }).getByRole("button", { name: "Take theirs" }).click();
 
   await expect(conflictActions).toHaveCount(0);
   await expect.poll(() => editorText(page)).toContain("status: approved");
@@ -4917,8 +4910,7 @@ test("opens a root-file conflict when watcher events arrive during local edits",
 
   await expect(page.getByText("External changes detected; compare before overwriting")).toBeVisible();
   const conflictActions = page.locator(".status-bar .conflict-actions");
-  await expect(conflictActions.getByRole("button", { name: "Compare" })).toBeVisible();
-  await conflictActions.getByRole("button", { name: "Compare" }).click();
+  await expect(conflictActions.getByRole("button", { name: "Keep mine" })).toBeVisible();
 
   const conflictDialog = page.getByRole("dialog", { name: "External file conflict" });
   await expect(conflictDialog).toBeVisible();
@@ -5086,15 +5078,14 @@ test("opens included-file conflicts without overwriting dirty master drafts", as
   await emitMockFileWatch(page, "/workspace/chapters/risk.md");
 
   const conflictActions = page.locator(".status-bar .conflict-actions");
-  await expect(conflictActions.getByRole("button", { name: "Compare" })).toBeVisible();
-  await conflictActions.getByRole("button", { name: "Compare" }).click();
+  await expect(conflictActions.getByRole("button", { name: "Keep mine" })).toBeVisible();
 
   const conflictDialog = page.getByRole("dialog", { name: "External file conflict" });
   await expect(conflictDialog).toContainText("An included file changed while local edits are unsaved.");
   await expect(conflictDialog).toContainText("/workspace/chapters/risk.md");
   await expect(conflictDialog).toContainText("Dirty included risk note.");
 
-  await conflictDialog.getByRole("button", { name: "Accept external" }).click();
+  await conflictDialog.getByRole("button", { name: "Take theirs" }).click();
   await expect(conflictDialog).toBeHidden();
   await expect.poll(() => editorText(page)).toContain("status: in-review");
   await expect.poll(() => editorText(page)).toContain("!include chapters/risk.md");
