@@ -203,6 +203,7 @@ export function saveState(doc: OpenDocument): SaveState;
   6. A second external write while the dialog is open updates the stored external text and hash.
 - **Tests:** `e2e/save-conflict.spec.ts`: dirty buffer plus external change shows the dialog; `Keep mine` writes the buffer and snapshots the external text; `Take theirs` loads the external text; `Save copy` leaves the original file alone; a document without `diskHash` whose file changed is not overwritten. Existing tests that expect `Keep local` to leave the file unsaved change with this behaviour.
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-08
 
 ## F04 EditorSession
 
