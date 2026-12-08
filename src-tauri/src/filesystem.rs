@@ -1,7 +1,12 @@
-use crate::{path_to_string, sha256_hex};
+use crate::{ipc_error::IpcError, path_to_string, sha256_hex};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf, process::Command};
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+    process::Command,
+};
 use tauri::{path::BaseDirectory, AppHandle, Manager};
 
 const SHOWCASE_DOCUMENT_RELATIVE_PATH: &str = "examples/showcase/neditor-capability-showcase.md";
@@ -190,25 +195,28 @@ pub(crate) fn read_showcase_document(app: AppHandle) -> Result<FileResponse, Str
 }
 
 #[tauri::command]
-pub(crate) fn save_file(request: SaveFileRequest) -> Result<FileResponse, String> {
-    let resolved =
-        resolve_within_workspace(&request.path, request.workspace_root.as_deref(), true)?;
+pub(crate) fn save_file(request: SaveFileRequest) -> Result<FileResponse, IpcError> {
+    let resolved = resolve_within_workspace(&request.path, request.workspace_root.as_deref(), true)
+        .map_err(|error| IpcError::retriable("save.failed", error))?;
     if let Some(expected_hash) = &request.expected_hash {
         if resolved.exists() {
-            let current = fs::read(&resolved).map_err(|err| err.to_string())?;
+            let current = fs::read(&resolved)
+                .map_err(|error| IpcError::retriable("save.failed", error.to_string()))?;
             let current_hash = sha256_hex(&current);
             if &current_hash != expected_hash {
-                return Err(
-                    "File changed on disk since it was opened; resolve the external conflict before saving."
-                        .to_string(),
-                );
+                return Err(IpcError::new(
+                    "save.conflict",
+                    "File changed on disk since it was opened; resolve the external conflict before saving.",
+                ));
             }
         }
     }
     if let Some(parent) = resolved.parent() {
-        fs::create_dir_all(parent).map_err(|err| err.to_string())?;
+        fs::create_dir_all(parent)
+            .map_err(|error| IpcError::retriable("save.failed", error.to_string()))?;
     }
-    fs::write(&resolved, request.text.as_bytes()).map_err(|err| err.to_string())?;
+    write_atomic(&resolved, request.text.as_bytes())
+        .map_err(|error| IpcError::retriable("save.failed", error.to_string()))?;
     let metadata = fs::metadata(&resolved).ok();
     Ok(FileResponse {
         path: path_to_string(&resolved),
@@ -218,8 +226,42 @@ pub(crate) fn save_file(request: SaveFileRequest) -> Result<FileResponse, String
     })
 }
 
+/// Write `bytes` to `path` through a sibling temp file and a rename, so a
+/// crash or a failed write never leaves a half written document. A symlinked
+/// target is resolved first, so the link itself survives.
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let target = match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_symlink() => path.canonicalize()?,
+        _ => path.to_path_buf(),
+    };
+    let parent = target
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let name = target
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "document".to_string());
+    let temp = parent.join(format!(".{name}.{}.tmp", std::process::id()));
+    let outcome = (|| -> std::io::Result<()> {
+        let mut file = fs::File::create(&temp)?;
+        file.write_all(bytes)?;
+        if let Ok(metadata) = fs::metadata(&target) {
+            file.set_permissions(metadata.permissions())?;
+        }
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&temp, &target)
+    })();
+    if outcome.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    outcome
+}
+
 #[tauri::command]
-pub(crate) fn save_file_as(request: SaveFileRequest) -> Result<FileResponse, String> {
+pub(crate) fn save_file_as(request: SaveFileRequest) -> Result<FileResponse, IpcError> {
     save_file(SaveFileRequest {
         expected_hash: None,
         ..request

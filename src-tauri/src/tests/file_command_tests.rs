@@ -156,18 +156,93 @@ fn save_file_rejects_stale_expected_hash() {
     let doc = root.join("doc.md");
     fs::write(&doc, "external").expect("write external content");
 
-    let result = save_file(SaveFileRequest {
+    let error = save_file(SaveFileRequest {
         path: path_to_string(&doc),
         text: "local".to_string(),
         expected_hash: Some(sha256_hex(b"old")),
         workspace_root: None,
-    });
+    })
+    .expect_err("stale save should fail");
 
-    assert!(result
-        .expect_err("stale save should fail")
-        .contains("File changed on disk"));
+    assert_eq!(error.code, "save.conflict");
+    assert!(!error.retriable);
+    assert!(error.message.contains("File changed on disk"));
     assert_eq!(fs::read_to_string(&doc).expect("read doc"), "external");
     fs::remove_dir_all(root).expect("clean save conflict test dir");
+}
+
+fn temp_files_in(root: &std::path::Path) -> Vec<String> {
+    fs::read_dir(root)
+        .expect("read test dir")
+        .map(|entry| {
+            entry
+                .expect("dir entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .filter(|name| name.ends_with(".tmp"))
+        .collect()
+}
+
+#[test]
+fn save_file_leaves_no_temp_file_after_success_or_failure() {
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system time should be after epoch")
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("neditor-save-atomic-test-{unique}"));
+    fs::create_dir_all(&root).expect("create test dir");
+    let doc = root.join("doc.md");
+
+    let saved = save_file(SaveFileRequest {
+        path: path_to_string(&doc),
+        text: "first".to_string(),
+        expected_hash: None,
+        workspace_root: None,
+    })
+    .expect("initial save");
+    assert_eq!(saved.text, "first");
+    assert!(temp_files_in(&root).is_empty());
+
+    let error = save_file(SaveFileRequest {
+        path: path_to_string(&doc),
+        text: "second".to_string(),
+        expected_hash: Some(sha256_hex(b"stale")),
+        workspace_root: None,
+    })
+    .expect_err("stale save should fail");
+    assert_eq!(error.code, "save.conflict");
+    assert!(temp_files_in(&root).is_empty());
+    assert_eq!(fs::read_to_string(&doc).expect("read doc"), "first");
+    fs::remove_dir_all(root).expect("clean save atomic test dir");
+}
+
+#[cfg(unix)]
+#[test]
+fn write_atomic_preserves_a_symlinked_target() {
+    use std::os::unix::fs::symlink;
+
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system time should be after epoch")
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("neditor-save-symlink-test-{unique}"));
+    fs::create_dir_all(&root).expect("create test dir");
+    let real = root.join("real.md");
+    let link = root.join("link.md");
+    fs::write(&real, "old").expect("write real file");
+    symlink(&real, &link).expect("create symlink");
+
+    crate::filesystem::write_atomic(&link, b"new").expect("write through symlink");
+
+    assert!(fs::symlink_metadata(&link)
+        .expect("link metadata")
+        .file_type()
+        .is_symlink());
+    assert_eq!(fs::read_to_string(&real).expect("read real file"), "new");
+    assert!(temp_files_in(&root).is_empty());
+    fs::remove_dir_all(root).expect("clean save symlink test dir");
 }
 
 #[test]

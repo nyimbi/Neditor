@@ -27,6 +27,7 @@ import {
   saveTtsPreferencesState,
 } from "../lib/configurationProfiles";
 import { normalizeGoogleIntegrationPreferences } from "../lib/googleAuth";
+import { toIpcError } from "../lib/ipc/error";
 import {
   acceptExternalRootConflictState,
   applyExternalRootReloadState,
@@ -215,8 +216,6 @@ interface DocumentWatchEvent {
 
 type WatchContext = WatchContextState;
 
-const staleSaveConflictMessage = "File changed on disk since it was opened; resolve the external conflict before saving.";
-
 interface BackendWatchEvent {
   paths: string[];
   kind: string;
@@ -298,11 +297,13 @@ function fallbackHash(text: string) {
 }
 
 function errorText(error: unknown) {
+  const ipc = toIpcError(error);
+  if (ipc.code !== "unknown") return ipc.message;
   return error instanceof Error ? error.message : String(error);
 }
 
 function isStaleSaveConflict(error: unknown) {
-  return errorText(error).includes(staleSaveConflictMessage);
+  return toIpcError(error).code === "save.conflict";
 }
 
 function isMissingTauriBackendError(error: unknown) {
