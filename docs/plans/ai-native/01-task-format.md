@@ -22,6 +22,7 @@ Group headings are `## F04 Title` and may hold shared context. Every task is a `
 Rules:
 
 - One task is one pull request: about 400 changed lines or fewer, excluding fixtures and moved code. Split otherwise.
+- When a task merges, add `- **Done:** <date>` after **Accept** and run `node scripts/check-plan.mjs --write`.
 - `modify` names a file that exists now or that an earlier task creates with `new`. `new` names a file that does not exist.
 - A task may depend only on tasks in the same or an earlier milestone.
 - No `TBD`, "as appropriate", "consider", "or similar", "if needed" about a design choice. Make the choice.

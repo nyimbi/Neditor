@@ -63,7 +63,8 @@
     "test:performance-audit": "node scripts/check-performance-audit.mjs",
     "test:tauri-webdriver": "node scripts/run-tauri-webdriver.mjs",
     "test:rendered-exports": "node scripts/check-rendered-export-audit.mjs",
-    "test:unit": "vite build --config vite.snapshot.config.ts && node scripts/tsc-large-stack.mjs -p tsconfig.test.json && node --test --test-force-exit .tmp-tests/tests/frontend-unit.test.js .tmp-tests/tests/frontend-snapshots.test.js",
+    "test:unit": "node scripts/clean-tests.mjs && vite build --config vite.snapshot.config.ts && node scripts/tsc-large-stack.mjs -p tsconfig.test.json && node --test --test-force-exit \".tmp-tests/tests/**/*.test.js\"",
+    "gate": "pnpm run check && pnpm run test:unit && pnpm exec vite build && cargo fmt --manifest-path src-tauri/Cargo.toml -- --check && cargo test --manifest-path src-tauri/Cargo.toml --locked && pnpm run test:e2e && node scripts/check-app-size.mjs && pnpm run check:deps && pnpm run check:docs && pnpm run check:structure",
     "test:e2e": "node scripts/run-e2e.mjs",
     "preview": "vite preview",
     "tauri": "tauri"

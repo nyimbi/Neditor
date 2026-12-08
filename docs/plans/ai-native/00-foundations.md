@@ -21,6 +21,7 @@ Line numbers are not given here because they drift. Find each named symbol with 
   5. No `any`, no `@ts-ignore`, no change to any tsconfig.
 - **Tests:** `pnpm run check` is the test
 - **Accept:** `pnpm run check` exits 0
+- **Done:** 2026-12-08
 
 ### F01.2 Make unit, build and Rust runs green
 - **Milestone:** M0
@@ -32,6 +33,7 @@ Line numbers are not given here because they drift. Find each named symbol with 
   2. A product bug is fixed in the source. A test that asserts an outdated default is updated, with the reason in the commit message. No test is deleted or skipped.
 - **Tests:** the three commands
 - **Accept:** all three exit 0
+- **Done:** 2026-12-08. Also fixed: blank window at startup, snapshot tests that could not fail, browser tests, and the bugs they found
 
 ## F02 Gate, CI, ids, IPC errors
 
@@ -46,12 +48,13 @@ Line numbers are not given here because they drift. Find each named symbol with 
 - **Steps:**
   1. `scripts/clean-tests.mjs`: `fs.rmSync(".tmp-tests", { recursive: true, force: true })`.
   2. `test:unit` becomes `node scripts/clean-tests.mjs && vite build --config vite.snapshot.config.ts && node scripts/tsc-large-stack.mjs -p tsconfig.test.json && node --test ".tmp-tests/tests/**/*.test.js"`. If the snapshot build writes into `.tmp-tests`, the clean step stays first, as shown.
-  3. Add `"gate": "pnpm run check && pnpm run test:unit && pnpm exec vite build && cargo test --manifest-path src-tauri/Cargo.toml --locked && node scripts/check-app-size.mjs && pnpm run check:deps && pnpm run check:structure"`.
+  3. Add `"gate"`: check, test:unit, vite build, `cargo fmt --check`, cargo test, test:e2e, check-app-size, check:deps, check:docs, check:structure.
   4. `check-app-size.mjs`: read the integer in `scripts/app-size.limit`; count newlines in `src/App.vue`. More lines than the limit: exit 1. Fewer: print the new number and exit 1 with `lower the limit`. Equal: exit 0.
   5. Write the current count into `app-size.limit`.
   6. Canary: add a failing test in a new file under `tests/`, confirm `pnpm run test:unit` fails on it, remove it, and paste the output in the pull request.
 - **Tests:** the canary in step 6
 - **Accept:** `pnpm run gate` exits 0; adding one line to `src/App.vue` makes it fail
+- **Done:** 2026-12-08
 
 ### F02.2 Run the gate in CI
 - **Milestone:** M0

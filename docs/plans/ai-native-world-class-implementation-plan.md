@@ -103,9 +103,9 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 
 | Task | Title | After |
 | --- | --- | --- |
-| F01.1 | Fix the type errors | none |
-| F01.2 | Make unit, build and Rust runs green | F01.1 |
-| F02.1 | Discover tests and add the gate | F01 |
+| F01.1 | Fix the type errors (done) | none |
+| F01.2 | Make unit, build and Rust runs green (done) | F01.1 |
+| F02.1 | Discover tests and add the gate (done) | F01 |
 | F02.2 | Run the gate in CI | F02.1 |
 | F02.3 | Add UUIDv7 ids | F01 |
 | F02.4 | Add the IPC error type | F02.1 |

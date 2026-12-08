@@ -33,7 +33,8 @@ for (const name of readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "01
     const files = [...filesBlock.matchAll(/^\s+- (new|modify|delete) `([^`]+)`/gm)].map((m) => [m[1], m[2]]);
     if (!files.length) errors.push(`${name}: ${id} lists no files`);
     if (/\bTBD\b|as appropriate|or similar\b/i.test(block)) errors.push(`${name}: ${id} leaves a choice open`);
-    tasks.set(id, { id, title: title.trim(), name, milestone, deps, files });
+    const done = /^- \*\*Done:\*\* /m.test(block);
+    tasks.set(id, { id, title: title.trim(), name, milestone, deps, files, done });
   }
 }
 
@@ -70,6 +71,11 @@ while (pending.length) {
 const created = new Set();
 for (const t of order) {
   for (const [kind, path] of t.files) {
+    // A finished task's files are in the tree already; they are no longer predictions.
+    if (t.done) {
+      if (kind === "new") created.add(path);
+      continue;
+    }
     const exists = existsSync(path) || created.has(path);
     if (kind === "new") {
       if (exists) errors.push(`${t.id}: "new" file already exists: ${path}`);
@@ -83,7 +89,7 @@ const rows = [...new Set(order.map((t) => t.milestone))].sort().flatMap((m) => [
   "",
   "| Task | Title | After |",
   "| --- | --- | --- |",
-  ...order.filter((t) => t.milestone === m).map((t) => `| ${t.id} | ${t.title.replace(/\|/g, "/")} | ${t.deps.join(", ") || "none"} |`),
+  ...order.filter((t) => t.milestone === m).map((t) => `| ${t.id} | ${t.title.replace(/\|/g, "/")}${t.done ? " (done)" : ""} | ${t.deps.join(", ") || "none"} |`),
   "",
 ]);
 const doc = readFileSync(master, "utf8");
