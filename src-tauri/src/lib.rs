@@ -42,6 +42,7 @@ mod git_types;
 mod google_auth;
 mod html_preview;
 mod indexing;
+mod ipc_error;
 mod layout;
 mod link_graph;
 mod link_validation;
