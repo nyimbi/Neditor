@@ -1732,6 +1732,7 @@ import {
 } from "@codemirror/commands";
 import { codeFolding, foldAll, foldGutter, foldKeymap, unfoldAll } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
+import { blockInsertion } from "./lib/blockInsertion";
 import { buildCodeLanguages } from "./lib/languageMapping";
 import { findNext, findPrevious, openSearchPanel, replaceAll, replaceNext, searchKeymap, selectNextOccurrence } from "@codemirror/search";
 import { closeBrackets, closeBracketsKeymap, insertBracket } from "@codemirror/autocomplete";
@@ -19721,8 +19722,7 @@ function insertAtLineStart(prefix: string) {
 
 function insertBlock(block: string) {
   if (!editorView) return;
-  const position = editorView.state.selection.main.to;
-  editorView.dispatch({ changes: { from: position, insert: `\n${block}\n` } });
+  editorView.dispatch({ changes: blockInsertion(editorView.state.doc.toString(), editorView.state.selection.main.to, block) });
   editorView.focus();
 }
 
