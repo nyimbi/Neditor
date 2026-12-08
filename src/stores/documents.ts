@@ -886,8 +886,8 @@ export const useDocumentsStore = defineStore("documents", {
       const pathChanged = !doc.path || target !== doc.path;
       if (isExistingDocumentSave) {
         const metadata = await invoke<FileMetadataResponse>("file_metadata", { path: target });
-        if (!doc.diskHash && metadata.hash) doc.diskHash = metadata.hash;
-        if (metadata.exists && metadata.hash && !equivalentSha256Hash(metadata.hash, doc.diskHash)) {
+        const knownHash = doc.diskHash || doc.savedHash;
+        if (metadata.exists && metadata.hash && !equivalentSha256Hash(metadata.hash, knownHash)) {
           await this.openExternalConflict(doc, target, "root", "The root file changed outside NEditor before save.", metadata.hash);
           this.statusMessage = "Save blocked; resolve external changes first";
           return;
@@ -896,7 +896,7 @@ export const useDocumentsStore = defineStore("documents", {
       let response: { path: string; text: string; hash: string; modified?: string };
       try {
         response = await invoke<{ path: string; text: string; hash: string; modified?: string }>("save_file", {
-          request: { path: target, text: doc.text, expected_hash: isExistingDocumentSave ? doc.diskHash : null },
+          request: { path: target, text: doc.text, expected_hash: isExistingDocumentSave ? doc.diskHash || doc.savedHash : null },
         });
       } catch (error) {
         if (isExistingDocumentSave && isStaleSaveConflict(error)) {
