@@ -62,7 +62,7 @@ Line numbers are not given here because they drift. Find each named symbol with 
 - **Files:**
   - new `.github/workflows/gate.yml`
 - **Steps:**
-  1. Triggers: `pull_request`, and `push` to `main`. Matrix: `macos-latest`, `ubuntu-latest`.
+  1. Triggers: `pull_request`, and `push` to `main`. Matrix: `macos-latest`, `ubuntu-24.04`.
   2. Install pnpm (version from `package.json` `packageManager`), Node 24, Rust stable; on Linux the Tauri 2 packages `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`.
   3. Run `pnpm install --frozen-lockfile` then `pnpm run gate`.
 - **Tests:** the workflow run on the pull request
