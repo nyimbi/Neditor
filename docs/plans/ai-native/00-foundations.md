@@ -140,6 +140,7 @@ cancel(): void;
   5. `flushEditorTextToStore` calls `schedule(active.value.id, text)` then `flush()`.
 - **Tests:** `tests/save-commit.test.ts`: with a fake scheduler, type in A and switch to B before 80 ms leaves B byte-identical and A updated; flush with nothing pending commits nothing
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-08
 
 ### F03.2 Write atomically and return a coded conflict
 - **Milestone:** M0
