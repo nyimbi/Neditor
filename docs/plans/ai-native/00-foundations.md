@@ -80,6 +80,7 @@ Line numbers are not given here because they drift. Find each named symbol with 
   2. No npm dependency.
 - **Tests:** `tests/ids-uuid7.test.ts`: version nibble is 7; variant bits are 10; ids from increasing `now` sort lexicographically
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-08
 
 ### F02.4 Add the IPC error type
 - **Milestone:** M0
