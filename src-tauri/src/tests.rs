@@ -118,6 +118,7 @@ mod export_tests;
 mod media_export_tests;
 mod performance_tests;
 mod review_provenance_tests;
+mod source_position_tests;
 
 fn zip_entry_text(bytes: &[u8], path: &str) -> String {
     let cursor = Cursor::new(bytes.to_vec());

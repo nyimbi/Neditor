@@ -242,11 +242,21 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
         &source_map,
         &mut diagnostics,
     );
+    let mut source_files: Vec<String> = Vec::new();
+    for entry in &source_map {
+        if !source_files.contains(&entry.source_file) {
+            source_files.push(entry.source_file.clone());
+        }
+    }
+    let source_context = SourceContext {
+        map: &source_map,
+        files: &source_files,
+    };
     let footnote_markdown = render_footnotes(&table_formula_markdown);
-    let figure_markdown = render_figures(&footnote_markdown);
-    let equation_markdown = render_equations(&figure_markdown);
-    let callout_markdown = render_callouts(&equation_markdown);
-    let layout_markdown = render_layout_tokens(&callout_markdown);
+    let figure_markdown = render_figures(&footnote_markdown, &source_context, 1);
+    let equation_markdown = render_equations(&figure_markdown, &source_context, 1);
+    let callout_markdown = render_callouts(&equation_markdown, &source_context, 1);
+    let layout_markdown = render_layout_tokens(&callout_markdown, &source_context, 1);
     let mut document_ast = build_document_ast(&layout_markdown);
     attach_source_ranges(&mut document_ast, |line, end_line| {
         ast_source_range_for_generated_lines(&source_map, line, end_line)
@@ -268,16 +278,6 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
         .iter()
         .map(|heading| heading.anchor.as_str())
         .collect::<Vec<_>>();
-    let mut source_files: Vec<String> = Vec::new();
-    for entry in &source_map {
-        if !source_files.contains(&entry.source_file) {
-            source_files.push(entry.source_file.clone());
-        }
-    }
-    let source_context = SourceContext {
-        map: &source_map,
-        files: &source_files,
-    };
     let html = markdown_to_html(
         &layout_markdown,
         &heading_anchors,

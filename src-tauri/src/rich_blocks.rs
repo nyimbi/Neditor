@@ -2,14 +2,17 @@ use crate::{
     compiler_support::fenced_code_marker,
     document_ast::{extract_label, extract_quoted_attribute},
     escape_html,
+    html_preview::SourceContext,
     layout::layout_css_style,
 };
 
-pub(crate) fn render_figures(markdown: &str) -> String {
+pub(crate) fn render_figures(markdown: &str, source: &SourceContext, start_line: usize) -> String {
     let mut fence_marker: Option<String> = None;
     markdown
         .lines()
-        .map(|line| {
+        .enumerate()
+        .map(|(index, line)| {
+            let attributes = source.attributes_for_line(start_line + index);
             if let Some(ref marker) = fence_marker {
                 if line.trim_start().starts_with(marker.as_str()) {
                     fence_marker = None;
@@ -20,13 +23,13 @@ pub(crate) fn render_figures(markdown: &str) -> String {
                 fence_marker = Some(marker);
                 return line.to_string();
             }
-            render_figure_line(line).unwrap_or_else(|| line.to_string())
+            render_figure_line(line, &attributes).unwrap_or_else(|| line.to_string())
         })
         .collect::<Vec<_>>()
         .join("\n")
 }
 
-fn render_figure_line(line: &str) -> Option<String> {
+fn render_figure_line(line: &str, attributes: &str) -> Option<String> {
     let trimmed = line.trim();
     let alt_start = trimmed.strip_prefix("![")?;
     let (alt, after_alt) = alt_start.split_once("](")?;
@@ -65,7 +68,7 @@ fn render_figure_line(line: &str) -> Option<String> {
         .map(|value| format!(" data-position=\"{}\"", escape_html(value)))
         .unwrap_or_default();
     Some(format!(
-        "<figure id=\"{}\" class=\"figure{}{}{}\"{}{}{}><img src=\"{}\" alt=\"{}\"/><figcaption>{}</figcaption></figure>",
+        "<figure id=\"{}\" class=\"figure{}{}{}\"{}{}{}{}><img src=\"{}\" alt=\"{}\"/><figcaption>{}</figcaption></figure>",
         escape_html(&id),
         float_class,
         fit_class,
@@ -73,6 +76,7 @@ fn render_figure_line(line: &str) -> Option<String> {
         float_attr,
         fit_attr,
         position_attr,
+        attributes,
         escape_html(src),
         escape_html(alt),
         escape_html(&caption)
@@ -112,7 +116,11 @@ fn figure_position(attrs: &str) -> Option<String> {
         })
 }
 
-pub(crate) fn render_equations(markdown: &str) -> String {
+pub(crate) fn render_equations(
+    markdown: &str,
+    source: &SourceContext,
+    start_line: usize,
+) -> String {
     let mut output = String::new();
     let lines = markdown.lines().collect::<Vec<_>>();
     let mut index = 0usize;
@@ -138,6 +146,7 @@ pub(crate) fn render_equations(markdown: &str) -> String {
         }
         let trimmed = line.trim();
         if trimmed == "$$" || trimmed.starts_with("$$ ") {
+            let block_line = start_line + index;
             let mut body = String::new();
             let mut label = String::new();
             let mut caption = String::new();
@@ -168,9 +177,10 @@ pub(crate) fn render_equations(markdown: &str) -> String {
                 format!("Equation {equation_number}: {}", caption.trim())
             };
             output.push_str(&format!(
-                "<figure class=\"equation\" id=\"{}\" data-caption=\"{}\"><div class=\"math-rendered math-display\" data-katex=\"{}\" data-katex-display role=\"math\" aria-label=\"{}\">{}</div><details class=\"math-source\"><summary>LaTeX</summary><pre><code>{}</code></pre></details><figcaption>{}</figcaption></figure>\n",
+                "<figure class=\"equation\" id=\"{}\" data-caption=\"{}\"{}><div class=\"math-rendered math-display\" data-katex=\"{}\" data-katex-display role=\"math\" aria-label=\"{}\">{}</div><details class=\"math-source\"><summary>LaTeX</summary><pre><code>{}</code></pre></details><figcaption>{}</figcaption></figure>\n",
                 escape_html(&id),
                 escape_html(caption.trim()),
+                source.attributes_for_line(block_line),
                 escape_html(latex),
                 escape_html(latex),
                 latex_to_html(latex),
@@ -744,7 +754,7 @@ fn latex_cmd(cmd: &str, chars: &[char], pos: &mut usize) -> String {
 
 // ──────────────────────────────────────────────────────────────────────────────
 
-pub(crate) fn render_callouts(markdown: &str) -> String {
+pub(crate) fn render_callouts(markdown: &str, source: &SourceContext, start_line: usize) -> String {
     let lines = markdown.lines().collect::<Vec<_>>();
     let mut output = Vec::new();
     let mut index = 0;
@@ -776,6 +786,7 @@ pub(crate) fn render_callouts(markdown: &str) -> String {
             index += 1;
             continue;
         };
+        let callout_line = start_line + index;
         let callout_type = after_marker[..marker_end].trim().to_ascii_lowercase();
         if callout_type.is_empty()
             || !callout_type
@@ -809,9 +820,10 @@ pub(crate) fn render_callouts(markdown: &str) -> String {
             .collect::<Vec<_>>()
             .join("<br/>");
         output.push(format!(
-            "<aside class=\"callout callout-{}\" data-callout=\"{}\"><strong>{}</strong><p>{}</p></aside>",
+            "<aside class=\"callout callout-{}\" data-callout=\"{}\"{}><strong>{}</strong><p>{}</p></aside>",
             escape_html(&callout_type),
             escape_html(&callout_type),
+            source.attributes_for_line(callout_line),
             escape_html(&title),
             body
         ));
@@ -826,11 +838,17 @@ fn strip_callout_quote(line: &str) -> String {
         .to_string()
 }
 
-pub(crate) fn render_layout_tokens(markdown: &str) -> String {
+pub(crate) fn render_layout_tokens(
+    markdown: &str,
+    source: &SourceContext,
+    start_line: usize,
+) -> String {
     let mut fence_marker: Option<String> = None;
     markdown
         .lines()
-        .map(|line| {
+        .enumerate()
+        .map(|(index, line)| {
+            let attributes = source.attributes_for_line(start_line + index);
             if let Some(ref marker) = fence_marker {
                 if line.trim_start().starts_with(marker.as_str()) {
                     fence_marker = None;
@@ -843,20 +861,22 @@ pub(crate) fn render_layout_tokens(markdown: &str) -> String {
             }
             let trimmed = line.trim();
             if trimmed == "{{page-break}}" {
-                "<div class=\"page-break\" data-layout=\"page-break\"></div>".to_string()
+                format!("<div class=\"page-break\" data-layout=\"page-break\"{attributes}></div>")
             } else if let Some(rest) = trimmed.strip_prefix("{{section-break") {
-                let attributes = rest.trim_end_matches("}}").trim();
-                let style = layout_css_style(attributes);
+                let options = rest.trim_end_matches("}}").trim();
+                let style = layout_css_style(options);
                 format!(
-                    "<section class=\"section-break\" data-layout=\"section-break\" data-options=\"{}\"{}></section>",
-                    escape_html(attributes),
-                    style_attribute(&style)
+                    "<section class=\"section-break\" data-layout=\"section-break\" data-options=\"{}\"{}{}></section>",
+                    escape_html(options),
+                    style_attribute(&style),
+                    attributes
                 )
             } else if let Some(rest) = trimmed.strip_prefix("{{slide") {
-                let attributes = rest.trim_end_matches("}}").trim();
+                let options = rest.trim_end_matches("}}").trim();
                 format!(
-                    "<section class=\"slide-break\" data-layout=\"slide\" data-options=\"{}\"></section>",
-                    escape_html(attributes)
+                    "<section class=\"slide-break\" data-layout=\"slide\" data-options=\"{}\"{}></section>",
+                    escape_html(options),
+                    attributes
                 )
             } else {
                 line.to_string()

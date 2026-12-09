@@ -11,9 +11,8 @@ pub(crate) struct SourceContext<'a> {
 }
 
 impl SourceContext<'_> {
-    /// Attributes for the generated line holding `offset`, or an empty string.
-    fn attributes(&self, offset: usize, line_starts: &[usize]) -> String {
-        let generated_line = line_starts.partition_point(|start| *start <= offset).max(1);
+    /// Attributes for a generated line, or an empty string when it cannot be mapped.
+    pub(crate) fn attributes_for_line(&self, generated_line: usize) -> String {
         let index = match self
             .map
             .binary_search_by_key(&generated_line, |entry| entry.generated_line)
@@ -32,6 +31,12 @@ impl SourceContext<'_> {
             " data-source-line=\"{}\" data-source-file=\"{}\"",
             entry.source_line, file
         )
+    }
+
+    /// Attributes for the generated line holding `offset`, or an empty string.
+    fn attributes(&self, offset: usize, line_starts: &[usize]) -> String {
+        let generated_line = line_starts.partition_point(|start| *start <= offset).max(1);
+        self.attributes_for_line(generated_line)
     }
 }
 
