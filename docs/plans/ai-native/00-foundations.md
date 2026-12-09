@@ -316,6 +316,7 @@ export function transactionFor(spec: ApplySpec): TransactionSpec;
   5. Keep `annotate_glossary_terms`, `convert_wiki_links` and the AI source block formatting as they are.
 - **Tests:** `src-tauri/src/tests/compiler_core_tests.rs`: lines are correct after front matter and after an include; table rows and list items carry their own line; explicit heading id wins
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-09
 
 ### F05.2 Cover custom renderers and strip on export
 - **Milestone:** M1
