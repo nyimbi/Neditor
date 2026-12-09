@@ -247,6 +247,7 @@ export function sectionAt(state: EditorState, pos: number): Section | null; // d
   4. `touched` never returns to false.
 - **Tests:** `tests/editor-tracked-ranges.test.ts`: insert before, at start, inside, at end and after; delete across a boundary; empty range
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-08
 
 ### F04.3 Keep one editor state per tab
 - **Milestone:** M1
