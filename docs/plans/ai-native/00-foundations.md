@@ -338,6 +338,7 @@ export function transactionFor(spec: ApplySpec): TransactionSpec;
   4. Register the new test module beside the others in `lib.rs`.
 - **Tests:** `src-tauri/src/tests/source_position_tests.rs`: a fixture with front matter, include, table, list, fence and equation gives a correct line on every top-level element; each export contains no `data-source-`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-09
 
 ## F06 Command registry
 
