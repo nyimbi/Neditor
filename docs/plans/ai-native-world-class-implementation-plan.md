@@ -162,7 +162,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | F04.1 | Parse document structure (done) | F02.1 |
 | F04.2 | Add tracked ranges (done) | F02.1 |
 | F04.3 | Keep one editor state per tab (done) | F04.2, F03.4 |
-| F04.4 | Sync text and split panes by changes | F04.3 |
+| F04.4 | Sync text and split panes by changes (done) | F04.3 |
 | F05.1 | Emit source attributes and heading ids from parser events | F02.1 |
 | F05.2 | Cover custom renderers and strip on export | F05.1 |
 | F06.1 | Create the registry | F02.1 |

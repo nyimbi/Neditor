@@ -297,6 +297,7 @@ export function transactionFor(spec: ApplySpec): TransactionSpec;
   4. In the secondary, bind `Mod-z` and `Mod-Shift-z` to `undo` and `redo` on the primary view. This replaces the full-text copy in `syncPeerEditorViews`.
 - **Tests:** `tests/editor-sync.test.ts`: emoji at a boundary; identical strings give null; repeated characters. `e2e/editor-split.spec.ts`: undo in the secondary pane reverts the last edit once
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-09
 
 ## F05 Source positions in preview HTML
 
