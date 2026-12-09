@@ -279,6 +279,7 @@ export function transactionFor(spec: ApplySpec): TransactionSpec;
   5. One `Compartment` per setting (line numbers, folding, wrap, keymap, theme). A settings change dispatches `reconfigure` on the live view and on each stored state.
 - **Tests:** `tests/editor-session.test.ts`: undo after switching tabs restores that tab's own text; isolated apply undoes alone; revision counts doc changes only
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-09
 
 ### F04.4 Sync text and split panes by changes
 - **Milestone:** M1
