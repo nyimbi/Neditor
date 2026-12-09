@@ -159,7 +159,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 
 | Task | Title | After |
 | --- | --- | --- |
-| F04.1 | Parse document structure | F02.1 |
+| F04.1 | Parse document structure (done) | F02.1 |
 | F04.2 | Add tracked ranges | F02.1 |
 | F04.3 | Keep one editor state per tab | F04.2, F03.4 |
 | F04.4 | Sync text and split panes by changes | F04.3 |
