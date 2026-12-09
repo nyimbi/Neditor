@@ -9277,6 +9277,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
     + readFileSync("src/components/Toolbar.vue", "utf8")
     + readFileSync("src/components/Sidebar.vue", "utf8")
     + readFileSync("src/panels/sidebar/FilesPanel.vue", "utf8")
+    + readFileSync("src/composables/useAppCommands.ts", "utf8")
     + readFileSync("src/panels/sidebar/OutlinePanel.vue", "utf8")
     + readFileSync("src/panels/sidebar/LayoutPanel.vue", "utf8")
     + readFileSync("src/panels/sidebar/TablesPanel.vue", "utf8")

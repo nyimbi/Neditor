@@ -1223,7 +1223,7 @@
     <CommandPalette
       v-if="commandPaletteOpen"
       v-model="commandQuery"
-      :commands="commands"
+      :commands="paletteCommands"
       :selected-text="currentEditorSelectionText()"
       @close="closeCommandPalette"
       @run-command="runCommand"
@@ -1734,7 +1734,7 @@ import { codeFolding, foldAll, foldGutter, foldKeymap, unfoldAll } from "@codemi
 import { markdown } from "@codemirror/lang-markdown";
 import { blockInsertion } from "./lib/blockInsertion";
 import { buildCodeLanguages } from "./lib/languageMapping";
-import { findNext, findPrevious, openSearchPanel, replaceAll, replaceNext, searchKeymap, selectNextOccurrence } from "@codemirror/search";
+import { findNext, findPrevious, openSearchPanel, searchKeymap, selectNextOccurrence } from "@codemirror/search";
 import { closeBrackets, closeBracketsKeymap, insertBracket } from "@codemirror/autocomplete";
 import { forceLinting, linter, lintGutter, type Diagnostic as CodeMirrorDiagnostic } from "@codemirror/lint";
 import {
@@ -1875,6 +1875,8 @@ import { SessionStates, docRevision } from "./lib/editor/session";
 import { trackedRanges } from "./lib/editor/trackedRanges";
 import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
+import { useAppCommands } from "./composables/useAppCommands";
+import { listCommands, runCommand as runRegisteredCommand, type CommandContext } from "./lib/commands/registry";
 import {
   blankDatabaseProfile,
   databaseProfilePreviewRows,
@@ -2226,6 +2228,7 @@ const { copyPreviewErrorForSupport } = useCompile();
 const { install: installKeybindings, uninstall: uninstallKeybindings } = useKeybindings();
 // flushEditorTextToStore, desktopWorkflowSmokeMarkdownPath, desktopWorkflowSmokeNamedMarkdownPath are hoisted function declarations defined later in this file
 const { openDocument, openFolder, saveDocument, saveAs: saveDocumentAs, rename: renameDocument, duplicate: duplicateDocument } = useFileOps(flushEditorTextToStore, desktopWorkflowSmokeMarkdownPath, desktopWorkflowSmokeNamedMarkdownPath);
+useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors });
 const { pin, unpin } = useWorkspaceScope();
 type ExportTarget = typeof store.exportTarget;
 interface AppMenuItem {
@@ -10484,8 +10487,6 @@ function openDeepResearch(topic = "") {
 }
 
 const commands = computed<CommandPaletteCommand[]>(() => [
-  { name: "New document", group: "File", run: () => store.newDocument() },
-  { name: "Open document", group: "File", run: () => void openDocument() },
   { name: "Open folder", group: "Workspace", run: () => void openFolder() },
   { name: "Save workspace", group: "Workspace", run: () => void saveWorkspace() },
   {
@@ -10496,11 +10497,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     run: () => void deployCliGlobally(),
   },
   { name: "Insert document set manifest", group: "Workspace", run: () => insertActiveDocumentSetManifest() },
-  { name: "Save document", group: "File", run: () => void saveDocument() },
-  { name: "Save as", group: "File", run: () => void saveDocumentAs() },
-  { name: "Revert to saved", group: "File", run: () => void store.revertActive() },
-  { name: "Rename document", group: "File", run: () => void renameDocument() },
-  { name: "Duplicate document", group: "File", run: () => void duplicateDocument() },
   { name: "Prepare for export", group: "Export", run: () => void prepareForExport() },
   {
     name: "Open export visual QA dashboard",
@@ -10644,46 +10640,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     description: "Open the configurator installer for Graphviz, D2, PlantUML, Pikchr, and SQLite handlers.",
     keywords: ["download", "install", "handlers", "graphviz", "d2", "plantuml", "pikchr", "sqlite"],
     run: () => openTransformInstaller(),
-  },
-  { name: "Find and replace", group: "Edit", run: () => runEditorCommand(openSearchPanel) },
-  { name: "Find next", group: "Edit", run: () => runEditorCommand(findNext) },
-  { name: "Find previous", group: "Edit", run: () => runEditorCommand(findPrevious) },
-  { name: "Replace next", group: "Edit", run: () => runEditorCommand(replaceNext) },
-  { name: "Replace all", group: "Edit", run: () => runEditorCommand(replaceAll) },
-  {
-    name: "Select next occurrence",
-    group: "Edit",
-    description: "Select another matching word or phrase for simultaneous editing.",
-    keywords: ["multi cursor", "multiple cursors", "select match", "same text", "occurrence"],
-    run: () => runEditorCommand(selectNextOccurrence),
-  },
-  {
-    name: "Select all occurrences",
-    group: "Edit",
-    description: "Select every exact match of the selected text or current word for simultaneous editing.",
-    keywords: ["multi cursor", "multiple cursors", "select all matches", "same text", "all occurrences"],
-    run: () => selectAllEditorOccurrences(),
-  },
-  {
-    name: "Split selection into line cursors",
-    group: "Edit",
-    description: "Create one cursor or selected range on every line touched by the current selection.",
-    keywords: ["multi cursor", "multiple cursors", "split lines", "line cursors", "parallel edit"],
-    run: () => splitEditorSelectionIntoLineCursors(),
-  },
-  {
-    name: "Add cursor above",
-    group: "Edit",
-    description: "Place another cursor on the line above for parallel edits.",
-    keywords: ["multi cursor", "multiple cursors", "cursor above", "parallel edit"],
-    run: () => runEditorCommand(addCursorAbove),
-  },
-  {
-    name: "Add cursor below",
-    group: "Edit",
-    description: "Place another cursor on the line below for parallel edits.",
-    keywords: ["multi cursor", "multiple cursors", "cursor below", "parallel edit"],
-    run: () => runEditorCommand(addCursorBelow),
   },
   { name: "Show document outline", group: "Navigate", run: () => showOutline() },
   { name: "Open outline mode", group: "Navigate", run: () => (store.mode = "outline") },
@@ -21029,6 +20985,15 @@ const SLASH_CMDS: SlashCmd[] = [
   { id: 'hr',      name: 'Divider',        desc: 'Horizontal rule',                       icon: '—', markdown: '\n---\n' },
   { id: 'transforms', name: 'Transform palette', desc: 'Open the full transform picker (⌘⇧T)', icon: '⊞', markdown: null },
 ];
+
+function commandContext(): CommandContext {
+  return { docId: active.value.id, hasSelection: Boolean(editorView && !editorView.state.selection.main.empty), workspaceOpen: Boolean(store.workspaceRoot) };
+}
+
+const paletteCommands = computed<CommandPaletteCommand[]>(() => [
+  ...listCommands().map((command) => ({ name: command.title, group: command.category, description: command.description, keywords: command.keywords, run: () => void runRegisteredCommand(command.id, commandContext()) })),
+  ...commands.value,
+]);
 
 const recentSlashIds = ref<string[]>([]);
 

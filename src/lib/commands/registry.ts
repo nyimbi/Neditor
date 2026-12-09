@@ -9,6 +9,8 @@ export interface Command {
   title: string;
   category: "File" | "Edit" | "AI" | "Insert" | "Review" | "Export" | "Format" | "View";
   keywords: string[];
+  /** Optional palette subtitle. */
+  description?: string;
   /** CodeMirror key notation, for example `Mod-Shift-a`. */
   keys?: string;
   enabled(ctx: CommandContext): boolean;
