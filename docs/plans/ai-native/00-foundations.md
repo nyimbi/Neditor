@@ -387,6 +387,7 @@ export function runCommand(id: string, ctx: CommandContext): Promise<boolean>; /
   3. Delete each migrated array entry in the same pull request.
 - **Tests:** `e2e/commands.spec.ts`: every title in `titles.json` is found in the palette
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### F06.3 Migrate Insert, Export and Format commands
 - **Milestone:** M1
