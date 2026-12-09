@@ -137,7 +137,7 @@ fn render_blog_html(response: &CompileResponse, manifest: &ExportManifest) -> St
         author,
         date,
         tags,
-        format!("{}{}", response.html, appendix_sections)
+        format!("{}{}", crate::html_preview::strip_source_attributes(&response.html), appendix_sections)
     )
 }
 
@@ -151,7 +151,11 @@ fn render_substack_copy_html(response: &CompileResponse, manifest: &ExportManife
         "<article><h1>{}</h1>{}{}</article>",
         escape_html(&response.semantic.title),
         subtitle,
-        format!("{}{}", response.html, appendix_sections)
+        format!(
+            "{}{}",
+            crate::html_preview::strip_source_attributes(&response.html),
+            appendix_sections
+        )
     )
 }
 

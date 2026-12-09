@@ -11647,7 +11647,7 @@ fn build_cli_publish_payload(
     let language = first_cli_metadata_string(&response.metadata, &["language", "lang", "locale"])
         .unwrap_or_else(|| "en".to_string());
     let markdown = response.compiled_markdown.clone();
-    let html = response.html.clone();
+    let html = crate::html_preview::strip_source_attributes(&response.html);
     let text = markdown_to_plain_text(&markdown);
     let content = match options.content_format.as_str() {
         "markdown" => markdown.clone(),

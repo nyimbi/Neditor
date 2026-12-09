@@ -101,9 +101,11 @@ pub(crate) fn render_full_html(response: &CompileResponse, options: &Value) -> S
         String::new()
     };
     let body_html = if include_syntax_highlighting(options) {
-        highlight_code_blocks(&response.html)
+        highlight_code_blocks(&crate::html_preview::strip_source_attributes(
+            &response.html,
+        ))
     } else {
-        response.html.clone()
+        crate::html_preview::strip_source_attributes(&response.html)
     };
     format!(
         "<!doctype html><html lang=\"{}\"><head><meta charset=\"utf-8\">{}<title>{}</title>{}</head><body><div class=\"running-header\">{}</div>{}<main>{}{}</main><footer><strong>{}</strong><span>{}</span><small>{}</small></footer></body></html>",

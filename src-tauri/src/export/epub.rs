@@ -179,7 +179,7 @@ fn epub_body_html(
 ) -> String {
     let mut body = format!(
         "{}{}",
-        response.html,
+        crate::html_preview::strip_source_attributes(&response.html),
         html_appendix_sections(response, &manifest.export_options)
     );
     for item in media {

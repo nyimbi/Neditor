@@ -16,7 +16,7 @@ fn compiler_resolves_metadata_variables_transforms_and_manifest() {
     assert!(response.compiled_markdown.contains("Discount: 12.50%"));
     assert!(response.html.contains("Table of Contents"));
     assert!(response.html.contains("transform-table"));
-    assert!(response.html.contains("<h1 id=\"test-report\">"));
+    assert!(response.html.contains("<h1 id=\"test-report\""));
     assert!(response.html.contains("href=\"#test-report\""));
     assert!(response.index_terms.iter().any(|term| term == "ARR"));
     assert_eq!(response.export_manifest.document_version, "1.2.0");
@@ -240,7 +240,7 @@ Cost,100
     assert!(response
         .compiled_markdown
         .contains("See [Section findings](#sec:findings)."));
-    assert!(response.html.contains("<h1 id=\"pipeline-proof\">"));
+    assert!(response.html.contains("<h1 id=\"pipeline-proof\""));
     assert!(response.html.contains("transform-table"));
     assert!(response.html.contains("Pipeline Evidence"));
     assert!(response
@@ -1150,7 +1150,7 @@ fn compiler_generates_glossary_sections_from_marker_and_metadata() {
         .compiled_markdown
         .contains("- **CAC**: Customer acquisition cost."));
     assert!(!response.compiled_markdown.contains("[GLOSSARY]"));
-    assert!(response.html.contains("<h2 id=\"glossary\">Glossary</h2>"));
+    assert!(response.html.contains("<h2 id=\"glossary\""));
     assert!(response.html.contains("Annual recurring revenue."));
     assert!(response.html.contains("class=\"glossary-term\""));
 
@@ -1369,7 +1369,7 @@ fn compiler_generates_index_from_front_matter_without_marker() {
         .iter()
         .any(|term| term == "Strategy Office"));
     assert!(!response.compiled_markdown.contains("{#index:Liquidity}"));
-    assert!(response.html.contains("<h2 id=\"index\">Index</h2>"));
+    assert!(response.html.contains("<h2 id=\"index\""));
 }
 
 #[test]
@@ -1748,5 +1748,112 @@ fn compiler_renders_filtered_placeholder_as_empty_for_missing_variable() {
             .iter()
             .any(|d| d.message.contains("Missing document variable: owner")),
         "variable with default must not emit missing diagnostic"
+    );
+}
+
+#[test]
+fn preview_source_lines_follow_front_matter() {
+    let text = "---\ntitle: Source Lines\nstatus: draft\n---\n# Heading\n\nBody paragraph.\n";
+    let response = compile(CompileRequest {
+        text: text.to_string(),
+        file_path: None,
+    });
+    assert!(
+        response
+            .html
+            .contains("<h1 id=\"heading\" data-source-line=\"5\" data-source-file=\"0\">"),
+        "{}",
+        response.html
+    );
+    assert!(
+        response
+            .html
+            .contains("<p data-source-line=\"7\" data-source-file=\"0\">"),
+        "{}",
+        response.html
+    );
+}
+
+#[test]
+fn preview_source_lines_follow_includes() {
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system time should be after epoch")
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("neditor-source-lines-test-{unique}"));
+    let chapters = root.join("chapters");
+    fs::create_dir_all(&chapters).expect("create source line chapters");
+    let child = chapters.join("intro.md");
+    fs::write(&child, "# Included\n\nChild body.\n").expect("write included source");
+    let root_path = root.join("root.md");
+    let root_text = "# Root\n\n!include chapters/intro.md\n\nAfter include.\n";
+    fs::write(&root_path, root_text).expect("write source line root");
+
+    let response = compile(CompileRequest {
+        text: root_text.to_string(),
+        file_path: Some(path_to_string(&root_path)),
+    });
+
+    assert!(
+        response
+            .html
+            .contains("<h1 id=\"included\" data-source-line=\"1\" data-source-file=\"1\">"),
+        "{}",
+        response.html
+    );
+    assert!(
+        response
+            .html
+            .contains("<p data-source-line=\"3\" data-source-file=\"1\">"),
+        "{}",
+        response.html
+    );
+    assert!(
+        response
+            .html
+            .contains("<p data-source-line=\"5\" data-source-file=\"0\">"),
+        "{}",
+        response.html
+    );
+    fs::remove_dir_all(root).expect("clean source line test dir");
+}
+
+#[test]
+fn preview_source_lines_on_tables_and_list_items() {
+    let text = "- first\n- second\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n";
+    let response = compile(CompileRequest {
+        text: text.to_string(),
+        file_path: None,
+    });
+    for expected in [
+        "<li data-source-line=\"1\"",
+        "<li data-source-line=\"2\"",
+        "<thead><tr data-source-line=\"4\"",
+        "<tr data-source-line=\"6\"",
+    ] {
+        assert!(
+            response.html.contains(expected),
+            "missing {expected}: {}",
+            response.html
+        );
+    }
+}
+
+#[test]
+fn preview_keeps_an_explicit_heading_id() {
+    let text = "# Custom {#my-id}\n\n# Other\n";
+    let response = compile(CompileRequest {
+        text: text.to_string(),
+        file_path: None,
+    });
+    assert!(
+        response.html.contains("<h1 id=\"my-id\""),
+        "{}",
+        response.html
+    );
+    assert!(
+        response.html.contains("<h1 id=\"other\""),
+        "{}",
+        response.html
     );
 }

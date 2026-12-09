@@ -1,11 +1,93 @@
-use crate::escape_html;
-use pulldown_cmark::{html, Options, Parser};
-use std::collections::BTreeMap;
+use crate::{escape_html, SourceMapEntry};
+use pulldown_cmark::{
+    html, BlockQuoteKind, CodeBlockKind, CowStr, Event, HeadingLevel, Options, Parser, Tag,
+};
+use std::{collections::BTreeMap, collections::HashMap};
+
+/// The source files behind the generated Markdown, for `data-source-file`.
+pub(crate) struct SourceContext<'a> {
+    pub map: &'a [SourceMapEntry],
+    pub files: &'a [String],
+}
+
+impl SourceContext<'_> {
+    /// Attributes for the generated line holding `offset`, or an empty string.
+    fn attributes(&self, offset: usize, line_starts: &[usize]) -> String {
+        let generated_line = line_starts.partition_point(|start| *start <= offset).max(1);
+        let index = match self
+            .map
+            .binary_search_by_key(&generated_line, |entry| entry.generated_line)
+        {
+            Ok(index) => index,
+            Err(0) => return String::new(),
+            Err(index) => index - 1,
+        };
+        let entry = &self.map[index];
+        let file = self
+            .files
+            .iter()
+            .position(|path| path == &entry.source_file)
+            .unwrap_or(0);
+        format!(
+            " data-source-line=\"{}\" data-source-file=\"{}\"",
+            entry.source_line, file
+        )
+    }
+}
+
+fn line_starts(markdown: &str) -> Vec<usize> {
+    let mut starts = vec![0usize];
+    for (index, byte) in markdown.bytes().enumerate() {
+        if byte == b'\n' {
+            starts.push(index + 1);
+        }
+    }
+    starts
+}
+
+fn heading_start(
+    level: HeadingLevel,
+    id: Option<CowStr<'_>>,
+    classes: &[CowStr<'_>],
+    attrs: &[(CowStr<'_>, Option<CowStr<'_>>)],
+    attributes: &str,
+) -> String {
+    let mut output = format!("<{level}");
+    if let Some(id) = id {
+        output.push_str(&format!(" id=\"{}\"", escape_html(&id)));
+    }
+    let mut classes = classes.iter();
+    if let Some(class) = classes.next() {
+        output.push_str(" class=\"");
+        output.push_str(&escape_html(class));
+        for class in classes {
+            output.push(' ');
+            output.push_str(&escape_html(class));
+        }
+        output.push('"');
+    }
+    for (name, value) in attrs {
+        output.push(' ');
+        output.push_str(&escape_html(name));
+        match value {
+            Some(value) => {
+                output.push_str("=\"");
+                output.push_str(&escape_html(value));
+                output.push('"');
+            }
+            None => output.push_str("=\"\""),
+        }
+    }
+    output.push_str(attributes);
+    output.push('>');
+    output
+}
 
 pub(crate) fn markdown_to_html(
     markdown: &str,
     heading_anchors: &[&str],
     glossary: &BTreeMap<String, String>,
+    source: &SourceContext,
 ) -> String {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_TABLES);
@@ -13,58 +95,127 @@ pub(crate) fn markdown_to_html(
     options.insert(Options::ENABLE_STRIKETHROUGH);
     options.insert(Options::ENABLE_TASKLISTS);
     options.insert(Options::ENABLE_HEADING_ATTRIBUTES);
-    let parser = Parser::new_ext(markdown, options);
+    let starts = line_starts(markdown);
+    let mut heading_index = 0usize;
+    let mut footnote_numbers: HashMap<String, usize> = HashMap::new();
+    let mut events: Vec<Event> = Vec::new();
+    for (event, range) in Parser::new_ext(markdown, options).into_offset_iter() {
+        let attributes = || source.attributes(range.start, &starts);
+        match event {
+            Event::Start(tag) => {
+                let opening = match tag {
+                    Tag::Paragraph => Some(format!("<p{}>", attributes())),
+                    Tag::Heading {
+                        level,
+                        id,
+                        classes,
+                        attrs,
+                    } => {
+                        let id = id.or_else(|| {
+                            heading_anchors
+                                .get(heading_index)
+                                .map(|anchor| CowStr::from(anchor.to_string()))
+                        });
+                        heading_index += 1;
+                        Some(heading_start(level, id, &classes, &attrs, &attributes()))
+                    }
+                    Tag::Item => Some(format!("<li{}>", attributes())),
+                    Tag::BlockQuote(kind) => {
+                        let class = match kind {
+                            None => "",
+                            Some(BlockQuoteKind::Note) => " class=\"markdown-alert-note\"",
+                            Some(BlockQuoteKind::Tip) => " class=\"markdown-alert-tip\"",
+                            Some(BlockQuoteKind::Important) => {
+                                " class=\"markdown-alert-important\""
+                            }
+                            Some(BlockQuoteKind::Warning) => " class=\"markdown-alert-warning\"",
+                            Some(BlockQuoteKind::Caution) => " class=\"markdown-alert-caution\"",
+                        };
+                        Some(format!("<blockquote{class}{}>\n", attributes()))
+                    }
+                    Tag::CodeBlock(info) => {
+                        let class = match info {
+                            CodeBlockKind::Fenced(info) => {
+                                let language = info.split(' ').next().unwrap_or("");
+                                if language.is_empty() {
+                                    String::new()
+                                } else {
+                                    format!(" class=\"language-{}\"", escape_html(language))
+                                }
+                            }
+                            CodeBlockKind::Indented => String::new(),
+                        };
+                        Some(format!("<pre><code{class}{}>", attributes()))
+                    }
+                    Tag::Table(_) => Some(format!("<table{}>", attributes())),
+                    Tag::TableHead => Some(format!("<thead><tr{}>", attributes())),
+                    Tag::TableRow => Some(format!("<tr{}>", attributes())),
+                    Tag::FootnoteDefinition(name) => {
+                        let next = footnote_numbers.len() + 1;
+                        let number = *footnote_numbers.entry(name.to_string()).or_insert(next);
+                        Some(format!(
+                            "<div class=\"footnote-definition\" id=\"{}\"{}><sup class=\"footnote-definition-label\">{number}</sup>",
+                            escape_html(&name),
+                            attributes()
+                        ))
+                    }
+                    other => {
+                        events.push(Event::Start(other));
+                        continue;
+                    }
+                };
+                if let Some(opening) = opening {
+                    events.push(Event::Html(opening.into()));
+                }
+            }
+            Event::DisplayMath(text) => {
+                events.push(Event::Html(
+                    format!("<span class=\"math math-display\"{}>", attributes()).into(),
+                ));
+                events.push(Event::Html(escape_html(&text).into()));
+                events.push(Event::Html("</span>".into()));
+            }
+            other => events.push(other),
+        }
+    }
     let mut html_output = String::new();
-    html::push_html(&mut html_output, parser);
-    let html_with_heading_ids = add_heading_ids(&html_output, heading_anchors);
-    let html_with_glossary = annotate_glossary_terms(&html_with_heading_ids, glossary);
+    html::push_html(&mut html_output, events.into_iter());
+    let html_with_glossary = annotate_glossary_terms(&html_output, glossary);
     // Convert [[Document links]] to clickable anchors
     let with_links = convert_wiki_links(&html_with_glossary);
     format_ai_source_blocks(&with_links)
 }
 
-fn add_heading_ids(html: &str, heading_anchors: &[&str]) -> String {
-    if heading_anchors.is_empty() {
-        return html.to_string();
-    }
+/// Remove the preview-only `data-source-*` attributes from tags, never from
+/// text or code content.
+pub(crate) fn strip_source_attributes(html: &str) -> String {
     let mut output = String::with_capacity(html.len());
     let mut rest = html;
-    let mut heading_index = 0usize;
-    while let Some(start) = rest.find("<h") {
+    while let Some(start) = rest.find('<') {
         output.push_str(&rest[..start]);
-        let candidate = &rest[start..];
-        let Some(level) = candidate
-            .as_bytes()
-            .get(2)
-            .and_then(|byte| char::from(*byte).to_digit(10))
-            .map(|digit| digit as usize)
-        else {
-            output.push_str("<h");
-            rest = &candidate[2..];
-            continue;
-        };
-        if !(1..=6).contains(&level) {
-            output.push_str("<h");
-            rest = &candidate[2..];
-            continue;
-        }
-        let Some(tag_end) = candidate.find('>') else {
-            output.push_str(candidate);
+        let Some(end) = rest[start..].find('>') else {
+            output.push_str(&rest[start..]);
             return output;
         };
-        let tag = &candidate[..=tag_end];
-        if tag.contains(" id=") {
-            output.push_str(tag);
-        } else if let Some(anchor) = heading_anchors.get(heading_index) {
-            output.push_str(&tag[..tag.len() - 1]);
-            output.push_str(&format!(" id=\"{}\">", escape_html(anchor)));
-        } else {
-            output.push_str(tag);
-        }
-        heading_index += 1;
-        rest = &candidate[tag_end + 1..];
+        output.push_str(&strip_attributes_from_tag(&rest[start..start + end + 1]));
+        rest = &rest[start + end + 1..];
     }
     output.push_str(rest);
+    output
+}
+
+fn strip_attributes_from_tag(tag: &str) -> String {
+    let mut output = tag.to_string();
+    for attribute in ["data-source-line", "data-source-file"] {
+        let needle = format!(" {attribute}=\"");
+        while let Some(start) = output.find(&needle) {
+            let value_start = start + needle.len();
+            let Some(value_end) = output[value_start..].find('"') else {
+                break;
+            };
+            output.replace_range(start..value_start + value_end + 1, "");
+        }
+    }
     output
 }
 
@@ -158,23 +309,26 @@ fn format_ai_source_blocks(html: &str) -> String {
         "language-llm_provenance",
     ];
     for alias in aliases {
-        let needle = format!("<pre><code class=\"{}\">", alias);
+        let needle = format!("<pre><code class=\"{}\"", alias);
         let mut search_from = 0usize;
         while let Some(rel) = out[search_from..].find(&needle) {
             let start = search_from + rel;
             let content_start = start + needle.len();
-            if let Some(end_rel) = out[content_start..].find("</code></pre>") {
-                let end = content_start + end_rel;
-                let body = out[content_start..end].to_string();
-                let replacement = format!(
-                    "<aside class=\"ai-source-block\"><div class=\"ai-source-block-header\"><span class=\"ai-source-badge\">AI source</span><span class=\"ai-source-sub\">Provenance metadata (review only)</span></div><pre class=\"ai-source-block-body\"><code>{}</code></pre></aside>",
-                    body
-                );
-                out.replace_range(start..end + "</code></pre>".len(), &replacement);
-                search_from = start + replacement.len();
-            } else {
+            let Some(open_end) = out[content_start..].find('>') else {
                 break;
-            }
+            };
+            let content_start = content_start + open_end + 1;
+            let Some(end_rel) = out[content_start..].find("</code></pre>") else {
+                break;
+            };
+            let end = content_start + end_rel;
+            let body = out[content_start..end].to_string();
+            let replacement = format!(
+                "<aside class=\"ai-source-block\"><div class=\"ai-source-block-header\"><span class=\"ai-source-badge\">AI source</span><span class=\"ai-source-sub\">Provenance metadata (review only)</span></div><pre class=\"ai-source-block-body\"><code>{}</code></pre></aside>",
+                body
+            );
+            out.replace_range(start..end + "</code></pre>".len(), &replacement);
+            search_from = start + replacement.len();
         }
     }
     out

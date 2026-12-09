@@ -24,7 +24,7 @@ use crate::{
         generated_table_list_requested as table_list_requested_from_metadata,
         generated_toc_requested as toc_requested_from_metadata, inject_generated_sections,
     },
-    html_preview::markdown_to_html,
+    html_preview::{markdown_to_html, SourceContext},
     indexing::{collect_index_entries, strip_index_markers},
     link_validation::{validate_image_paths, validate_link_paths, validate_logo_path},
     manifest::{
@@ -268,7 +268,22 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
         .iter()
         .map(|heading| heading.anchor.as_str())
         .collect::<Vec<_>>();
-    let html = markdown_to_html(&layout_markdown, &heading_anchors, &glossary);
+    let mut source_files: Vec<String> = Vec::new();
+    for entry in &source_map {
+        if !source_files.contains(&entry.source_file) {
+            source_files.push(entry.source_file.clone());
+        }
+    }
+    let source_context = SourceContext {
+        map: &source_map,
+        files: &source_files,
+    };
+    let html = markdown_to_html(
+        &layout_markdown,
+        &heading_anchors,
+        &glossary,
+        &source_context,
+    );
     let title = metadata
         .get("title")
         .and_then(Value::as_str)
