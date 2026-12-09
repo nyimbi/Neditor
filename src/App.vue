@@ -1869,6 +1869,9 @@ import {
   type CitationSourceAuditItem,
 } from "./lib/citationSourceLibrary";
 import { createDebouncedTextCommit } from "./lib/debounce";
+import { SessionStates, docRevision } from "./lib/editor/session";
+import { trackedRanges } from "./lib/editor/trackedRanges";
+import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
 import {
   blankDatabaseProfile,
   databaseProfilePreviewRows,
@@ -2584,6 +2587,8 @@ const tableEditorGrid = ref<HTMLElement | null>(null);
 const tableSourceEditor = ref<HTMLTextAreaElement | null>(null);
 let editorView: EditorView | null = null;
 let secondaryEditorView: EditorView | null = null;
+const editorSessionStates = new SessionStates();
+const editorSession = useEditorSession({ views: () => editorViews(), states: editorSessionStates, docId: () => active.value.id, isOpen: (docId) => store.documents.some((document) => document.id === docId.replace(/:secondary$/, "")), settingExtensions: () => editorSettingExtensions() });
 let syncingEditorFromStore = false;
 const vimInputMode = ref<VimInputMode>("insert");
 const vimPendingOperator = ref<VimPendingOperator>("");
@@ -11561,13 +11566,14 @@ watch([agentProviderId, agentProviderEndpoint], () => {
 
 watch(
   () => active.value.id,
-  async () => {
+  async (_id, previousId) => {
+    if (editorView && previousId) editorSession.switchTo(previousId, () => EditorState.create({ doc: active.value.text, extensions: editorExtensions("Primary Markdown editor", true) }));
+    else buildEditor();
     await nextTick();
     selectedTableIndex.value = 0;
     citationSourceLibrary.value = [];
     citationSourceLibraryDir.value = "";
     loadSelectedTable({ force: true });
-    buildEditor();
   },
 );
 
@@ -11672,7 +11678,8 @@ watch(
       resetVimPendingOperator(vimKeybindingController);
     }
     await nextTick();
-    buildEditor();
+    if (store.splitSourcePanes !== Boolean(secondaryEditorView)) buildEditor();
+    else editorSession.reconfigureSettings();
     void store.persistWorkspace();
   },
 );
@@ -14837,8 +14844,7 @@ watch(
 
 function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
   return [
-    ...(store.lineNumbers ? [lineNumbers()] : []),
-    ...(store.codeFolding ? [foldGutter(), codeFolding({ placeholderText: " folded " })] : []),
+    ...editorSession.settingExtensions(),
     lintGutter(),
     history(),
     EditorState.allowMultipleSelections.of(true),
@@ -14850,29 +14856,9 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
       role: "textbox",
       "aria-label": label,
       "aria-multiline": "true",
-      "data-keymap-mode": store.editorKeymapMode,
-      "data-vim-mode": store.editorKeymapMode === "vim" ? vimInputMode.value : "",
       spellcheck: "true",
       autocapitalize: "sentences",
     }),
-    keymap.of([
-      { key: "Enter", run: continueMarkdownList },
-      { key: "Tab", run: (view: EditorView) => moveMarkdownTableTextCell(view, 1) },
-      { key: "Shift-Tab", run: (view: EditorView) => moveMarkdownTableTextCell(view, -1) },
-      ...(store.editorKeymapMode === "emacs" ? emacsSupplementalKeymap(emacsKillRing) : []),
-      ...(store.editorKeymapMode === "emacs" ? emacsStyleKeymap : []),
-      ...(store.editorKeymapMode === "vim" ? [{ key: "Escape", run: (view: EditorView) => {
-        resetVimPendingOperator(vimKeybindingController);
-        vimInputMode.value = "normal";
-        view.focus();
-        return true;
-      } }] : []),
-      ...closeBracketsKeymap,
-      ...defaultKeymap,
-      ...historyKeymap,
-      ...searchKeymap,
-      ...(store.codeFolding ? foldKeymap : []),
-    ]),
     EditorView.domEventHandlers({
       keydown: (event, view) => {
         if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && store.uiMode === 'writer') {
@@ -14896,7 +14882,6 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
         }
       },
     }),
-    ...(store.wordWrap ? [EditorView.lineWrapping] : []),
     EditorView.updateListener.of((update) => {
       if (update.docChanged || update.selectionSet) {
         refreshTableCursorCellPreview(update.view);
@@ -14921,11 +14906,6 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
     EditorView.theme({
       "&": {
         height: "100%",
-        fontSize: `${clampUiFontSize(store.editorFontSize)}px`,
-      },
-      ".cm-scroller": {
-        fontFamily: store.editorFont,
-        lineHeight: String(clampUiLineHeight(store.editorLineHeight)),
       },
       ".cm-neditor-citation": {
         color: "#1f6f55",
@@ -15026,7 +15006,42 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
         textDecoration: "line-through",
       },
     }),
+    trackedRanges,
+    docRevision,
   ];
+}
+
+function editorSettingExtensions(): EditorSettingExtensions {
+  return {
+    lineNumbers: store.lineNumbers ? lineNumbers() : [],
+    folding: store.codeFolding ? [foldGutter(), codeFolding({ placeholderText: " folded " })] : [],
+    wrap: store.wordWrap ? EditorView.lineWrapping : [],
+    keymap: [
+      keymap.of([
+        { key: "Enter", run: continueMarkdownList },
+        { key: "Tab", run: (view: EditorView) => moveMarkdownTableTextCell(view, 1) },
+        { key: "Shift-Tab", run: (view: EditorView) => moveMarkdownTableTextCell(view, -1) },
+        ...(store.editorKeymapMode === "emacs" ? emacsSupplementalKeymap(emacsKillRing) : []),
+        ...(store.editorKeymapMode === "emacs" ? emacsStyleKeymap : []),
+        ...(store.editorKeymapMode === "vim" ? [{ key: "Escape", run: (view: EditorView) => {
+          resetVimPendingOperator(vimKeybindingController);
+          vimInputMode.value = "normal";
+          view.focus();
+          return true;
+        } }] : []),
+        ...closeBracketsKeymap,
+        ...defaultKeymap,
+        ...historyKeymap,
+        ...searchKeymap,
+        ...(store.codeFolding ? foldKeymap : []),
+      ]),
+      EditorView.contentAttributes.of({ "data-keymap-mode": store.editorKeymapMode, "data-vim-mode": store.editorKeymapMode === "vim" ? vimInputMode.value : "" }),
+    ],
+    theme: EditorView.theme({
+      "&": { fontSize: `${clampUiFontSize(store.editorFontSize)}px` },
+      ".cm-scroller": { fontFamily: store.editorFont, lineHeight: String(clampUiLineHeight(store.editorLineHeight)) },
+    }),
+  };
 }
 
 const semanticEditorDecorations = ViewPlugin.fromClass(
@@ -15436,12 +15451,12 @@ function editorViews() {
   return [editorView, secondaryEditorView].filter((view): view is EditorView => Boolean(view));
 }
 
-function createEditorView(parent: HTMLElement, label: string, syncPreviewScroll: boolean) {
+function createEditorView(parent: HTMLElement, label: string, syncPreviewScroll: boolean, key = active.value.id) {
   return new EditorView({
-    state: EditorState.create({
+    state: editorSessionStates.get(key, () => EditorState.create({
       doc: active.value.text,
       extensions: editorExtensions(label, syncPreviewScroll),
-    }),
+    })),
     parent,
   });
 }
@@ -15451,11 +15466,12 @@ function onPreviewScroll(_payload: { ratio: number; scrollTop: number }): void {
 }
 
 function buildEditor() {
+  if (editorView) editorSessionStates.put(active.value.id, editorView.state);
   editorView?.destroy();
   secondaryEditorView?.destroy();
   editorView = editorPaneRef.value?.editorHostEl ? createEditorView(editorPaneRef.value.editorHostEl, "Primary Markdown editor", true) : null;
   secondaryEditorView = store.splitSourcePanes && editorPaneRef.value?.secondaryEditorHostEl
-    ? createEditorView(editorPaneRef.value.secondaryEditorHostEl, "Secondary Markdown editor", false)
+    ? createEditorView(editorPaneRef.value.secondaryEditorHostEl, "Secondary Markdown editor", false, `${active.value.id}:secondary`)
     : null;
   refreshTableCursorCellPreview();
   void nextTick(() => restoreActiveScrollPosition());
