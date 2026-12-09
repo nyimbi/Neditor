@@ -370,6 +370,7 @@ export function runCommand(id: string, ctx: CommandContext): Promise<boolean>; /
   2. Key comparison is on a normalised form (modifiers sorted, key lowercased).
 - **Tests:** `tests/commands-registry.test.ts`: duplicate id throws; `Mod-Shift-a` and `Shift-Mod-A` collide; disabled command does not run
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ### F06.2 Migrate File and Edit commands
 - **Milestone:** M1

@@ -165,7 +165,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | F04.4 | Sync text and split panes by changes (done) | F04.3 |
 | F05.1 | Emit source attributes and heading ids from parser events (done) | F02.1 |
 | F05.2 | Cover custom renderers and strip on export (done) | F05.1 |
-| F06.1 | Create the registry | F02.1 |
+| F06.1 | Create the registry (done) | F02.1 |
 | F06.2 | Migrate File and Edit commands | F06.1 |
 | F06.3 | Migrate Insert, Export and Format commands | F06.2 |
 | F06.4 | Migrate AI, Review and View commands | F06.3 |
