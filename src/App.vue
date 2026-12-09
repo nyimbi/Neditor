@@ -1716,7 +1716,7 @@ import { homeDir } from "@tauri-apps/api/path";
 import { confirm, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { EditorSelection, EditorState, RangeSetBuilder } from "@codemirror/state";
+import { EditorSelection, EditorState, RangeSetBuilder, Transaction } from "@codemirror/state";
 import { Decoration, EditorView, keymap, lineNumbers, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import {
   addCursorAbove,
@@ -1727,6 +1727,8 @@ import {
   emacsStyleKeymap,
   history,
   historyKeymap,
+  redo,
+  undo,
 } from "@codemirror/commands";
 import { codeFolding, foldAll, foldGutter, foldKeymap, unfoldAll } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
@@ -1871,6 +1873,7 @@ import {
 import { createDebouncedTextCommit } from "./lib/debounce";
 import { SessionStates, docRevision } from "./lib/editor/session";
 import { trackedRanges } from "./lib/editor/trackedRanges";
+import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
 import {
   blankDatabaseProfile,
@@ -14900,7 +14903,7 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
       if (!update.docChanged) return;
       if (syncingEditorFromStore) return;
       const text = update.state.doc.toString();
-      syncPeerEditorViews(update.view, text);
+      syncPeerEditorViews(update.view, update.transactions);
       previewTextCommit.schedule(active.value.id, text);
     }),
     EditorView.theme({
@@ -15029,6 +15032,8 @@ function editorSettingExtensions(): EditorSettingExtensions {
           view.focus();
           return true;
         } }] : []),
+        { key: "Mod-z", run: (view: EditorView) => view !== editorView && editorView ? undo(editorView) : false },
+        { key: "Mod-Shift-z", run: (view: EditorView) => view !== editorView && editorView ? redo(editorView) : false },
         ...closeBracketsKeymap,
         ...defaultKeymap,
         ...historyKeymap,
@@ -15483,14 +15488,14 @@ function syncEditorViewFromActiveDocument() {
 
 function syncEditorViewsToText(text: string) {
   const views = editorViews();
-  if (!views.length || views.every((view) => view.state.doc.toString() === text)) return;
+  if (!views.length) return;
   syncingEditorFromStore = true;
   try {
     for (const view of views) {
-      if (view.state.doc.toString() === text) continue;
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: text },
-      });
+      const change = minimalChange(view.state.doc.toString(), text);
+      if (!change) continue;
+      view.dispatch({ changes: change });
+      if (change.to > view.viewport.to) view.dispatch({ effects: EditorView.scrollIntoView(change.to, { y: "nearest" }) });
     }
   } finally {
     syncingEditorFromStore = false;
@@ -15498,19 +15503,17 @@ function syncEditorViewsToText(text: string) {
   refreshTableCursorCellPreview();
 }
 
-function syncPeerEditorViews(source: EditorView, text: string) {
+function syncPeerEditorViews(source: EditorView, transactions: readonly Transaction[]) {
   const peers = editorViews().filter((view) => view !== source);
-  if (!peers.length || peers.every((view) => view.state.doc.toString() === text)) return;
-  syncingEditorFromStore = true;
-  try {
-    for (const view of peers) {
-      if (view.state.doc.toString() === text) continue;
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: text },
+  if (!peers.length) return;
+  for (const transaction of transactions) {
+    if (!transaction.docChanged || transaction.annotation(syncFromPeer)) continue;
+    for (const peer of peers) {
+      peer.dispatch({
+        changes: transaction.changes,
+        annotations: [syncFromPeer.of(true), Transaction.addToHistory.of(source !== editorView)],
       });
     }
-  } finally {
-    syncingEditorFromStore = false;
   }
   refreshTableCursorCellPreview(source);
 }
