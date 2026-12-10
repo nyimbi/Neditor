@@ -560,6 +560,7 @@ CI has none of these installed. Each adapter is tested against a fake HTTP serve
   3. Hand-write minimal first fixtures from the L09 table and mark the version directory `handwritten`.
 - **Tests:** `#[cfg(test)]` in `fake_runtime.rs`: serves a route; records headers and body
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L12.2 Record fixtures from real servers
 - **Milestone:** M2
