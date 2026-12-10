@@ -68,6 +68,7 @@ dependency.
 | `tauri-plugin-updater` | `2` | MIT/Apache-2.0 | Signed in-app updates | Linked library | Manual download instructions | Fetches the update manifest from the configured server |
 | `tauri-plugin-deep-link` | `2` | MIT/Apache-2.0 | Open NEditor from its URL scheme | Linked library | Platform-specific registration code | Incoming URLs are untrusted input |
 | `arboard` | `3` | MIT/Apache-2.0 | Rich clipboard export | Linked library | Per-platform clipboard code | Writes the clipboard on user action |
+| `image` | `0.25` | MIT/Apache-2.0 | Validate and re-encode generated images (PNG/JPEG/WebP) | Linked library | Hand-rolled decoders are unsafe and incomplete | Drops metadata; refuses non-image bytes |
 | `dirs` | `5` | MIT/Apache-2.0 | Platform config and data directories | Linked library | Hand-written per-OS paths | Chooses local storage locations |
 | `tempfile` | `3` | MIT/Apache-2.0 | Safe temporary files for transforms and imports | Linked library | Manual naming risks collisions | Files are removed on drop |
 | `tiny_http` | `0.12` | MIT/Apache-2.0 | Small local HTTP server for the CLI | Linked library | Hand-written HTTP parsing is unsafe | Binds 127.0.0.1 only |

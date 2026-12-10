@@ -534,6 +534,7 @@ Ollama is not an image provider: its experimental image generation is reported r
   2. Add `image` with the `png`, `jpeg`, `webp` features only, unless an earlier task already did.
 - **Tests:** `#[cfg(test)]` in `image_output.rs`: SVG and GIF refused; oversize dimensions refused; EXIF absent from output
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L11.2 Generate images
 - **Milestone:** M7
