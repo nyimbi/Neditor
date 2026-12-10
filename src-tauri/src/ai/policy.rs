@@ -93,7 +93,7 @@ fn policy_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, IpcError> {
         .map_err(|error| IpcError::new("ai.policy", error.to_string()))
 }
 
-fn app_policy(app: &tauri::AppHandle) -> AiPolicy {
+pub(crate) fn app_policy(app: &tauri::AppHandle) -> AiPolicy {
     policy_path(app).map(|path| load(&path)).unwrap_or_default()
 }
 

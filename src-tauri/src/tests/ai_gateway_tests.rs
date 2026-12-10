@@ -1,6 +1,6 @@
 use super::*;
 use crate::ai::{
-    gateway::{begin_run, egress_allowed, run},
+    gateway::{begin_run, enforce_egress, run, EgressPolicy},
     types::{Effort, GenerateRequest, ProviderKind, StreamEvent},
 };
 use std::{
@@ -90,6 +90,10 @@ async fn a_full_stream_reaches_the_sink() {
         None,
         |event| events.push(event),
         CancellationToken::new(),
+        EgressPolicy {
+            remote_allowed: true,
+            user_trusts_url: true,
+        },
     )
     .await
     .expect("stream");
@@ -156,6 +160,10 @@ async fn cancelling_mid_stream_stops_the_run() {
             None,
             move |event| sink_seen.lock().expect("sink").push(event),
             task_token,
+            EgressPolicy {
+                remote_allowed: true,
+                user_trusts_url: true,
+            },
         )
         .await
     });
@@ -171,9 +179,18 @@ async fn cancelling_mid_stream_stops_the_run() {
 #[tokio::test]
 async fn an_idle_stream_times_out() {
     let (address, _received) = start_stalling_server("", Duration::from_secs(30));
-    let error = run(request(address, 1), None, |_| {}, CancellationToken::new())
-        .await
-        .expect_err("idle timeout");
+    let error = run(
+        request(address, 1),
+        None,
+        |_| {},
+        CancellationToken::new(),
+        EgressPolicy {
+            remote_allowed: true,
+            user_trusts_url: true,
+        },
+    )
+    .await
+    .expect_err("idle timeout");
     assert_eq!(error.code, "ai.timeout");
     assert!(error.retriable);
 }
@@ -195,12 +212,20 @@ async fn a_remote_host_is_blocked_before_any_connection() {
         None,
         |_| {},
         CancellationToken::new(),
+        EgressPolicy::default(),
     )
     .await
     .expect_err("remote blocked");
     assert_eq!(error.code, "ai.remoteBlocked");
     let base = reqwest::Url::parse("https://api.example.com").expect("url");
-    assert!(egress_allowed(ProviderKind::OpenAiCompatible, &base).is_err());
+    assert!(enforce_egress(
+        ProviderKind::OpenAiCompatible,
+        &base,
+        "model",
+        EgressPolicy::default()
+    )
+    .await
+    .is_err());
 }
 
 const SUCCESS_BODY: &str = "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
@@ -246,6 +271,10 @@ async fn a_retriable_status_is_retried_then_succeeds() {
         None,
         |event| events.push(event),
         CancellationToken::new(),
+        EgressPolicy {
+            remote_allowed: true,
+            user_trusts_url: true,
+        },
     )
     .await
     .expect("retried");
@@ -263,9 +292,18 @@ async fn three_failures_give_up() {
         (529, "busy"),
         (200, SUCCESS_BODY),
     ]);
-    let error = run(request(address, 5), None, |_| {}, CancellationToken::new())
-        .await
-        .expect_err("gives up");
+    let error = run(
+        request(address, 5),
+        None,
+        |_| {},
+        CancellationToken::new(),
+        EgressPolicy {
+            remote_allowed: true,
+            user_trusts_url: true,
+        },
+    )
+    .await
+    .expect_err("gives up");
     assert_eq!(error.code, "ai.overloaded");
     assert_eq!(received.load(Ordering::SeqCst), 3);
 }
@@ -273,9 +311,18 @@ async fn three_failures_give_up() {
 #[tokio::test]
 async fn no_retry_after_the_first_text() {
     let (address, received) = start_stalling_server(ONE_TEXT_FRAME, Duration::from_secs(30));
-    let error = run(request(address, 1), None, |_| {}, CancellationToken::new())
-        .await
-        .expect_err("idle timeout");
+    let error = run(
+        request(address, 1),
+        None,
+        |_| {},
+        CancellationToken::new(),
+        EgressPolicy {
+            remote_allowed: true,
+            user_trusts_url: true,
+        },
+    )
+    .await
+    .expect_err("idle timeout");
     assert_eq!(error.code, "ai.timeout");
     assert_eq!(received.load(Ordering::SeqCst), 1);
 }
@@ -285,11 +332,38 @@ async fn cancelling_during_the_backoff_stops_the_run() {
     let (address, received) = start_sequence_server(vec![(529, "busy"), (200, SUCCESS_BODY)]);
     let token = CancellationToken::new();
     let task_token = token.clone();
-    let task =
-        tokio::spawn(async move { run(request(address, 5), None, |_| {}, task_token).await });
+    let task = tokio::spawn(async move {
+        run(
+            request(address, 5),
+            None,
+            |_| {},
+            task_token,
+            EgressPolicy {
+                remote_allowed: true,
+                user_trusts_url: true,
+            },
+        )
+        .await
+    });
     tokio::time::sleep(Duration::from_millis(300)).await;
     token.cancel();
     let error = task.await.expect("joined").expect_err("cancelled");
     assert_eq!(error.code, "ai.cancelled");
     assert_eq!(received.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn a_blocked_run_makes_no_connection() {
+    let (address, received) = start_sequence_server(vec![(200, SUCCESS_BODY)]);
+    let error = run(
+        request(address, 5),
+        None,
+        |_| {},
+        CancellationToken::new(),
+        EgressPolicy::default(),
+    )
+    .await
+    .expect_err("blocked");
+    assert_eq!(error.code, "ai.remoteBlocked");
+    assert_eq!(received.load(Ordering::SeqCst), 0);
 }

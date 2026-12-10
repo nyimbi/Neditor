@@ -109,18 +109,64 @@ fn is_loopback(base: &reqwest::Url) -> bool {
 }
 
 /// Egress is closed until R04.3: only local runtimes on a loopback host.
-pub(crate) fn egress_allowed(provider: ProviderKind, base: &reqwest::Url) -> Result<(), IpcError> {
-    let local_provider = matches!(
-        provider,
-        ProviderKind::Ollama | ProviderKind::OpenAiCompatible
-    );
-    if local_provider && is_loopback(base) {
-        return Ok(());
-    }
-    Err(IpcError::new(
+fn remote_blocked() -> IpcError {
+    IpcError::new(
         "ai.remoteBlocked",
         "Remote AI is not enabled. Use a local provider on this machine.",
-    ))
+    )
+}
+
+/// What the policy file says about this run's workspace and endpoint.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct EgressPolicy {
+    pub remote_allowed: bool,
+    pub user_trusts_url: bool,
+}
+
+/// Decide whether a request may leave. Runs before any socket to the target;
+/// the loopback `/api/show` lookup for Ollama facts is the one exception.
+pub(crate) async fn enforce_egress(
+    provider: ProviderKind,
+    base: &reqwest::Url,
+    model: &str,
+    policy: EgressPolicy,
+) -> Result<(), IpcError> {
+    if !is_loopback(base) {
+        crate::net_guard::validate_http_url(base.as_str(), "AI endpoint")
+            .map_err(|message| IpcError::new("ai.request", message))?;
+        if base.scheme() != "https" {
+            return Err(IpcError::new(
+                "ai.request",
+                "Remote AI endpoints must use https.",
+            ));
+        }
+    }
+    let remote_only = matches!(
+        provider,
+        ProviderKind::Anthropic | ProviderKind::OpenAi | ProviderKind::Gemini
+    );
+    if remote_only {
+        return if policy.remote_allowed {
+            Ok(())
+        } else {
+            Err(remote_blocked())
+        };
+    }
+    let kind = match provider {
+        ProviderKind::Ollama => crate::ai::local::locality::RuntimeKind::Ollama,
+        _ => crate::ai::local::locality::RuntimeKind::Generic,
+    };
+    let facts = if kind == crate::ai::local::locality::RuntimeKind::Ollama && is_loopback(base) {
+        crate::ai::local::client::ollama_facts(base, model).await
+    } else {
+        crate::ai::local::locality::ModelFacts::default()
+    };
+    match crate::ai::local::locality::classify_locality(base, kind, &facts, policy.user_trusts_url)
+    {
+        crate::ai::local::locality::Locality::Local => Ok(()),
+        crate::ai::local::locality::Locality::Remote { .. } if policy.remote_allowed => Ok(()),
+        crate::ai::local::locality::Locality::Remote { .. } => Err(remote_blocked()),
+    }
 }
 
 const MAX_RETRIES: u32 = 2;
@@ -143,9 +189,10 @@ pub(crate) async fn run(
     key: Option<ApiKey>,
     mut sink: impl FnMut(StreamEvent),
     token: CancellationToken,
+    policy: EgressPolicy,
 ) -> Result<(), IpcError> {
     let base = base_url(&request)?;
-    egress_allowed(request.provider, &base)?;
+    enforce_egress(request.provider, &base, &request.model, policy).await?;
     let mut attempt = 0u32;
     loop {
         let mut sent_output = false;
@@ -245,20 +292,29 @@ pub(crate) async fn ai_generate(
     request: GenerateRequest,
     on_event: Channel<StreamEvent>,
     state: tauri::State<'_, AiState>,
+    app: tauri::AppHandle,
 ) -> Result<(), IpcError> {
     let run_id = request.run_id.clone();
     let handle = begin_run(&state.runs, &run_id)?;
-    let key = {
-        let base = resolve_base(request.provider, request.endpoint.as_deref())?;
-        keys::lookup(state.inner(), &keys::account(request.provider, &base))
+    let base = resolve_base(request.provider, request.endpoint.as_deref())?;
+    let key = keys::lookup(state.inner(), &keys::account(request.provider, &base));
+    let policy = {
+        let stored = crate::ai::policy::app_policy(&app);
+        let workspace =
+            crate::ai::policy::workspace_policy(&stored, request.workspace_root.as_deref());
+        EgressPolicy {
+            remote_allowed: workspace.remote_allowed && !workspace.local_only,
+            user_trusts_url: crate::ai::policy::url_is_trusted(&stored, base.as_str()),
+        }
     };
     run(
         request,
-        None,
+        key,
         |event| {
             let _ = on_event.send(event);
         },
         handle.token(),
+        policy,
     )
     .await
 }
@@ -276,34 +332,71 @@ pub(crate) fn ai_cancel(run_id: String, state: tauri::State<'_, AiState>) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn loopback_hosts_are_allowed_for_local_providers() {
+    #[tokio::test]
+    async fn loopback_hosts_are_allowed_for_trusted_generic_providers() {
         for endpoint in [
-            "http://127.0.0.1:11434",
+            "http://127.0.0.1:1234",
             "http://localhost:1234",
             "http://[::1]:8080",
         ] {
             let base = reqwest::Url::parse(endpoint).expect("url");
-            egress_allowed(ProviderKind::Ollama, &base).expect("loopback is local");
-            egress_allowed(ProviderKind::OpenAiCompatible, &base).expect("loopback is local");
+            enforce_egress(
+                ProviderKind::OpenAiCompatible,
+                &base,
+                "model",
+                EgressPolicy {
+                    remote_allowed: true,
+                    user_trusts_url: true,
+                },
+            )
+            .await
+            .expect("loopback is local");
         }
     }
 
-    #[test]
-    fn remote_hosts_and_remote_providers_are_blocked() {
+    #[tokio::test]
+    async fn remote_hosts_and_remote_providers_are_blocked() {
         let remote = reqwest::Url::parse("https://api.example.com").expect("url");
         assert_eq!(
-            egress_allowed(ProviderKind::OpenAiCompatible, &remote)
-                .expect_err("remote")
-                .code,
+            enforce_egress(
+                ProviderKind::OpenAiCompatible,
+                &remote,
+                "model",
+                EgressPolicy::default()
+            )
+            .await
+            .expect_err("remote")
+            .code,
             "ai.remoteBlocked"
         );
-        let local = reqwest::Url::parse("http://127.0.0.1:11434").expect("url");
+        let local = reqwest::Url::parse("http://127.0.0.1:1234").expect("url");
         assert_eq!(
-            egress_allowed(ProviderKind::Anthropic, &local)
-                .expect_err("remote provider")
-                .code,
+            enforce_egress(
+                ProviderKind::Anthropic,
+                &local,
+                "model",
+                EgressPolicy::default()
+            )
+            .await
+            .expect_err("remote provider")
+            .code,
             "ai.remoteBlocked"
+        );
+        let lan = reqwest::Url::parse("http://192.168.1.5:1234").expect("url");
+        assert_eq!(
+            enforce_egress(
+                ProviderKind::OpenAiCompatible,
+                &lan,
+                "model",
+                EgressPolicy {
+                    remote_allowed: true,
+                    user_trusts_url: true
+                },
+            )
+            .await
+            .expect_err("http lan")
+            .code,
+            "ai.request"
         );
     }
 }
