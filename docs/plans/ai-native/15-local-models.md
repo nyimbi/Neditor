@@ -305,6 +305,7 @@ pub async fn embed_all(runtime: &dyn LocalRuntime, model: &str, inputs: &[EmbedI
   4. Re-embedding on a key change is G03's job: it builds the new set in the background and searches the old one until complete.
 - **Tests:** `#[cfg(test)]` in `embed.rs`: each row's strings; normalisation; halving finds the bad input
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L06.2 Search images by text
 - **Milestone:** M5

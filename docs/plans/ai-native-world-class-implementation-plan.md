@@ -303,7 +303,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G07.4 | Show cited, uncited and missing entries | G07.3 |
 | G07.5 | Import Zotero CSV and PDF annotations | G07.4, G03.1 |
 | I02.4 | Add the grounding selector to the inline bar | I05.1, G06.4 |
-| L06.1 | Embed text with per-model templates | L08.2, L04.2 |
+| L06.1 | Embed text with per-model templates (done) | L08.2, L04.2 |
 | G03.4 | Embed pending chunks | G03.2, L06.1, L08 |
 | G04.2 | Add vector and link lists | G04.1, G03.4 |
 | G04.3 | Add the optional reranker | G04.2, L09 |
