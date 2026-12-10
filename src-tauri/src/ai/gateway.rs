@@ -176,6 +176,8 @@ pub(crate) async fn enforce_egress(
     };
     let facts = if kind == crate::ai::local::locality::RuntimeKind::Ollama && is_loopback(base) {
         crate::ai::local::client::ollama_facts(base, model).await
+    } else if kind == crate::ai::local::locality::RuntimeKind::Omlx && is_loopback(base) {
+        crate::ai::local::omlx_runtime::omlx_facts(base, model).await
     } else {
         crate::ai::local::locality::ModelFacts::default()
     };

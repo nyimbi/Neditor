@@ -28,7 +28,7 @@ const RED_CIRCLE_PNG: &[u8] = include_bytes!("../../../resources/probe/red-circl
 /// OpenAI fields are ever sent; capability beyond the table is probed, never
 /// assumed from a model name.
 pub(crate) struct OpenAiRuntime {
-    runtime: Runtime,
+    pub(crate) runtime: Runtime,
     json_schema_cache: Mutex<HashMap<String, bool>>,
 }
 
@@ -76,11 +76,11 @@ impl OpenAiRuntime {
             .to_string()
     }
 
-    async fn get_json(&self, path: &str) -> Result<Value, IpcError> {
+    pub(crate) async fn get_json(&self, path: &str) -> Result<Value, IpcError> {
         self.request_json(path, None, REQUEST_TIMEOUT).await
     }
 
-    async fn request_json(
+    pub(crate) async fn request_json(
         &self,
         path: &str,
         body: Option<Value>,

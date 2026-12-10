@@ -1,1 +1,1 @@
-[{"id":"test-model","model_type":"llm","loaded":true,"max_context_window":131072}]
+[{"id":"test-model","model_type":"llm","loaded":true,"estimated_size":4661224676,"max_context_window":131072},{"id":"cluster-model","model_type":"vlm","loaded":false,"estimated_size":5000000000,"max_context_window":32768,"distributed":true,"cluster":{"host":"node-2.local"}}]

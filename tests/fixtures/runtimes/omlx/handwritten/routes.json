@@ -21,6 +21,27 @@
     "chunked": true
   },
   {
+    "method": "POST",
+    "path": "/v1/rerank",
+    "status": 200,
+    "bodyFile": "rerank.json",
+    "chunked": false
+  },
+  {
+    "method": "POST",
+    "path": "/v1/models/load",
+    "status": 200,
+    "bodyFile": "empty.json",
+    "chunked": false
+  },
+  {
+    "method": "POST",
+    "path": "/v1/models/unload",
+    "status": 200,
+    "bodyFile": "empty.json",
+    "chunked": false
+  },
+  {
     "method": "GET",
     "path": "/v1/error",
     "status": 500,
