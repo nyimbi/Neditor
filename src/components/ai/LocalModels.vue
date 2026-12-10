@@ -12,7 +12,17 @@
         <span>
           {{ runtimeKindLabel(runtime.kind) }} {{ runtime.base }}
           <span v-if="runtime.version">({{ runtime.version }})</span>
+          <span v-if="needsTrustTick(runtime)">{{ isTrustedLocal(runtime) ? "Local" : "Remote" }}</span>
         </span>
+        <label v-if="needsTrustTick(runtime)">
+          <input
+            type="checkbox"
+            :checked="isTrustedLocal(runtime)"
+            :aria-label="`This server keeps data on this device: ${runtime.base}`"
+            @change="toggleTrust(runtime, ($event.target as HTMLInputElement).checked)"
+          />
+          This server keeps data on this device
+        </label>
         <label>
           <input
             type="checkbox"
@@ -130,6 +140,9 @@ const {
   tracerProfile,
   roleErrors,
   runtimes,
+  needsTrustTick,
+  isTrustedLocal,
+  toggleTrust,
   isRuntimeEnabled,
   toggleRuntime,
   runtimeKindLabel,

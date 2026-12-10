@@ -111,6 +111,45 @@ test("a detected runtime shows its Enable switch", async ({ page }) => {
   await expect(toggle).not.toBeChecked();
 });
 
+test("an unticked LM Studio runtime shows remote until trusted local", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.queueDetectedRuntimes([
+      {
+        id: "http://127.0.0.1:1234",
+        kind: "lmStudio",
+        base: "http://127.0.0.1:1234",
+        version: null,
+        enabled: true,
+      },
+    ]);
+    window.__NEDITOR_E2E__.queueTrustedLocalUrls([]);
+  });
+  await openLocalModels(page);
+  await expect(page.getByText("Remote", { exact: true })).toBeVisible();
+  const tick = page.getByLabel(/keeps data on this device/);
+  await expect(tick).not.toBeChecked();
+  await tick.check();
+  await expect(page.getByText("Local", { exact: true })).toBeVisible();
+  await expect(tick).toBeChecked();
+});
+
+test("the trust tick is absent for Ollama runtimes", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.queueDetectedRuntimes([
+      {
+        id: "http://127.0.0.1:11434",
+        kind: "ollama",
+        base: "http://127.0.0.1:11434",
+        version: "0.9.0",
+        enabled: true,
+      },
+    ]);
+  });
+  await openLocalModels(page);
+  await expect(page.getByLabel("Enable http://127.0.0.1:11434")).toBeVisible();
+  expect(await page.getByLabel(/keeps data on this device/).count()).toBe(0);
+});
+
 test("no server shows the optional empty state", async ({ page }) => {
   await page.evaluate(() => {
     window.__NEDITOR_E2E__.setLocalModelsAvailable(false);

@@ -157,6 +157,7 @@ pub(crate) async fn enforce_egress(
             &crate::ai::policy::WorkspacePolicy {
                 remote_allowed: policy.remote_allowed,
                 local_only: policy.local_only,
+                trusted_local_urls: Vec::new(),
             },
             &crate::ai::local::locality::Locality::Remote {
                 host: base.host_str().unwrap_or("").to_string(),
@@ -187,6 +188,7 @@ pub(crate) async fn enforce_egress(
         &crate::ai::policy::WorkspacePolicy {
             remote_allowed: policy.remote_allowed,
             local_only: policy.local_only,
+            trusted_local_urls: Vec::new(),
         },
         &locality,
     )?;

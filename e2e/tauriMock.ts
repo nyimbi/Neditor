@@ -22,6 +22,7 @@ export async function installTauriMock(page: Page): Promise<void> {
     let localProbeHealth: unknown = { ok: true, error: null, output: null };
     let systemMemoryBytes = 64_000_000_000;
     let detectedRuntimes: unknown[] = [];
+    let trustedLocalUrls: string[] = [];
     let storeId = 1;
 
     function hash(text: string) {
@@ -167,6 +168,16 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "ai_detect_runtimes") {
         return detectedRuntimes;
       }
+      if (cmd === "ai_get_policy") {
+        return { remoteAllowed: false, localOnly: false, trustedLocalUrls: [...trustedLocalUrls] };
+      }
+      if (cmd === "ai_set_url_trust") {
+        const url = String(args.url || "");
+        trustedLocalUrls = args.trusted
+          ? [...new Set([...trustedLocalUrls, url])]
+          : trustedLocalUrls.filter((existing) => existing !== url);
+        return null;
+      }
       if (cmd === "ai_request_remote_consent") {
         aiConsentRequests += 1;
         aiRemoteConsented = true;
@@ -265,6 +276,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       queueDetectedRuntimes(runtimes: unknown[]) {
         detectedRuntimes = runtimes;
+      },
+      queueTrustedLocalUrls(urls: string[]) {
+        trustedLocalUrls = urls;
       },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);

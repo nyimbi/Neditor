@@ -9,6 +9,8 @@ use crate::{filesystem::write_atomic, ipc_error::IpcError, path_to_string};
 pub(crate) struct WorkspacePolicy {
     pub(crate) remote_allowed: bool,
     pub(crate) local_only: bool,
+    /// Exact local base URLs the user has ticked as keeping data on device.
+    pub(crate) trusted_local_urls: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,11 +49,13 @@ pub(crate) fn workspace_key(root: Option<&str>) -> String {
 }
 
 pub(crate) fn workspace_policy(policy: &AiPolicy, root: Option<&str>) -> WorkspacePolicy {
-    policy
+    let mut workspace = policy
         .workspaces
         .get(&workspace_key(root))
         .cloned()
-        .unwrap_or_default()
+        .unwrap_or_default();
+    workspace.trusted_local_urls = policy.trusted_local_urls.clone();
+    workspace
 }
 
 pub(crate) fn local_only_error() -> IpcError {

@@ -51,6 +51,7 @@ export function useLocalModels() {
   const tracerProfile = ref<string>("");
   const roleErrors = ref<Partial<Record<Role, string>>>({});
   const runtimes = ref<RuntimeInfo[]>([]);
+  const trustedLocalUrls = ref<string[]>([]);
 
   function endpointFor(model?: LocalModel): string | null {
     return model?.runtimeId || store.aiProviderDefaults.endpoint || null;
@@ -76,6 +77,42 @@ export function useLocalModels() {
         })) ?? [];
     } catch {
       runtimes.value = [];
+    }
+  }
+
+  async function loadTrustedLocalUrls() {
+    try {
+      const policy = await invoke<{ trustedLocalUrls?: string[] }>("ai_get_policy", {
+        workspaceRoot: store.workspaceRoot || null,
+      });
+      trustedLocalUrls.value = policy?.trustedLocalUrls ?? [];
+    } catch {
+      trustedLocalUrls.value = [];
+    }
+  }
+
+  function needsTrustTick(info: RuntimeInfo): boolean {
+    return info.kind === "generic" || info.kind === "lmStudio";
+  }
+
+  function isTrustedLocal(info: RuntimeInfo): boolean {
+    const base = info.base.replace(/\/$/, "");
+    return trustedLocalUrls.value.some((url) => url.replace(/\/$/, "") === base);
+  }
+
+  async function toggleTrust(info: RuntimeInfo, trusted: boolean) {
+    try {
+      await invoke("ai_set_url_trust", { url: info.base, trusted });
+      const base = info.base.replace(/\/$/, "");
+      trustedLocalUrls.value = trusted
+        ? [...new Set([...trustedLocalUrls.value, base])]
+        : trustedLocalUrls.value.filter((url) => url.replace(/\/$/, "") !== base);
+      store.statusMessage = trusted
+        ? `Trusted ${info.base} as a local-only server`
+        : `Removed local trust for ${info.base}`;
+    } catch (error) {
+      store.statusMessage = `Trust update failed: ${toIpcError(error).message}`;
+      await loadTrustedLocalUrls();
     }
   }
 
@@ -105,6 +142,7 @@ export function useLocalModels() {
     loading.value = true;
     unavailable.value = false;
     void loadSystemMemory();
+    void loadTrustedLocalUrls();
     void detectRuntimes();
     try {
       const result = await invoke<LocalModel[]>("ai_local_models", {
@@ -288,6 +326,11 @@ export function useLocalModels() {
     tracerProfile,
     roleErrors,
     runtimes,
+    trustedLocalUrls,
+    loadTrustedLocalUrls,
+    needsTrustTick,
+    isTrustedLocal,
+    toggleTrust,
     detectRuntimes,
     isRuntimeEnabled,
     toggleRuntime,
