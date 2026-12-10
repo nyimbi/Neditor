@@ -14,6 +14,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | --- | --- | --- |
 | `open_file` | `src-tauri/src/filesystem.rs` | `file_command_tests::stable_file_ipc_aliases_open_save_as_and_watch_paths` |
 | `ai_generate` | `src-tauri/src/ai/gateway.rs` | `ai_gateway_tests::a_full_stream_reaches_the_sink` |
+| `ai_complete` | `src-tauri/src/ai/complete.rs` | `ai::complete::tests::stops_at_newline` |
 | `ai_generate_image` | `src-tauri/src/ai/image_gen.rs` | `ai::image_gen::tests::path_escape_refused` |
 | `ai_cancel` | `src-tauri/src/ai/gateway.rs` | `ai_gateway_tests::no_run_entry_remains_after_the_handle_drops` |
 | `ai_set_key` | `src-tauri/src/ai/keys.rs` | `ai::keys::tests::a_key_is_scoped_to_its_host_and_port` |

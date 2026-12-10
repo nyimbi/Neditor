@@ -83,6 +83,7 @@ mod variables;
 mod webhooks;
 mod workspace_files;
 
+use ai::complete::ai_complete;
 use ai::gateway::{ai_cancel, ai_generate, AiState};
 use ai::image_gen::ai_generate_image;
 use ai::keys::{ai_delete_key, ai_has_key, ai_set_key};
@@ -258,6 +259,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_file,
             ai_generate,
+            ai_complete,
             ai_generate_image,
             ai_cancel,
             ai_set_key,
