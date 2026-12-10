@@ -9,3 +9,5 @@ pub(crate) mod openai_runtime;
 pub(crate) mod registry;
 pub(crate) mod request;
 pub(crate) mod runtime;
+pub(crate) mod strata_runtime;
+pub(crate) mod unsloth_runtime;
