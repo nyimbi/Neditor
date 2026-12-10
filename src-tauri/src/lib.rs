@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 #[cfg(test)]
 use std::{collections::BTreeSet, fs, path::Path, path::PathBuf};
 
+mod ai;
 mod ai_cleanup;
 mod ai_humanizer;
 mod applescript;

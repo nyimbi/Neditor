@@ -1,0 +1,39 @@
+{
+  "request": {
+    "runId": "run-1",
+    "provider": "openaiCompatible",
+    "endpoint": "http://127.0.0.1:11434",
+    "workspaceRoot": null,
+    "model": "test-model",
+    "system": "You are a test.",
+    "user": [
+      { "type": "text", "text": "Hello" },
+      { "type": "source", "id": "src-1", "title": "Doc", "text": "Body" },
+      { "type": "image", "mediaType": "image/png", "dataBase64": "AAAA" }
+    ],
+    "history": [
+      {
+        "type": "assistant",
+        "text": "Earlier",
+        "toolCalls": [{ "id": "call-1", "name": "lookup", "input": { "q": "x" } }]
+      },
+      { "type": "toolResult", "id": "call-1", "content": "result", "isError": false }
+    ],
+    "maxOutputTokens": 512,
+    "contextTokens": 8192,
+    "effort": "medium",
+    "temperature": 0.2,
+    "raw": false,
+    "jsonSchema": { "type": "object" },
+    "tools": [{ "name": "lookup", "description": "Look up", "inputSchema": { "type": "object" } }],
+    "timeoutIdleSecs": 60
+  },
+  "events": [
+    { "type": "started", "model": "test-model" },
+    { "type": "text", "delta": "Hi" },
+    { "type": "citation", "sourceId": "src-1", "citedText": "Body" },
+    { "type": "toolCall", "id": "call-1", "name": "lookup", "input": { "q": "x" } },
+    { "type": "usage", "inputTokens": 10, "outputTokens": 5, "cacheReadTokens": 0 },
+    { "type": "done", "stop": "end" }
+  ]
+}
