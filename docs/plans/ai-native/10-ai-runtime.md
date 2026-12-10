@@ -315,6 +315,7 @@ export function normalizeAiSettings(value: unknown): AiSettings;
   4. Persist under `PersistedWorkspace.ai`. `remoteAllowed` there is a display copy refreshed from `ai_get_policy` on workspace open; Rust never reads it.
 - **Tests:** `tests/ai-settings.test.ts`: defaults; invalid values fall back; unknown keys dropped. `#[cfg(test)]` in `policy.rs`: corrupt file denies
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### R04.3 Enforce locality and consent in the gateway
 - **Milestone:** M2
