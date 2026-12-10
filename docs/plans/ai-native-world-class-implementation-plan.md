@@ -190,7 +190,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | R03.2 | Retry only before output starts (done) | R03.1 |
 | R04.1 | Store keys per host (done) | R01.3 |
 | R04.2 | Add the egress policy and AiSettings (done) | R04.1 |
-| R04.3 | Enforce locality and consent in the gateway | R04.2, L01.2, L10.1 |
+| R04.3 | Enforce locality and consent in the gateway (done) | R04.2, L01.2, L10.1 |
 | L02.1 | List Ollama models | L01.2, R04.3 |
 | L02.2 | Probe model health | L02.1 |
 | L02.3 | Show the local models panel | L02.2 |

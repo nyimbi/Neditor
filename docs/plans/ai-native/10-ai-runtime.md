@@ -329,6 +329,7 @@ export function normalizeAiSettings(value: unknown): AiSettings;
   3. Non-loopback endpoints must be `https`; validate with `net_guard::validate_http_url`, then check the scheme.
 - **Tests:** `ai_gateway_tests.rs`: blocked remote run makes zero connections; `http` LAN host rejected; a localhost test provider receives only its own host's key
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R04.4 Move Agent Workspace to the gateway
 - **Milestone:** M2
