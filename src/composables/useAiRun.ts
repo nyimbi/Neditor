@@ -338,8 +338,7 @@ export function useAiRun(session: EditorSession) {
       session.apply({
         changes: plan.changes,
         userEvent: "input.ai",
-        isolate: true,
-        effects: hunkIds.map((id) => untrackRange.of(id)),
+          effects: hunkIds.map((id) => untrackRange.of(id)),
       });
     }
     for (const id of hunkIds) {

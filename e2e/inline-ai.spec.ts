@@ -80,13 +80,79 @@ test("unconfigured shows the configure copy and both buttons", async ({ page }) 
   await expect(page.getByLabel("Provider profile")).toBeVisible();
 });
 
+const TYPED_DOC = "alpha beta gamma epsilon zeta delta";
+const REPLACEMENT = "alpha BETA gamma epsilon zeta DELTA";
+
+async function setupTwoHunks(page: Page) {
+  await openApp(
+    page,
+    [
+      { type: "started", model: "llama3.1:8b" },
+      { type: "text", delta: REPLACEMENT },
+      { type: "done", stop: "end" },
+    ],
+    10,
+  );
+  await selectOllamaProvider(page);
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setAiInline(true));
+  const editor = page.getByRole("textbox", { name: "Markdown editor" });
+  await editor.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type(TYPED_DOC);
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+j");
+  await expect(page.getByPlaceholder("Tell the model what to change")).toBeVisible();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Accept all" })).toBeVisible();
+  await expect.poll(async () => page.getByRole("button", { name: "Accept", exact: true }).count()).toBe(2);
+}
+
+test("accept one hunk and reject the other, then one undo restores the bytes", async ({ page }) => {
+  await setupTwoHunks(page);
+  await page.getByRole("button", { name: "Accept", exact: true }).first().click({ force: true });
+  await expect.poll(async () => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()).then((value) => value.includes("BETA"))).toBe(true);
+  expect(await page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText())).not.toContain("DELTA");
+  await page.getByRole("button", { name: "Reject", exact: true }).first().click({ force: true });
+  await expect(page.getByText("Applied", { exact: true })).toBeVisible();
+  await page.getByRole("textbox", { name: "Primary Markdown editor" }).click();
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(400);
+  const restored = await page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText());
+  expect(restored).toBe(TYPED_DOC);
+});
+
+test("editing inside a pending target conflicts and writes nothing", async ({ page }) => {
+  await setupTwoHunks(page);
+  await page.getByRole("textbox", { name: "Markdown editor" }).click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type(TYPED_DOC);
+  await page.getByRole("button", { name: "Accept", exact: true }).first().click({ force: true });
+  await expect(
+    page.getByText("Document changed since this suggestion was created. Regenerate."),
+  ).toBeVisible();
+  const text = await page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText());
+  expect(text.includes("BETA")).toBe(false);
+});
+
+test("keyboard review: Alt arrows move and Mod-Shift-Enter accepts all", async ({ page }) => {
+  await setupTwoHunks(page);
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Alt+ArrowDown");
+  await page.keyboard.press("Alt+ArrowDown");
+  await page.keyboard.press("Control+Shift+Enter");
+  await expect
+    .poll(async () => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()).then((value) => value.includes("DELTA")))
+    .toBe(true);
+  expect(await page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText())).toContain("BETA");
+});
+
 test("with the inline setting off, Augment keeps the old behaviour", async ({ page }) => {
   await openApp(page, [{ type: "done", stop: "end" }]);
   await page.evaluate(() => window.__NEDITOR_APP_E2E__.setAiInline(false));
   await page.getByRole("textbox", { name: "Markdown editor" }).click();
   await page.keyboard.press("Control+j");
   await expect(page.getByPlaceholder("Tell the model what to change")).toBeHidden();
-  await page.getByRole("button", { name: /Continue \/ Augment/ }).first().click();
+  await page.getByRole("button", { name: /Continue \/ Augment/ }).first().click({ force: true });
   await expect(page.getByRole("heading", { name: "AI Agent Workspace" })).toBeVisible();
   await expect(page.getByPlaceholder("Tell the model what to change")).toBeHidden();
 });

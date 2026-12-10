@@ -565,8 +565,7 @@
         </div>
       </section>
 
-      <EditorPane ref="editorPaneRef" @change="(t: string) => store.updateText(active.id, t)" @cursor="editorCursorLine = $event" />
-      <InlineAiHost :session="editorSession" :on-open-settings="openSettingsForInlineAi" :on-handoff="createHandoffPackageForInlineAi" />
+      <EditorPane ref="editorPaneRef" @change="(t: string) => store.updateText(active.id, t)" @cursor="editorCursorLine = $event" /><InlineAiHost :session="editorSession" :on-open-settings="openSettingsForInlineAi" :on-handoff="createHandoffPackageForInlineAi" />
 
       <button
         v-show="paneSplitterVisible"
@@ -1705,6 +1704,7 @@ import Sidebar from "./components/Sidebar.vue";
 import EditorPane from "./components/EditorPane.vue";
 import InlineAiHost from "./components/ai/InlineAiHost.vue";
 import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
+import { reviewExtension } from "./components/ai/reviewExtension";
 import PreviewPane from "./components/PreviewPane.vue";
 import DocsLiveWizard from "./panels/DocsLiveWizard.vue";
 import AgentWorkspace from './panels/AgentWorkspace.vue';
@@ -2297,7 +2297,6 @@ type LocalAgentResponseImport = {
   characters: number;
   warnings: string[];
 };
-type OllamaModelSummary = LocalModel;
 type NativeTtsResponse = {
   engine: string;
   characters: number;
@@ -2661,7 +2660,7 @@ const agentProviderBusy = ref(false);
 const agentProviderResult = ref<AiProviderExecutionResult | null>(null);
 const ollamaModelBusy = ref(false);
 const ollamaModelStatus = ref("");
-const ollamaModelOptions = ref<OllamaModelSummary[]>([]);
+const ollamaModelOptions = ref<LocalModel[]>([]);
 const ollamaModelEndpoint = ref("");
 const citationSearchQuery = ref("");
 const citationSearchProvider = ref<DeepResearchSearchProvider>("duckduckgo");
@@ -14325,6 +14324,7 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
     }),
     trackedRanges,
     inlineAiBarExtension,
+    reviewExtension,
     docRevision,
   ];
 }

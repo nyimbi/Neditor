@@ -1,4 +1,26 @@
 <template>
+  <div
+    v-if="showReviewPanel || panelAnnouncement"
+    class="ai-review-panel"
+    aria-label="Suggestion review"
+  >
+    <p v-if="panelAnnouncement" class="ai-review-announcement" aria-live="polite">
+      {{ panelAnnouncement }}
+    </p>
+    <ul v-if="reviewProposal && reviewProposal.warnings.length" class="ai-review-warnings">
+      <li v-for="(warning, index) in reviewProposal.warnings" :key="index">{{ warning.detail }}</li>
+    </ul>
+    <template v-if="reviewProposal">
+      <p v-if="anyConflicted" class="ai-review-conflict">
+        Document changed since this suggestion was created. Regenerate.
+      </p>
+      <div class="ai-review-actions">
+        <button type="button" :disabled="anyConflicted" @click="acceptAllPending">Accept all</button>
+        <button type="button" @click="rejectAllPending">Reject all</button>
+        <button type="button" @click="regenerateRun">Regenerate</button>
+      </div>
+    </template>
+  </div>
   <Teleport v-if="barTargetElement" :to="barTargetElement">
     <InlineAiBar
       :intent="intent"
@@ -19,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { EditorSession } from "../../lib/editor/session.js";
 import { providerProfileById } from "../../lib/aiProviderPackages.js";
 import { defaultScope, resolveTarget, scopeLabel } from "../../lib/ai/scope.js";
@@ -28,6 +50,7 @@ import { useAiRun } from "../../composables/useAiRun.js";
 import { useAiStore } from "../../stores/ai.js";
 import { useDocumentsStore } from "../../stores/documents.js";
 import { barTargetElement, setBarOpen } from "./barExtension.js";
+import { reviewActions, setReviewRun } from "./reviewExtension.js";
 import InlineAiBar from "./InlineAiBar.vue";
 
 const props = defineProps<{
@@ -42,6 +65,7 @@ const aiRun = useAiRun(props.session);
 
 const intent = ref<AiIntent>("continue");
 const scope = ref<AiScope>("cursor");
+const lastScope = ref<AiScope>("cursor");
 const showIncludeRedacted = ref(false);
 const scopeLabelText = ref("Cursor");
 
@@ -93,6 +117,85 @@ const streamedText = computed(() =>
   runState.value?.s === "streaming" ? runState.value.text : "",
 );
 
+const INLINE_REVIEW_SCOPES: AiScope[] = ["cursor", "selection", "block"];
+
+const reviewProposal = computed(() =>
+  runState.value?.s === "review" ? runState.value.proposal : null,
+);
+
+const showReviewPanel = computed(
+  () => reviewProposal.value !== null && INLINE_REVIEW_SCOPES.includes(lastScope.value),
+);
+
+const anyConflicted = computed(() =>
+  reviewProposal.value?.hunks.some((hunk) => hunk.status === "conflicted") ?? false,
+);
+
+const panelAnnouncement = computed(() => {
+  if (barTargetElement.value) return "";
+  if (reviewProposal.value) {
+    const pending = reviewProposal.value.hunks.filter((hunk) => hunk.status === "pending").length;
+    return `Suggestion ready, ${pending} change${pending === 1 ? "" : "s"}`;
+  }
+  const state = activeRecord.value?.state;
+  if (state?.s === "done") return "Applied";
+  if (state?.s === "cancelled") return "Cancelled";
+  return "";
+});
+
+function pendingIds(): string[] {
+  return (
+    reviewProposal.value?.hunks
+      .filter((hunk) => hunk.status === "pending")
+      .map((hunk) => hunk.id) ?? []
+  );
+}
+
+function acceptAllPending() {
+  const record = activeRecord.value;
+  if (record) void aiRun.accept(record.runId, pendingIds());
+}
+
+function rejectAllPending() {
+  const record = activeRecord.value;
+  if (record) aiRun.reject(record.runId, pendingIds());
+}
+
+function regenerateRun() {
+  const record = activeRecord.value;
+  if (record) void aiRun.regenerate(record.runId);
+}
+
+watch(
+  () => [activeRecord.value?.runId ?? null, runState.value?.s ?? null] as const,
+  ([runId, status]) => {
+    const inReview = status === "review" && runId !== null && INLINE_REVIEW_SCOPES.includes(lastScope.value);
+    if (inReview) closeBar();
+    props.session.apply({
+      changes: [],
+      userEvent: "input.ai",
+      effects: [setReviewRun.of(inReview ? runId : null)],
+    });
+  },
+);
+
+onMounted(() => {
+  reviewActions.accept = (runId, hunkId) => {
+    void aiRun.accept(runId, [hunkId]);
+  };
+  reviewActions.reject = (runId, hunkId) => {
+    aiRun.reject(runId, [hunkId]);
+  };
+  reviewActions.acceptAll = () => {
+    acceptAllPending();
+  };
+});
+onBeforeUnmount(() => {
+  reviewActions.accept = null;
+  reviewActions.reject = null;
+  reviewActions.acceptAll = null;
+});
+
 const currentScopeLabel = computed(() => scopeLabelText.value);
 
 function onRun(payload: {
@@ -103,6 +206,7 @@ function onRun(payload: {
 }) {
   intent.value = payload.intent;
   scope.value = payload.scope;
+  lastScope.value = payload.scope;
   void aiRun.start(payload);
 }
 
@@ -129,3 +233,29 @@ function onHandoff() {
   props.onHandoff?.();
 }
 </script>
+
+<style scoped>
+.ai-review-panel {
+  position: fixed;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  max-width: min(560px, calc(100vw - 2rem));
+}
+.ai-review-warnings {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.ai-review-conflict {
+  margin: 0;
+}
+.ai-review-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+</style>
