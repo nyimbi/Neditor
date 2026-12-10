@@ -113,14 +113,18 @@ export async function installTauriMock(page: Page): Promise<void> {
         if (aiRemoteBlocked && !aiRemoteConsented) {
           throw { code: "ai.remoteBlocked", message: "Remote AI is not enabled.", retriable: false };
         }
-        const serialized = args.onEvent;
+        const channel = args.onEvent;
+        const serialized =
+          channel && typeof channel === "object" && "toJSON" in channel
+            ? (channel as { toJSON: () => string }).toJSON()
+            : channel;
         const channelId =
           typeof serialized === "string" && serialized.startsWith("__CHANNEL__:")
             ? Number(serialized.slice("__CHANNEL__:".length))
             : null;
         const emit = channelId === null ? undefined : callbacks.get(channelId);
         if (typeof emit === "function") {
-          for (const event of aiEvents) emit(event);
+          aiEvents.forEach((event, index) => emit({ index, message: event }));
         }
         return null;
       }
