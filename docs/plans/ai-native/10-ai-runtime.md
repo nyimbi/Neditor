@@ -346,6 +346,7 @@ export function normalizeAiSettings(value: unknown): AiSettings;
   3. `refusal` shows the refusal and discards partial text.
 - **Tests:** `e2e/ai-provider.spec.ts`: mocked stream renders; blocked remote shows consent once
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### R04.5 Move deep research and Docs Live to the gateway
 - **Milestone:** M2
