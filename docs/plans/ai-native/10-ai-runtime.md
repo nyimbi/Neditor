@@ -222,6 +222,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   3. `normalizeAiProviderDefaults` maps a saved value equal to a removed default to `""`, shown as `Choose a model`.
 - **Tests:** `tests/ai-model-defaults.test.ts`: each removed id migrates to empty; a user's own id is kept
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ## R03 Errors and retry
 
