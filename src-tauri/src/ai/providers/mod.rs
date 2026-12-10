@@ -1,0 +1,43 @@
+use crate::{
+    ai::{
+        sse::{Frame, Framing},
+        types::{ApiKey, GenerateRequest, ProviderKind, StreamEvent},
+    },
+    ipc_error::IpcError,
+};
+
+pub(crate) mod openai_compat;
+
+pub(crate) trait ProviderAdapter: Send {
+    fn framing(&self) -> Framing;
+    fn build(
+        &self,
+        client: &reqwest::Client,
+        base: &reqwest::Url,
+        request: &GenerateRequest,
+        key: Option<&ApiKey>,
+    ) -> Result<reqwest::RequestBuilder, IpcError>;
+    fn parse(&mut self, frame: &Frame) -> Result<Vec<StreamEvent>, IpcError>;
+    /// The body ended. `ai.badResponse` unless a Done event was produced.
+    fn finish(&mut self) -> Result<Vec<StreamEvent>, IpcError>;
+}
+
+pub(crate) fn adapter_for(kind: ProviderKind) -> Result<Box<dyn ProviderAdapter>, IpcError> {
+    match kind {
+        ProviderKind::OpenAiCompatible => Ok(Box::new(openai_compat::OpenAiCompatAdapter::new())),
+        other => Err(IpcError::new(
+            "ai.request",
+            format!("No provider adapter is available for {other:?} yet."),
+        )),
+    }
+}
+
+pub(crate) fn default_base(kind: ProviderKind) -> Option<&'static str> {
+    match kind {
+        ProviderKind::Anthropic => Some("https://api.anthropic.com"),
+        ProviderKind::OpenAi => Some("https://api.openai.com"),
+        ProviderKind::OpenAiCompatible => None,
+        ProviderKind::Gemini => Some("https://generativelanguage.googleapis.com"),
+        ProviderKind::Ollama => Some("http://127.0.0.1:11434"),
+    }
+}
