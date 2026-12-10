@@ -398,6 +398,7 @@ pub trait LocalRuntime: Send + Sync {
   3. `OllamaRuntime` delegates to the L02 and L04 functions; embeddings use `POST /api/embed`.
 - **Tests:** `#[cfg(test)]` in `ollama_runtime.rs`: models and embed against a fake; rerank is `ai.unsupported`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L08.2 Detect runtimes
 - **Milestone:** M2
