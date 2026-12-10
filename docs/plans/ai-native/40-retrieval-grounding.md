@@ -42,6 +42,7 @@ CREATE TABLE asset_vectors(file_hash TEXT NOT NULL, path TEXT NOT NULL, caption 
   5. Error codes: `index.open`, `index.query`, `index.busy` (retriable).
 - **Tests:** `#[cfg(test)]` in `schema.rs`: fresh create; version bump rebuilds; corrupt file rebuilds; FTS5 `contentless_delete` insert and delete work; deleting a file leaves no chunk or FTS row
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked ai::index::schema` passes
+- **Done:** 2026-12-11
 
 ## G02 Chunking
 

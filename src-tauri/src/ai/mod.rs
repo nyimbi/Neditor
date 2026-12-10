@@ -4,6 +4,7 @@ pub(crate) mod gateway;
 pub(crate) mod http;
 pub(crate) mod image_gen;
 pub(crate) mod image_output;
+pub(crate) mod index;
 pub(crate) mod keys;
 pub(crate) mod ledger;
 pub(crate) mod local;

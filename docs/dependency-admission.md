@@ -93,4 +93,5 @@ dependency.
 | `sha2` | `0.10` | MIT/Apache-2.0 | Source/include/export hashes | Linked library | In-house SHA-256 is inappropriate | Manifest integrity |
 | `getrandom` | `0.2` | MIT/Apache-2.0 | OS-backed OAuth state and PKCE verifier entropy | Linked library | Timestamp/counter-derived tokens are predictable; platform-specific `/dev/urandom` code would weaken Windows support | Prevents predictable OAuth callback state and verifier material |
 | `zip` | `2.4` | MIT | Minimal DOCX/PPTX package writing | Linked library | Handwriting ZIP is inappropriate | Export artifact integrity |
+| `rusqlite` | `0.32` | MIT | Embedded index database (bundled SQLite) | Linked library | Hand-rolled storage is inappropriate | Local index only |
 | `notify` | `8.2.0` | CC0-1.0 | Rust watcher backend for root/include refresh when the `native-watch` feature is enabled | Optional linked library, disabled by default | Tauri fs watcher remains the default UI path; Rust watcher gives the backend an event source for packaged/native workflows | Local filesystem events only; verify with `cargo check --locked --features native-watch` |
