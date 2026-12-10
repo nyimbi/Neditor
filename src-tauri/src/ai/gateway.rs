@@ -115,6 +115,21 @@ pub(crate) fn egress_allowed(provider: ProviderKind, base: &reqwest::Url) -> Res
     ))
 }
 
+const MAX_RETRIES: u32 = 2;
+
+fn retry_delay(attempt: u32, retry_after: Option<u64>) -> Duration {
+    let backoff_ms = (1000u64 << attempt.min(3)).min(8000);
+    let jitter_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| u64::from(elapsed.subsec_nanos()) % 250)
+        .unwrap_or(0);
+    let backoff = Duration::from_millis(backoff_ms + jitter_ms);
+    match retry_after {
+        Some(seconds) => backoff.max(Duration::from_secs(seconds.min(60))),
+        None => backoff,
+    }
+}
+
 pub(crate) async fn run(
     request: GenerateRequest,
     key: Option<ApiKey>,
@@ -123,19 +138,71 @@ pub(crate) async fn run(
 ) -> Result<(), IpcError> {
     let base = base_url(&request)?;
     egress_allowed(request.provider, &base)?;
+    let mut attempt = 0u32;
+    loop {
+        let mut sent_output = false;
+        let mut retry_after = None;
+        let outcome = attempt_once(
+            &request,
+            key.as_ref(),
+            &base,
+            &mut sink,
+            &mut sent_output,
+            &mut retry_after,
+            &token,
+        )
+        .await;
+        match outcome {
+            Ok(()) => return Ok(()),
+            Err(error) if error.retriable && !sent_output && attempt < MAX_RETRIES => {
+                let delay = retry_delay(attempt, retry_after);
+                attempt += 1;
+                tokio::select! {
+                    _ = token.cancelled() => return Err(cancelled()),
+                    _ = tokio::time::sleep(delay) => {}
+                }
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+fn emit(sink: &mut impl FnMut(StreamEvent), sent_output: &mut bool, event: StreamEvent) {
+    if matches!(
+        event,
+        StreamEvent::Text { .. } | StreamEvent::ToolCall { .. }
+    ) {
+        *sent_output = true;
+    }
+    sink(event);
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn attempt_once(
+    request: &GenerateRequest,
+    key: Option<&ApiKey>,
+    base: &reqwest::Url,
+    sink: &mut impl FnMut(StreamEvent),
+    sent_output: &mut bool,
+    retry_after: &mut Option<u64>,
+    token: &CancellationToken,
+) -> Result<(), IpcError> {
     let mut adapter = adapter_for(request.provider)?;
     let client = http::client();
-    let pending = adapter
-        .build(&client, &base, &request, key.as_ref())?
-        .send();
+    let pending = adapter.build(&client, base, request, key)?.send();
     let response = tokio::select! {
         _ = token.cancelled() => return Err(cancelled()),
         response = pending => response.map_err(|error| IpcError::retriable("ai.network", error.to_string()))?,
     };
     if !response.status().is_success() {
         let status = response.status().as_u16();
+        *retry_after = response
+            .headers()
+            .get("retry-after")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.trim().parse::<u64>().ok());
         let body = response.text().await.unwrap_or_default();
-        return Err(errors::classify_with_key(status, &body, key.as_ref()));
+        return Err(errors::classify_with_key(status, &body, key));
     }
     let idle = Duration::from_secs(u64::from(request.timeout_idle_secs));
     let mut decoder = Decoder::new(adapter.framing());
@@ -150,17 +217,17 @@ pub(crate) async fn run(
         let bytes = chunk.map_err(|error| IpcError::retriable("ai.network", error.to_string()))?;
         for frame in decoder.push(&bytes)? {
             for event in adapter.parse(&frame)? {
-                sink(event);
+                emit(sink, sent_output, event);
             }
         }
     }
     for frame in decoder.end()? {
         for event in adapter.parse(&frame)? {
-            sink(event);
+            emit(sink, sent_output, event);
         }
     }
     for event in adapter.finish()? {
-        sink(event);
+        emit(sink, sent_output, event);
     }
     Ok(())
 }

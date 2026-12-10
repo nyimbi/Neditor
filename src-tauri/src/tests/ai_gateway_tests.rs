@@ -118,20 +118,26 @@ fn start_stalling_server(first: &'static str, stall: Duration) -> (String, Arc<A
         for connection in listener.incoming() {
             let Ok(mut stream) = connection else { continue };
             counter.fetch_add(1, Ordering::SeqCst);
-            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
-            let mut line = String::new();
-            loop {
-                line.clear();
-                if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" || line == "\n" {
-                    break;
+            thread::spawn(move || {
+                let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+                let mut line = String::new();
+                loop {
+                    line.clear();
+                    if reader.read_line(&mut line).unwrap_or(0) == 0
+                        || line == "\r\n"
+                        || line == "\n"
+                    {
+                        break;
+                    }
                 }
-            }
-            let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
-            if !first.is_empty() {
-                let _ = stream.write_all(format!("{:x}\r\n{first}\r\n", first.len()).as_bytes());
-            }
-            let _ = stream.flush();
-            thread::sleep(stall);
+                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n");
+                if !first.is_empty() {
+                    let _ =
+                        stream.write_all(format!("{:x}\r\n{first}\r\n", first.len()).as_bytes());
+                }
+                let _ = stream.flush();
+                thread::sleep(stall);
+            });
         }
     });
     (address, received)
@@ -195,4 +201,95 @@ async fn a_remote_host_is_blocked_before_any_connection() {
     assert_eq!(error.code, "ai.remoteBlocked");
     let base = reqwest::Url::parse("https://api.example.com").expect("url");
     assert!(egress_allowed(ProviderKind::OpenAiCompatible, &base).is_err());
+}
+
+const SUCCESS_BODY: &str = "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+
+fn start_sequence_server(responses: Vec<(u16, &'static str)>) -> (String, Arc<AtomicUsize>) {
+    use std::io::{BufRead, BufReader, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = format!("http://{}", listener.local_addr().expect("addr"));
+    let received = Arc::new(AtomicUsize::new(0));
+    let counter = received.clone();
+    thread::spawn(move || {
+        for connection in listener.incoming() {
+            let Ok(mut stream) = connection else { continue };
+            let index = counter.fetch_add(1, Ordering::SeqCst);
+            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+            let mut line = String::new();
+            loop {
+                line.clear();
+                if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" || line == "\n" {
+                    break;
+                }
+            }
+            let (status, body) = responses.get(index).copied().unwrap_or((500, ""));
+            let reason = if status == 200 { "OK" } else { "Error" };
+            let _ = write!(stream, "HTTP/1.1 {status} {reason}\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nRetry-After: 0\r\n\r\n");
+            if !body.is_empty() {
+                let _ = stream.write_all(format!("{:x}\r\n{body}\r\n", body.len()).as_bytes());
+            }
+            let _ = stream.write_all(b"0\r\n\r\n");
+            let _ = stream.flush();
+        }
+    });
+    (address, received)
+}
+
+#[tokio::test]
+async fn a_retriable_status_is_retried_then_succeeds() {
+    let (address, received) = start_sequence_server(vec![(529, "busy"), (200, SUCCESS_BODY)]);
+    let mut events = Vec::new();
+    run(
+        request(address, 5),
+        None,
+        |event| events.push(event),
+        CancellationToken::new(),
+    )
+    .await
+    .expect("retried");
+    assert_eq!(received.load(Ordering::SeqCst), 2);
+    assert!(events.contains(&StreamEvent::Text {
+        delta: "Hello".to_string()
+    }));
+}
+
+#[tokio::test]
+async fn three_failures_give_up() {
+    let (address, received) = start_sequence_server(vec![
+        (529, "busy"),
+        (529, "busy"),
+        (529, "busy"),
+        (200, SUCCESS_BODY),
+    ]);
+    let error = run(request(address, 5), None, |_| {}, CancellationToken::new())
+        .await
+        .expect_err("gives up");
+    assert_eq!(error.code, "ai.overloaded");
+    assert_eq!(received.load(Ordering::SeqCst), 3);
+}
+
+#[tokio::test]
+async fn no_retry_after_the_first_text() {
+    let (address, received) = start_stalling_server(ONE_TEXT_FRAME, Duration::from_secs(30));
+    let error = run(request(address, 1), None, |_| {}, CancellationToken::new())
+        .await
+        .expect_err("idle timeout");
+    assert_eq!(error.code, "ai.timeout");
+    assert_eq!(received.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn cancelling_during_the_backoff_stops_the_run() {
+    let (address, received) = start_sequence_server(vec![(529, "busy"), (200, SUCCESS_BODY)]);
+    let token = CancellationToken::new();
+    let task_token = token.clone();
+    let task =
+        tokio::spawn(async move { run(request(address, 5), None, |_| {}, task_token).await });
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    token.cancel();
+    let error = task.await.expect("joined").expect_err("cancelled");
+    assert_eq!(error.code, "ai.cancelled");
+    assert_eq!(received.load(Ordering::SeqCst), 1);
 }
