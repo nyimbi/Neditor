@@ -54,7 +54,6 @@ mod manifest;
 mod markdown_tables;
 mod menubar_helper;
 mod net_guard;
-mod ollama_models;
 mod paged_document;
 mod pandoc_import;
 mod preview_themes;
@@ -161,10 +160,6 @@ use google_auth::{
 use link_graph::build_workspace_link_graph;
 use local_agents::{import_local_agent_response, prepare_local_agent_handoff};
 use mail_merge::run_mail_merge;
-use ollama_models::{
-    check_ollama_health, delete_ollama_model, list_ollama_models, pull_ollama_model,
-    show_ollama_model_info,
-};
 use pandoc_import::import_document;
 use preview_themes::{
     list_preview_themes, open_user_themes_dir, read_preview_theme_css, unwatch_preview_theme,
@@ -330,11 +325,6 @@ pub fn run() {
             search_citation_sources,
             download_citation_source,
             list_citation_sources,
-            list_ollama_models,
-            check_ollama_health,
-            pull_ollama_model,
-            delete_ollama_model,
-            show_ollama_model_info,
             inspect_native_tts,
             download_tts_model,
             read_text_aloud,

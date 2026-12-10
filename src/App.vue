@@ -1868,6 +1868,7 @@ import { useEditorSession, type EditorSettingExtensions } from "./composables/us
 import { useAppCommands } from "./composables/useAppCommands";
 import { providerKindForProfile, useAiProvider } from "./composables/useAiProvider";
 import { toIpcError } from "./lib/ipc/error";
+import type { LocalModel } from "./lib/ipc/localModels";
 import { usePaletteCommands } from "./composables/usePaletteCommands";
 import { listCommands, runCommand as runRegisteredCommand, type Command } from "./lib/commands/registry";
 import {
@@ -2292,21 +2293,7 @@ type LocalAgentResponseImport = {
   characters: number;
   warnings: string[];
 };
-type OllamaModelSummary = {
-  name: string;
-  modified_at: string;
-  size: number;
-  digest: string;
-  family: string;
-  parameter_size: string;
-  quantization_level: string;
-};
-type OllamaModelListResponse = {
-  endpoint: string;
-  models: OllamaModelSummary[];
-  count: number;
-  warnings: string[];
-};
+type OllamaModelSummary = LocalModel;
 type NativeTtsResponse = {
   engine: string;
   characters: number;
@@ -4541,11 +4528,11 @@ const ollamaSelectedModelMetadata = computed(() => {
   const model = selectedOllamaModel.value;
   if (!model) return "";
   const metadata = [
-    model.family ? `family ${model.family}` : "",
-    model.parameter_size || "",
-    model.quantization_level || "",
-    model.size ? formatOllamaModelSize(model.size) : "",
-    model.modified_at ? `modified ${formatOllamaModelTimestamp(model.modified_at)}` : "",
+    model.sizeBytes ? formatOllamaModelSize(model.sizeBytes) : "",
+    model.contextLength ? `${model.contextLength.toLocaleString()} ctx` : "",
+    model.capabilities?.length ? model.capabilities.join(", ") : "",
+    model.loaded ? "loaded" : "",
+    model.remoteHost ? `cloud via ${model.remoteHost}` : "",
   ].filter(Boolean);
   return metadata.length ? metadata.join(" | ") : "Selected from the live Ollama model list.";
 });
@@ -8110,10 +8097,9 @@ function applyStoredAiProviderDefaults() {
 function formatOllamaModelOption(model: OllamaModelSummary) {
   return [
     model.name,
-    model.parameter_size,
-    model.quantization_level,
-    model.family ? `family ${model.family}` : "",
-    model.size ? formatOllamaModelSize(model.size) : "",
+    model.sizeBytes ? formatOllamaModelSize(model.sizeBytes) : "",
+    model.contextLength ? `${model.contextLength.toLocaleString()} ctx` : "",
+    model.loaded ? "loaded" : "",
   ].filter(Boolean).join(" | ");
 }
 
@@ -8122,12 +8108,6 @@ function formatOllamaModelSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-}
-
-function formatOllamaModelTimestamp(value: string) {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString();
 }
 
 function shouldSelectFirstOllamaModel(models: OllamaModelSummary[]) {
@@ -8163,24 +8143,20 @@ async function refreshOllamaModels() {
   ollamaModelBusy.value = true;
   ollamaModelStatus.value = "Loading models from Ollama...";
   try {
-    const response = await invoke<OllamaModelListResponse>("list_ollama_models", {
-      request: {
-        endpoint,
-        auth_header: currentAgentProviderProfile.value.authHeader,
-        api_key: agentProviderApiKey.value,
-        key_env: agentProviderKeyEnv.value,
-      },
+    const models = await invoke<LocalModel[]>("ai_local_models", {
+      endpoint,
+      workspaceRoot: store.workspaceRoot || null,
     });
-    ollamaModelOptions.value = response.models || [];
-    ollamaModelEndpoint.value = response.endpoint;
+    ollamaModelOptions.value = models || [];
+    ollamaModelEndpoint.value = endpoint;
     if (shouldSelectFirstOllamaModel(ollamaModelOptions.value) && ollamaModelOptions.value[0]) {
       agentProviderModel.value = ollamaModelOptions.value[0].name;
     }
-    const warning = response.warnings?.[0] ? ` ${response.warnings[0]}` : "";
+    const count = ollamaModelOptions.value.length;
     const selection = selectedOllamaModel.value ? ` Selected ${selectedOllamaModel.value.name}.` : "";
-    ollamaModelStatus.value = `Loaded ${response.count} Ollama model${response.count === 1 ? "" : "s"} from ${response.endpoint}.${selection}${warning}`;
-    store.statusMessage = response.count
-      ? `Loaded ${response.count} Ollama model${response.count === 1 ? "" : "s"}${selectedOllamaModel.value ? ` and selected ${selectedOllamaModel.value.name}` : ""}`
+    ollamaModelStatus.value = `Loaded ${count} Ollama model${count === 1 ? "" : "s"} from ${endpoint}.${selection}`;
+    store.statusMessage = count
+      ? `Loaded ${count} Ollama model${count === 1 ? "" : "s"}${selectedOllamaModel.value ? ` and selected ${selectedOllamaModel.value.name}` : ""}`
       : "Ollama returned no installed models";
   } catch (error) {
     ollamaModelOptions.value = [];

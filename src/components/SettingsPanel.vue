@@ -469,96 +469,6 @@
   </label>
 </section>
 <LocalModels :active="selectedConfigurationSection === 'ai'" />
-<!-- Ollama status + model catalog -->
-<template v-if="isOllamaProfile">
-  <h3>Ollama status</h3>
-  <div class="ollama-health-row">
-    <div class="ollama-health-badge" :class="ollamaHealth ? (ollamaHealth.running ? 'health-ok' : 'health-err') : 'health-unknown'">
-      <span class="health-dot"></span>
-      <span v-if="!ollamaHealth">not checked</span>
-      <span v-else-if="ollamaHealth.running">running · {{ ollamaHealth.modelCount }} model{{ ollamaHealth.modelCount !== 1 ? 's' : '' }} installed{{ ollamaHealth.version ? ' · v' + ollamaHealth.version : '' }}</span>
-      <span v-else>not running — {{ ollamaHealth.error || 'check endpoint' }}</span>
-    </div>
-    <button type="button" :disabled="ollamaHealthBusy" @click="probeOllamaHealth">{{ ollamaHealthBusy ? 'Checking…' : 'Check' }}</button>
-  </div>
-
-  <div v-if="contextBudgetInfo && activeModelCard" class="context-budget">
-    <div class="context-budget-label">
-      <span>Context budget — {{ activeModelCard.label }}</span>
-      <span>{{ contextBudgetInfo.totalUsed.toLocaleString() }} / {{ activeModelCard.numCtx.toLocaleString() }} est. tokens ({{ contextBudgetInfo.utilizationPct }}% used)</span>
-    </div>
-    <div class="context-budget-bar">
-      <div class="context-budget-fill"
-        :class="contextBudgetInfo.utilizationPct > 85 ? 'budget-danger' : contextBudgetInfo.utilizationPct > 65 ? 'budget-warn' : 'budget-ok'"
-        :style="{ width: contextBudgetInfo.utilizationPct + '%' }"
-      ></div>
-    </div>
-    <p v-if="contextBudgetInfo.overBudget" class="sidebar-hint" style="color:#b91c1c">Document exceeds context window. NEditor will trim context automatically.</p>
-  </div>
-
-  <template v-if="ollamaInstalledModels.length">
-    <h3>Installed models</h3>
-    <div class="ollama-installed-list">
-      <div v-for="m in ollamaInstalledModels" :key="m" class="ollama-installed-row">
-        <span class="ollama-installed-name">{{ m }}</span>
-        <div class="ollama-installed-actions">
-          <button type="button" :class="{ primary: store.aiProviderDefaults.model === m }" @click="useOllamaModel(m)">
-            {{ store.aiProviderDefaults.model === m ? '✓ Active' : 'Use' }}
-          </button>
-          <button type="button" :disabled="ollamaDeleteBusy" @click="deleteOllamaModel(m)">Delete</button>
-        </div>
-      </div>
-    </div>
-  </template>
-
-  <h3>Recommended models (≤9B, local)</h3>
-  <p class="sidebar-hint">Pull downloads the model to your machine — no API key needed. All models below are ≤9B parameters.</p>
-  <div v-if="ollamaPullError" class="sidebar-hint" style="color:#b91c1c;margin-top:4px">{{ ollamaPullError }}</div>
-  <div v-if="ollamaPullSuccess" class="sidebar-hint" style="color:#1a6b48;margin-top:4px">✓ {{ ollamaPullSuccess }}</div>
-  <div class="ollama-model-grid">
-    <div
-      v-for="card in OLLAMA_MODEL_CATALOG.filter(m => m.recommended)"
-      :key="card.id"
-      class="ollama-model-card"
-      :class="{
-        'model-active': store.aiProviderDefaults.model === card.id,
-        'model-installed': ollamaInstalledModels.some(n => n.startsWith(card.id.split(':')[0]))
-      }"
-    >
-      <div class="model-card-header">
-        <span class="model-badge-family">{{ card.family }}</span>
-        <span class="model-badge-params">{{ card.params }}</span>
-        <span class="model-badge-rec">{{ card.badge }}</span>
-      </div>
-      <div class="model-card-name">{{ card.label }}</div>
-      <div class="model-card-meta">
-        <span title="Context window">{{ (card.contextTokens / 1000).toFixed(0) }}k ctx</span>
-        <span title="VRAM">~{{ card.vramGb }}GB</span>
-        <span title="Disk">{{ card.diskGb }}GB dl</span>
-        <span class="model-speed" :class="'speed-' + card.speed">{{ card.speed }}</span>
-      </div>
-      <div class="model-card-why">{{ card.whyRecommended }}</div>
-      <div class="model-card-tags">
-        <span v-for="tag in card.tags.slice(0, 3)" :key="tag" class="model-tag">{{ tag }}</span>
-      </div>
-      <div class="model-card-actions">
-        <button
-          v-if="!ollamaInstalledModels.some(n => n.startsWith(card.id.split(':')[0]))"
-          type="button"
-          class="model-pull-btn"
-          :disabled="ollamaPullBusy"
-          @click="pullOllamaModel(card.id)"
-        >{{ ollamaPullBusy && ollamaPullModelId === card.id ? 'Pulling…' : 'Pull ↓' }}</button>
-        <button
-          v-else
-          type="button"
-          :class="{ primary: store.aiProviderDefaults.model === card.id }"
-          @click="useOllamaModel(card.id)"
-        >{{ store.aiProviderDefaults.model === card.id ? '✓ Active' : 'Use' }}</button>
-      </div>
-    </div>
-  </div>
-</template>
 
 <section class="agent-provider-panel" aria-label="Text to speech setup">
   <header>
@@ -1349,8 +1259,6 @@ import {
   databaseProfileWarnings,
 } from "../lib/databaseProfiles";
 import LocalModels from "./ai/LocalModels.vue";
-import type { OllamaHealthResult } from "../lib/ollamaModels.js";
-import { OLLAMA_MODEL_CATALOG, checkOllamaHealth, computeContextBudget } from "../lib/ollamaModels.js";
 
 const store = useDocumentsStore();
 
@@ -1597,89 +1505,6 @@ const trustEngineName = computed({ get: () => props.trustEngineName, set: (v) =>
 
 // ── Internal state (settings-panel only) ─────────────────────────────────────
 
-// Ollama health / model management
-const ollamaHealth = ref<OllamaHealthResult | null>(null);
-const ollamaHealthBusy = ref(false);
-const ollamaPullModelId = ref("");
-const ollamaPullBusy = ref(false);
-const ollamaPullError = ref("");
-const ollamaPullSuccess = ref("");
-const ollamaDeleteBusy = ref(false);
-const ollamaInstalledModels = ref<string[]>([]);
-
-const isOllamaProfile = computed(() =>
-  store.aiProviderDefaults.profileId === "ollama-local" ||
-  store.aiProviderDefaults.profileId === "ollama-cloud"
-);
-
-const activeModelCard = computed(() =>
-  OLLAMA_MODEL_CATALOG.find(m => m.id === store.aiProviderDefaults.model)
-);
-
-const contextBudgetInfo = computed(() => {
-  if (!isOllamaProfile.value || !activeModelCard.value) return null;
-  const docText = store.activeDocument?.text ?? "";
-  const sysPrompt = "You are an expert document co-writer inside NEditor. Return only well-structured Markdown.";
-  return computeContextBudget(sysPrompt, docText, activeModelCard.value.numCtx, 4096);
-});
-
-async function probeOllamaHealth(): Promise<void> {
-  if (ollamaHealthBusy.value) return;
-  ollamaHealthBusy.value = true;
-  const endpoint = store.aiProviderDefaults.endpoint || "http://127.0.0.1:11434/api/chat";
-  ollamaHealth.value = await checkOllamaHealth(endpoint);
-  if (ollamaHealth.value.running) {
-    try {
-      const resp = await invoke<{ models: Array<{ name: string }> }>("list_ollama_models", {
-        request: { endpoint, auth_header: null, api_key: null, key_env: null },
-      });
-      ollamaInstalledModels.value = resp.models.map((m) => m.name);
-    } catch { ollamaInstalledModels.value = []; }
-  }
-  ollamaHealthBusy.value = false;
-}
-
-async function pullOllamaModel(modelId: string): Promise<void> {
-  ollamaPullBusy.value = true;
-  ollamaPullError.value = "";
-  ollamaPullSuccess.value = "";
-  ollamaPullModelId.value = modelId;
-  try {
-    const endpoint = store.aiProviderDefaults.endpoint || "http://127.0.0.1:11434/api/chat";
-    const result = await invoke<{ success: boolean; error: string; status: string }>("pull_ollama_model", {
-      request: { endpoint, model: modelId },
-    });
-    if (result.success) {
-      ollamaPullSuccess.value = `${modelId} installed successfully`;
-      await probeOllamaHealth();
-    } else {
-      ollamaPullError.value = result.error || "Pull failed";
-    }
-  } catch (e) {
-    ollamaPullError.value = String(e);
-  } finally {
-    ollamaPullBusy.value = false;
-    ollamaPullModelId.value = "";
-  }
-}
-
-async function deleteOllamaModel(modelName: string): Promise<void> {
-  ollamaDeleteBusy.value = true;
-  try {
-    const endpoint = store.aiProviderDefaults.endpoint || "http://127.0.0.1:11434/api/chat";
-    await invoke("delete_ollama_model", { request: { endpoint, model: modelName } });
-    await probeOllamaHealth();
-  } catch (e) { store.statusMessage = `Delete failed: ${e}`; }
-  finally { ollamaDeleteBusy.value = false; }
-}
-
-function useOllamaModel(modelId: string): void {
-  store.aiProviderDefaults = { ...store.aiProviderDefaults, model: modelId };
-  void store.persistWorkspace();
-  store.statusMessage = `Switched to ${modelId}`;
-}
-
-watch(isOllamaProfile, (v) => { if (v) void probeOllamaHealth(); });
 
 // pandocAvailable, curlAvailable, pandocProbeResult, curlProbeResult, probeImportTools
 // stay in App.vue (used in configurationSetupStatus) and are passed as props above

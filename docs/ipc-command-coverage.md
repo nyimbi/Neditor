@@ -84,7 +84,6 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `search_citation_sources` | `src-tauri/src/citation_discovery.rs` | `citation_discovery::tests::duckduckgo_result_links_decode_target_url`; References source-search UI wiring is statically covered by `tests/frontend-unit.test.ts` |
 | `download_citation_source` | `src-tauri/src/citation_discovery.rs` | `citation_discovery::tests::citation_source_directory_is_document_associated`; References source-download UI wiring is statically covered by `tests/frontend-unit.test.ts` |
 | `list_citation_sources` | `src-tauri/src/citation_discovery.rs` | `citation_discovery::tests::citation_source_library_lists_manifest_items_newest_first`; References source-library UI wiring is statically covered by `tests/frontend-unit.test.ts` |
-| `list_ollama_models` | `src-tauri/src/ollama_models.rs` | `ollama_models::tests::ollama_tags_endpoint_normalizes_native_chat_urls`; `ollama_models::tests::parse_ollama_models_reads_model_names_and_details`; Ollama model-picker UI wiring is statically covered by `tests/frontend-unit.test.ts` |
 | `inspect_native_tts` | `src-tauri/src/tts.rs` | `tts_tests::tts_inspection_reports_browser_and_configured_native_engines_without_launching` |
 | `download_tts_model` | `src-tauri/src/tts.rs` | `tts_tests::tts_model_download_command_requires_explicit_acknowledgement` |
 | `read_text_aloud` | `src-tauri/src/tts.rs` | `tts_tests::tts_command_builders_use_argument_safe_native_engines`; `tts_tests::macos_say_reads_text_via_stdin_instead_of_shell_interpolation` on macOS |
@@ -102,13 +101,11 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `analyze_readability` | `src-tauri/src/readability.rs` | `readability::tests::test_readability_scores`; `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `build_workspace_link_graph` | `src-tauri/src/link_graph.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `check_document_approval` | `src-tauri/src/backlinks.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
-| `check_ollama_health` | `src-tauri/src/ollama_models.rs` | `ollama_models::tests::ollama_tags_endpoint_normalizes_native_chat_urls`; `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `cli_queue_file_path` | `src-tauri/src/cli_ipc.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `collect_workspace_tasks` | `src-tauri/src/task_aggregator.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `compare_documents` | `src-tauri/src/document_compare.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `create_delete_suggestion` | `src-tauri/src/track_changes.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `create_insert_suggestion` | `src-tauri/src/track_changes.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
-| `delete_ollama_model` | `src-tauri/src/ollama_models.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `drain_cli_open_queue` | `src-tauri/src/cli_ipc.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `fetch_rest_source` | `src-tauri/src/data_exchange.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `find_backlinks` | `src-tauri/src/backlinks.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
@@ -121,7 +118,6 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `list_suggestions` | `src-tauri/src/track_changes.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `lookup_doi` | `src-tauri/src/citation_discovery.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `open_daily_note` | `src-tauri/src/daily_notes.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
-| `pull_ollama_model` | `src-tauri/src/ollama_models.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `read_audit_log` | `src-tauri/src/audit.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `read_showcase_document` | `src-tauri/src/filesystem.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `record_audit_event` | `src-tauri/src/audit.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
@@ -131,7 +127,6 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `resolve_block_reference` | `src-tauri/src/block_refs.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `run_mail_merge` | `src-tauri/src/mail_merge.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `search_workspace` | `src-tauri/src/search.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
-| `show_ollama_model_info` | `src-tauri/src/ollama_models.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `copy_export_as_html` | `src-tauri/src/clipboard_export.rs` | `clipboard_export::tests::html_pipeline_produces_non_empty_output`; `clipboard_export::tests::html_to_plain_text_strips_tags` |
 | `copy_export_as_rich_text` | `src-tauri/src/clipboard_export.rs` | `clipboard_export::tests::rtf_contains_heading_markup`; `clipboard_export::tests::rtf_covers_bold_italic_code`; `clipboard_export::tests::rtf_covers_lists`; `clipboard_export::tests::rtf_covers_hr_and_blockquote` |
 | `list_preview_themes` | `src-tauri/src/preview_themes.rs` | `preview_themes::tests::load_themes_from_dir_returns_sorted_themes`; `preview_themes::tests::user_theme_overrides_bundled_same_id` |

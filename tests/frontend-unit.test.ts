@@ -9290,7 +9290,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes('aria-label="Ollama model discovery"'));
   ok(app.includes('aria-label="Ollama model"'));
   ok(app.includes("Refresh from Ollama"));
-  ok(app.includes('invoke<OllamaModelListResponse>("list_ollama_models"'));
+  ok(app.includes('invoke<LocalModel[]>("ai_local_models"'));
   ok(app.includes("ollamaModelOptions"));
   ok(app.includes("formatOllamaModelOption(model)"));
   ok(app.includes("shouldSelectFirstOllamaModel(ollamaModelOptions.value)"));
@@ -10675,7 +10675,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(tauriLib.includes("stop_text_aloud"));
   ok(tauriLib.includes("inspect_native_tts"));
   ok(tauriLib.includes("download_tts_model"));
-  ok(tauriLib.includes("list_ollama_models"));
+  ok(tauriLib.includes("ai_local_models"));
   ok(tauriLib.includes('"neditor-open-help", "NEditor Help Center"'));
   ok(tauriLib.includes('"neditor-start-workspace"'));
   ok(tauriLib.includes('"Start Workspace"'));

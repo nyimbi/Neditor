@@ -128,7 +128,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unshowable_ollama_model_is_remote() {
+    fn an_unshowable_model_is_remote() {
         let mut reported = facts();
         reported.shown = false;
         assert!(matches!(
@@ -156,7 +156,7 @@ mod tests {
     }
 
     #[test]
-    fn a_shown_ollama_model_on_loopback_is_local() {
+    fn a_shown_model_on_loopback_is_local() {
         assert_eq!(
             classify_locality(
                 &url("http://127.0.0.1:11434"),

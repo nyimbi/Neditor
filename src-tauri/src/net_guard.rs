@@ -1,8 +1,7 @@
 //! Shared network security guards for curl-invoking modules.
 //!
 //! Provides URL validation, header sanitisation, and RFC 6890 private-range
-//! blocking used by `data_exchange`, `webhooks`, `citation_discovery`, and
-//! `ollama_models`.
+//! blocking used by `data_exchange`, `webhooks`, and `citation_discovery`.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
