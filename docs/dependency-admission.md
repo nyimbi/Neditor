@@ -77,6 +77,9 @@ dependency.
 | `tauri-plugin-window-state` | `2` | MIT/Apache-2.0 | Window state persistence | Linked plugin | Small custom store possible | Local app data only |
 | `serde` | `1` | MIT/Apache-2.0 | Typed IPC serialization | Linked library | Manual JSON is error-prone | IPC schema correctness |
 | `reqwest` | `0.13` | MIT/Apache-2.0 | Provider HTTP traffic with streaming responses | Linked library | Hand-written HTTP and TLS is not acceptable | Network egress limited to providers; redirects disabled |
+| `tokio` | `1` | MIT | Async runtime for provider streaming and cancellation | Linked library | Required by Tauri and reqwest | No direct egress |
+| `tokio-util` | `0.7` | MIT | Cancellation tokens for AI runs | Linked library | A hand-rolled flag and notifier is error prone | No direct egress |
+| `futures-util` | `0.3` | MIT/Apache-2.0 | Stream adapters for response chunks | Linked library | Manual poll implementations | No direct egress |
 | `serde_json` | `1` | MIT/Apache-2.0 | JSON values/manifests | Linked library | Manual JSON is error-prone | Export manifest correctness |
 | `serde_yaml` | `0.9` | MIT/Apache-2.0 | YAML front matter parsing | Linked library | In-house YAML parser is not practical | Local document metadata only |
 | `chrono` | `0.4` | MIT/Apache-2.0 | Export/snapshot timestamps | Linked library | SystemTime formatting manually possible | Metadata only |

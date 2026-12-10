@@ -33,6 +33,9 @@ tauri-plugin-store = "2"
 tauri-plugin-window-state = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tokio = { version = "1", features = ["macros", "time", "sync"] }
+tokio-util = "0.7"
+futures-util = "0.3"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "json"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }

@@ -97,6 +97,7 @@ ARR: Annual recurring revenue.
     .to_string()
 }
 
+mod ai_gateway_tests;
 mod citation_tests;
 mod cli_tests;
 mod compiler_core_tests;

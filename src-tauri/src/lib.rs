@@ -82,6 +82,7 @@ mod variables;
 mod webhooks;
 mod workspace_files;
 
+use ai::gateway::{ai_cancel, ai_generate, AiState};
 use ai_cleanup::cleanup_ai_paste;
 #[cfg(test)]
 use ai_cleanup::AiCleanupRequest;
@@ -224,6 +225,7 @@ pub fn run() {
         .manage(GoogleAuthState::default())
         .manage(NativeTtsState::default())
         .manage(PreviewThemeWatcherState::default())
+        .manage(AiState::default())
         .manage(menubar_helper::MenubarHelperState::new())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -245,6 +247,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_file,
+            ai_generate,
+            ai_cancel,
             read_file,
             read_showcase_document,
             save_file_as,
