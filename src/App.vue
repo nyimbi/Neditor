@@ -1703,7 +1703,9 @@ import Toolbar from "./components/Toolbar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import EditorPane from "./components/EditorPane.vue";
 import InlineAiHost from "./components/ai/InlineAiHost.vue";
+import { ghostTextExtension } from "./components/ai/ghostExtension";
 import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
+import { continueMarkdownList, indentMarkdownList } from "./lib/editor/markdownKeymap";
 import { reviewExtension } from "./components/ai/reviewExtension"; // eslint-disable-line
 import PreviewPane from "./components/PreviewPane.vue";
 import DocsLiveWizard from "./panels/DocsLiveWizard.vue";
@@ -2037,7 +2039,6 @@ import {
   type IncludeDirectiveSyntax,
 } from "./lib/documentIncludes";
 import { outlinePlanFromMarkdown, outlinePlanToMarkdown, parseOutlinePlan } from "./lib/documentOutline";
-import { markdownListContinuation } from "./lib/markdownEditing";
 import { replaceOrAppendMarkdownSection } from "./lib/markdownSectionMerge";
 import { occurrenceRangesForSelection, splitSelectionIntoLineRanges } from "./lib/multiCursor";
 import {
@@ -2534,6 +2535,7 @@ declare global {
       useWorkbenchLayout(): Promise<void>;
       setSidebar(panelId: string): Promise<void>;
       setAiInline(enabled: boolean): Promise<void>;
+      setAiGhostText(enabled: boolean): Promise<void>;
       selectConfigurationSection(sectionId: string): Promise<void>;
       state(): {
         mode: string;
@@ -10716,6 +10718,7 @@ function installE2eAppHooks() {
       await nextTick();
     },
     setAiInline: async (enabled: boolean) => { store.ai = { ...store.ai, inline: enabled }; await nextTick(); },
+    setAiGhostText: async (enabled: boolean) => { store.ai = { ...store.ai, ghostText: enabled }; await nextTick(); },
     openAiPaste: async () => {
       openAiPaste();
       await nextTick();
@@ -14163,6 +14166,7 @@ watch(
 
 function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
   return [
+    ghostTextExtension,
     ...editorSession.settingExtensions(),
     lintGutter(),
     history(),
@@ -14340,6 +14344,7 @@ function editorSettingExtensions(): EditorSettingExtensions {
     keymap: [
       keymap.of([
         { key: "Enter", run: continueMarkdownList },
+        { key: "Tab", run: indentMarkdownList },
         { key: "Tab", run: (view: EditorView) => moveMarkdownTableTextCell(view, 1) },
         { key: "Shift-Tab", run: (view: EditorView) => moveMarkdownTableTextCell(view, -1) },
         ...(store.editorKeymapMode === "emacs" ? emacsSupplementalKeymap(emacsKillRing) : []),
@@ -14565,35 +14570,6 @@ function collectDelimitedMarkdownDecoration(
     const end = start + match[2].length;
     if (end > start) decorations.push({ start, end, className });
   }
-}
-
-function continueMarkdownList(view: EditorView) {
-  const selection = view.state.selection.main;
-  if (!selection.empty) return false;
-  const line = view.state.doc.lineAt(selection.head);
-  const beforeCursor = line.text.slice(0, selection.head - line.from);
-  const continuation = markdownListContinuation(beforeCursor);
-  if (!continuation) return false;
-
-  if (continuation.kind === "exit") {
-    view.dispatch({
-      changes: {
-        from: line.from + continuation.fromColumn,
-        to: selection.head,
-        insert: continuation.replacement,
-      },
-      selection: { anchor: line.from + continuation.fromColumn + continuation.replacement.length },
-      scrollIntoView: true,
-    });
-    return true;
-  }
-
-  view.dispatch({
-    changes: { from: selection.head, insert: continuation.insert },
-    selection: { anchor: selection.head + continuation.insert.length },
-    scrollIntoView: true,
-  });
-  return true;
 }
 
 function editorDiagnostics(view: EditorView): CodeMirrorDiagnostic[] {

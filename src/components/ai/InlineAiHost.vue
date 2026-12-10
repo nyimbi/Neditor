@@ -12,6 +12,7 @@
     @apply="onSectionApply"
     @discard="onSectionDiscard"
   />
+  <p v-if="ghostNotice" class="ai-ghost-notice" role="status">{{ ghostNotice }}</p>
   <div
     v-if="showReviewPanel || panelAnnouncement"
     class="ai-review-panel"
@@ -64,6 +65,7 @@ import { useAiStore } from "../../stores/ai.js";
 import { useDocumentsStore } from "../../stores/documents.js";
 import { barTargetElement, setBarOpen } from "./barExtension.js";
 import { reviewActions, setReviewRun } from "./reviewExtension.js";
+import { ghostNotice } from "./ghostExtension.js";
 import InlineAiBar from "./InlineAiBar.vue";
 import IssuePicker from "./IssuePicker.vue";
 

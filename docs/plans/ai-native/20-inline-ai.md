@@ -431,6 +431,7 @@ Off by default (`AiSettings.ghostText`). The model is chosen by the user from th
   3. If p50 latency over the last 20 requests exceeds 800 ms, hide the feature for the session and show `Ghost text is off: this model takes more than 800 ms to answer.`
 - **Tests:** `e2e/ghost-text.spec.ts`: off by default sends nothing; accept, word accept, dismiss; `Tab` indents a list when empty; slow mock disables with the copy
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
 
 ## I09 Bounded agent runs
 

@@ -429,7 +429,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | --- | --- | --- |
 | I08.1 | Decide when to suggest and keep suggestion state (done) | F04 |
 | I08.2 | Add the completion command (done) | R01, R02, L03, L04, L09, L10 |
-| I08.3 | Show and accept ghost text | I08.1, I08.2, S01.1 |
+| I08.3 | Show and accept ghost text (done) | I08.1, I08.2, S01.1 |
 | I09.1 | Define the closed tool set | F04, C04, C05, G04.2 |
 | I09.2 | Plan, approve and loop within limits | I09.1, R01, R02, L03, L04, S05 |
 | I09.3 | Show agent progress and queue proposals | I09.2, C05 |
