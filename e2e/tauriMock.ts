@@ -20,6 +20,7 @@ export async function installTauriMock(page: Page): Promise<void> {
     let localModels: unknown[] | null = null;
     let localModelsAvailable = true;
     let localProbeHealth: unknown = { ok: true, error: null, output: null };
+    let systemMemoryBytes = 64_000_000_000;
     let storeId = 1;
 
     function hash(text: string) {
@@ -159,6 +160,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "ai_probe_model") {
         return localProbeHealth;
       }
+      if (cmd === "ai_system_memory") {
+        return systemMemoryBytes;
+      }
       if (cmd === "ai_request_remote_consent") {
         aiConsentRequests += 1;
         aiRemoteConsented = true;
@@ -251,6 +255,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       queueLocalProbeHealth(health: unknown) {
         localProbeHealth = health;
+      },
+      queueSystemMemory(bytes: number) {
+        systemMemoryBytes = bytes;
       },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);

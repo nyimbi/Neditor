@@ -16,13 +16,15 @@
       Local models are optional.
       <a href="docs/local-ai.md">Read the local AI setup guide</a>
     </p>
-    <table v-else class="local-models-table">
+    <template v-else>
+    <table class="local-models-table">
       <thead>
         <tr>
           <th>Name</th>
           <th>Size</th>
           <th>Context</th>
           <th>Loaded</th>
+          <th>Speed</th>
           <th>Locality</th>
           <th>Health</th>
           <th>Probe</th>
@@ -31,9 +33,13 @@
       <tbody>
         <tr v-for="model in models" :key="`${model.runtimeId}|${model.name}`">
           <td>{{ model.name }}</td>
-          <td>{{ formatSize(model.sizeBytes) }}</td>
+          <td>
+            {{ formatSize(model.sizeBytes) }}
+            <span v-if="exceedsMemory(model)" class="local-model-memory-warning">Larger than 70% of system memory</span>
+          </td>
           <td>{{ formatLength(model.contextLength) }}</td>
           <td>{{ model.loaded ? "Loaded" : "Not loaded" }}</td>
+          <td>{{ p50For(model) }}</td>
           <td>{{ localityLabel(model) }}</td>
           <td>
             <span>{{ healthLabel(model) }}</span>
@@ -55,6 +61,41 @@
         </tr>
       </tbody>
     </table>
+    <div class="role-picker" aria-label="Model roles">
+      <h4>Model roles</h4>
+      <div v-for="role in roleNames" :key="role" class="role-picker-row">
+        <label>
+          {{ roleLabel(role) }}
+          <select
+            :aria-label="`${roleLabel(role)} model`"
+            :value="selectedModelFor(role)"
+            @change="chooseRole(role, ($event.target as HTMLSelectElement).value)"
+          >
+            <option value="">No model</option>
+            <option
+              v-for="option in optionsFor(role)"
+              :key="option.model.name"
+              :value="option.model.name"
+              :disabled="!option.verdict.ok"
+            >
+              {{ option.model.name }}<template v-if="!option.verdict.ok"> ({{ option.verdict.reason }})</template>
+            </option>
+          </select>
+        </label>
+        <label v-if="role === 'tracer'">
+          Profile
+          <select v-model="tracerProfile" required aria-label="Tracer profile">
+            <option value="" disabled>Choose a profile</option>
+            <option value="llamacppPatched">llama.cpp patched</option>
+            <option value="llamacppStock">llama.cpp stock</option>
+            <option value="ollama">Ollama</option>
+            <option value="vllm">vLLM</option>
+          </select>
+        </label>
+        <span v-if="roleErrors[role]" class="local-model-probe-error role-picker-error">{{ roleErrors[role] }}</span>
+      </div>
+    </div>
+    </template>
   </section>
 </template>
 
@@ -69,8 +110,17 @@ const {
   loading,
   unavailable,
   probingName,
+  tracerProfile,
+  roleErrors,
+  roleNames,
   load,
   probe,
+  chooseRole,
+  roleLabel,
+  optionsFor,
+  selectedModelFor,
+  exceedsMemory,
+  p50For,
   pullAgain,
   localityLabel,
   probeErrorFor,
@@ -112,5 +162,22 @@ watch(
 .local-model-pull-again {
   display: block;
   margin-top: 0.25rem;
+}
+.local-model-memory-warning {
+  display: block;
+  margin-top: 0.2rem;
+}
+.role-picker {
+  margin-top: 0.75rem;
+}
+.role-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+.role-picker-error {
+  margin-top: 0;
 }
 </style>

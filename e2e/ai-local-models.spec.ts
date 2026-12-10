@@ -38,7 +38,7 @@ test("a cloud model shows its remote host", async ({ page }) => {
     window.__NEDITOR_E2E__.queueLocalModels([model]);
   }, localModel({ name: "gpt-oss:120b-cloud", remoteHost: "ollama.com", loaded: false, vramBytes: 0, sizeBytes: 0 }));
   await openLocalModels(page);
-  await expect(page.getByText("gpt-oss:120b-cloud")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "gpt-oss:120b-cloud" })).toBeVisible();
   await expect(page.getByText(/Cloud, sends text to ollama\.com/)).toBeVisible();
 });
 
@@ -55,6 +55,40 @@ test("a failed probe shows the error and Pull again", async ({ page }) => {
   await page.getByRole("button", { name: "Probe" }).first().click();
   await expect(page.getByText("wrong number of tensors; expected 316, got 314")).toBeVisible();
   await expect(page.getByRole("button", { name: "Pull again" })).toBeVisible();
+});
+
+test("an ineligible embedding option is disabled with its reason", async ({ page }) => {
+  await page.evaluate((models) => {
+    window.__NEDITOR_E2E__.queueLocalModels(models);
+  }, [
+    localModel({ name: "embedding-cloud", capabilities: ["embedding"], remoteHost: "ollama.com", loaded: false, vramBytes: 0, health: "ok" }),
+    localModel({ name: "embeddinggemma-2:270m", capabilities: ["embedding"], health: "ok" }),
+  ]);
+  await openLocalModels(page);
+  const option = page.locator('select[aria-label="Embedding model"] option[value="embedding-cloud"]');
+  await expect(option).toHaveAttribute("disabled", "");
+  await expect(option).toContainText(/must be local/);
+});
+
+test("a model larger than 70 percent of system memory shows a warning", async ({ page }) => {
+  await page.evaluate((model) => {
+    window.__NEDITOR_E2E__.queueLocalModels([model]);
+    window.__NEDITOR_E2E__.queueSystemMemory(1_000_000_000);
+  }, localModel({}));
+  await openLocalModels(page);
+  await expect(page.getByText(/Larger than 70% of system memory/)).toBeVisible();
+});
+
+test("a tracer choice without SVG output is refused", async ({ page }) => {
+  await page.evaluate((model) => {
+    window.__NEDITOR_E2E__.queueLocalModels([model]);
+    window.__NEDITOR_E2E__.queueLocalProbeHealth({ ok: true, error: null, output: "I see a red circle" });
+  }, localModel({ name: "llava:7b", capabilities: ["completion", "vision"] }));
+  await openLocalModels(page);
+  await page.getByLabel("Tracer profile").selectOption("ollama");
+  await page.getByLabel("Tracer model").selectOption("llava:7b");
+  await expect(page.getByText(/did not contain an SVG/)).toBeVisible();
+  expect(await page.getByLabel("Tracer model").inputValue()).toBe("");
 });
 
 test("no server shows the optional empty state", async ({ page }) => {

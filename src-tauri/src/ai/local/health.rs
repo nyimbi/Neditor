@@ -308,6 +308,15 @@ pub(crate) async fn ai_probe_model(
     probe_model(&base, &model, role).await
 }
 
+/// Total physical memory in bytes, for the local-model size warning.
+#[tauri::command]
+pub(crate) fn ai_system_memory() -> u64 {
+    let system = sysinfo::System::new_with_specifics(
+        sysinfo::RefreshKind::new().with_memory(sysinfo::MemoryRefreshKind::everything()),
+    );
+    system.total_memory()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -388,6 +397,11 @@ mod tests {
             serde_json::to_value(Role::Tracer).expect("role"),
             serde_json::json!("tracer")
         );
+    }
+
+    #[test]
+    fn system_memory_is_reported() {
+        assert!(super::ai_system_memory() > 0);
     }
 
     #[tokio::test]

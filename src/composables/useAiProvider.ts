@@ -74,17 +74,24 @@ export function useAiProvider() {
       timeoutIdleSecs: Math.min(Math.max(defaults.aiTimeoutSeconds || 60, 10), 600),
     };
     let text = "";
+    let startedAt = Date.now();
     const outcome: { stop: StopKind } = { stop: "end" };
     const collect = (event: StreamEvent) => {
       if (event.type === "text") {
         text += event.delta;
         onDelta?.(event.delta);
+      } else if (event.type === "usage") {
+        const elapsedSeconds = (Date.now() - startedAt) / 1000;
+        if (event.outputTokens > 0 && elapsedSeconds > 0) {
+          store.recordModelUsage(model, event.outputTokens / elapsedSeconds);
+        }
       } else if (event.type === "done") {
         outcome.stop = event.stop;
       }
     };
     const start = async () => {
       text = "";
+      startedAt = Date.now();
       outcome.stop = "end";
       if (input.signal?.aborted) throw toIpcError({ code: "ai.cancelled", message: "The run was cancelled.", retriable: false });
       const handle = aiStream(request, collect);

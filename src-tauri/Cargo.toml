@@ -42,6 +42,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "serd
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 serde_yaml = "0.9"
 base64 = "0.22"
+sysinfo = "0.32"
 toml = { version = "0.8", features = ["parse"] }
 sha2 = "0.10"
 getrandom = "0.2"

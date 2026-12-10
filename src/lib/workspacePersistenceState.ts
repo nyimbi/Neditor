@@ -7,6 +7,7 @@ import {
 } from "./businessDocuments.js";
 import { normalizeDatabaseProfiles, type DatabaseProfile } from "./databaseProfiles.js";
 import { normalizeAiSettings, type AiSettings } from "./ai/settings.js";
+import { normalizeModelRoles } from "./ai/modelRoles.js";
 import { normalizeGoogleIntegrationPreferences } from "./googleAuth.js";
 import { normalizeCustomTransformTemplates } from "./transformTemplates.js";
 import { applyPersistedUiPreferences } from "./uiPreferences.js";
@@ -67,6 +68,8 @@ export interface WorkspacePersistenceStateInput {
   brandProfileDefaults: RequiredPersistedValue<"brandProfileDefaults">;
   businessProfile: RequiredPersistedValue<"businessProfile">;
   aiProviderDefaults: RequiredPersistedValue<"aiProviderDefaults">;
+  modelRoles?: RequiredPersistedValue<"modelRoles">;
+  modelUsageSamples?: RequiredPersistedValue<"modelUsageSamples">;
   googleIntegration: RequiredPersistedValue<"googleIntegration">;
   ttsPreferences: RequiredPersistedValue<"ttsPreferences">;
   exportProfiles: RequiredPersistedValue<"exportProfiles">;
@@ -184,6 +187,8 @@ export function applyPersistedWorkspacePreferenceState(
     gitIntegration: persisted.gitIntegration ? normalizeGitIntegrationPreferences(persisted.gitIntegration) : current.gitIntegration,
     aiCleanupDefaults: persisted.aiCleanupDefaults ? normalizeAiCleanupDefaults(persisted.aiCleanupDefaults) : current.aiCleanupDefaults,
     aiProviderDefaults: normalizeAiProviderDefaults(persisted.aiProviderDefaults),
+    modelRoles: normalizeModelRoles(persisted.modelRoles),
+    modelUsageSamples: persisted.modelUsageSamples ?? {},
     googleIntegration: normalizeGoogleIntegrationPreferences(persisted.googleIntegration),
     ttsPreferences: normalizeTtsPreferences(persisted.ttsPreferences),
     agentRunHistory: normalizeAgentRunHistory(persisted.agentRunHistory),
@@ -280,6 +285,8 @@ export function buildPersistedWorkspaceState(state: WorkspacePersistenceStateInp
     brandProfileDefaults: state.brandProfileDefaults,
     businessProfile: state.businessProfile,
     aiProviderDefaults: state.aiProviderDefaults,
+    modelRoles: state.modelRoles ?? {},
+    modelUsageSamples: state.modelUsageSamples ?? {},
     googleIntegration: state.googleIntegration,
     ttsPreferences: state.ttsPreferences,
     exportProfiles: state.exportProfiles,

@@ -153,6 +153,7 @@ import {
 import { applyPersistedWorkspacePreferenceState, buildPersistedWorkspaceState } from "../lib/workspacePersistenceState";
 import { defaultAiSettings } from "../lib/ai/settings";
 import type { PublishingDestinationProfile } from "../lib/publishingWorkflow";
+import { normalizeModelRoles, type ModelRoles } from "../lib/ai/modelRoles";
 import {
   clampPaneRatio,
   migratePersistedWorkspace,
@@ -420,6 +421,8 @@ export const useDocumentsStore = defineStore("documents", {
     brandProfileDefaults: normalizeBrandProfileDefaults({}),
     businessProfile: normalizeBusinessProfile({}) as BusinessProfile,
     aiProviderDefaults: normalizeAiProviderDefaults({}) as AiProviderDefaults,
+    modelRoles: normalizeModelRoles({}) as ModelRoles,
+    modelUsageSamples: {} as Record<string, number[]>,
     googleIntegration: normalizeGoogleIntegrationPreferences({}) as GoogleIntegrationPreferences,
     ttsPreferences: normalizeTtsPreferences({}) as TtsPreferences,
     exportProfiles: [] as ExportProfile[],
@@ -670,6 +673,16 @@ export const useDocumentsStore = defineStore("documents", {
       const next = saveAiProviderDefaultsState(this.aiProviderDefaults, defaults);
       if (!next.changed) return;
       this.aiProviderDefaults = next.value;
+      void this.persistWorkspace();
+    },
+    saveModelRoles(roles: ModelRoles) {
+      this.modelRoles = normalizeModelRoles(roles);
+      void this.persistWorkspace();
+    },
+    recordModelUsage(key: string, tokensPerSecond: number) {
+      if (!Number.isFinite(tokensPerSecond) || tokensPerSecond <= 0) return;
+      const samples = [...(this.modelUsageSamples[key] ?? []), Math.round(tokensPerSecond * 10) / 10].slice(-20);
+      this.modelUsageSamples = { ...this.modelUsageSamples, [key]: samples };
       void this.persistWorkspace();
     },
     /**

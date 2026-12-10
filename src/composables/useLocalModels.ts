@@ -2,7 +2,36 @@ import { ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import type { LocalModel, LocalModelHealth } from "../lib/ipc/localModels";
 import { toIpcError } from "../lib/ipc/error";
+import {
+  eligible,
+  resolveRole,
+  type ModelRoles,
+  type Role,
+  type TracerProfile,
+} from "../lib/ai/modelRoles";
 import { useDocumentsStore } from "../stores/documents";
+
+export const ROLE_NAMES: Role[] = [
+  "writing",
+  "fast",
+  "ghost",
+  "agent",
+  "vision",
+  "embedding",
+  "assetEmbedding",
+  "tracer",
+];
+
+const ROLE_LABELS: Record<Role, string> = {
+  writing: "Writing",
+  fast: "Fast",
+  ghost: "Ghost",
+  agent: "Agent",
+  vision: "Vision",
+  embedding: "Embedding",
+  assetEmbedding: "Asset embedding",
+  tracer: "Tracer",
+};
 
 interface ProbeHealth {
   ok: boolean;
@@ -18,14 +47,26 @@ export function useLocalModels() {
   const probingName = ref<string | null>(null);
   const probeErrors = ref<Record<string, string>>({});
   const probeHealth = ref<Record<string, LocalModelHealth>>({});
+  const systemMemory = ref<number | null>(null);
+  const tracerProfile = ref<string>("");
+  const roleErrors = ref<Partial<Record<Role, string>>>({});
 
   function endpointFor(model?: LocalModel): string | null {
     return model?.runtimeId || store.aiProviderDefaults.endpoint || null;
   }
 
+  async function loadSystemMemory() {
+    try {
+      systemMemory.value = await invoke<number>("ai_system_memory");
+    } catch {
+      systemMemory.value = null;
+    }
+  }
+
   async function load() {
     loading.value = true;
     unavailable.value = false;
+    void loadSystemMemory();
     try {
       const result = await invoke<LocalModel[]>("ai_local_models", {
         endpoint: endpointFor(),
@@ -40,13 +81,13 @@ export function useLocalModels() {
     }
   }
 
-  async function probe(model: LocalModel) {
+  async function probe(model: LocalModel, role: Role = "writing"): Promise<ProbeHealth> {
     probingName.value = model.name;
     try {
       const health = await invoke<ProbeHealth>("ai_probe_model", {
         endpoint: endpointFor(model),
         model: model.name,
-        role: "writing",
+        role,
         workspaceRoot: store.workspaceRoot || null,
       });
       if (health.ok) {
@@ -61,14 +102,104 @@ export function useLocalModels() {
         probeHealth.value = { ...probeHealth.value, [model.name]: { error: message } };
         store.statusMessage = `Local model ${model.name} probe failed`;
       }
+      return health;
     } catch (error) {
       const message = toIpcError(error).message;
       probeErrors.value = { ...probeErrors.value, [model.name]: message };
       probeHealth.value = { ...probeHealth.value, [model.name]: { error: message } };
       store.statusMessage = `Local model ${model.name} probe failed`;
+      return { ok: false, error: message, output: null };
     } finally {
       probingName.value = null;
     }
+  }
+
+  function validateTracerOutput(output: string | null): string | null {
+    if (!output) return "Tracer probe returned no output.";
+    const start = output.indexOf("<svg");
+    const end = output.lastIndexOf("</svg>");
+    if (start < 0 || end < start) {
+      return "Tracer output did not contain an SVG document.";
+    }
+    if (typeof DOMParser === "undefined") return null;
+    const parsed = new DOMParser().parseFromString(output.slice(start, end + "</svg>".length), "image/svg+xml");
+    return parsed.querySelector("parsererror")
+      ? "Tracer output was not valid SVG."
+      : null;
+  }
+
+  function roleLabel(role: Role): string {
+    return ROLE_LABELS[role];
+  }
+
+  function optionsFor(role: Role) {
+    return models.value.map((model) => ({ model, verdict: eligible(model, role) }));
+  }
+
+  function selectedModelFor(role: Role): string {
+    const explicit = role === "tracer" ? store.modelRoles.tracer : store.modelRoles[role];
+    if (explicit?.model) return explicit.model;
+    const resolved =
+      role === "tracer"
+        ? resolveRole(store.modelRoles, "tracer", models.value)
+        : resolveRole(store.modelRoles, role, models.value);
+    return resolved?.model ?? "";
+  }
+
+  async function chooseRole(role: Role, modelName: string) {
+    const roles: ModelRoles = { ...store.modelRoles };
+    if (!modelName) {
+      delete roles[role];
+      roleErrors.value = { ...roleErrors.value, [role]: undefined };
+      store.saveModelRoles(roles);
+      return;
+    }
+    const model = models.value.find((candidate) => candidate.name === modelName);
+    if (!model) return;
+    if (role === "tracer" && !tracerProfile.value) {
+      roleErrors.value = { ...roleErrors.value, tracer: "Choose a tracer profile first." };
+      return;
+    }
+    const health = await probe(model, role);
+    if (!health.ok) {
+      roleErrors.value = { ...roleErrors.value, [role]: health.error || "Probe failed." };
+      return;
+    }
+    if (role === "tracer") {
+      const svgError = validateTracerOutput(health.output);
+      if (svgError) {
+        roleErrors.value = { ...roleErrors.value, tracer: svgError };
+        return;
+      }
+    }
+    const nextErrors = { ...roleErrors.value };
+    delete nextErrors[role];
+    roleErrors.value = nextErrors;
+    if (role === "tracer") {
+      roles.tracer = {
+        provider: "ollama",
+        endpoint: model.runtimeId,
+        model: model.name,
+        profile: tracerProfile.value as TracerProfile,
+      };
+    } else {
+      roles[role] = { provider: "ollama", endpoint: model.runtimeId, model: model.name };
+    }
+    store.saveModelRoles(roles);
+    store.statusMessage = `Assigned ${model.name} to the ${ROLE_LABELS[role]} role`;
+  }
+
+  function exceedsMemory(model: LocalModel): boolean {
+    return systemMemory.value !== null && model.sizeBytes > systemMemory.value * 0.7;
+  }
+
+  function p50For(model: LocalModel): string {
+    const samples = store.modelUsageSamples[model.name] ?? [];
+    if (samples.length < 3) return "not measured";
+    const sorted = [...samples].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    const median = sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+    return `${median.toFixed(1)} tok/s`;
   }
 
   function pullAgain(model: LocalModel) {
@@ -114,8 +245,18 @@ export function useLocalModels() {
     probingName,
     probeErrors,
     probeHealth,
+    systemMemory,
+    tracerProfile,
+    roleErrors,
+    roleNames: ROLE_NAMES,
     load,
     probe,
+    chooseRole,
+    roleLabel,
+    optionsFor,
+    selectedModelFor,
+    exceedsMemory,
+    p50For,
     pullAgain,
     localityLabel,
     healthFor,

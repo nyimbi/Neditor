@@ -462,6 +462,7 @@ export interface PersistedWorkspace {
   businessProfile?: Partial<BusinessProfile>;
   aiProviderDefaults?: Partial<AiProviderDefaults>;
   modelRoles?: ModelRoles;
+  modelUsageSamples?: Record<string, number[]>;
   googleIntegration?: Partial<GoogleIntegrationPreferences>;
   ttsPreferences?: Partial<TtsPreferences>;
   exportProfiles?: Partial<ExportProfile>[];
@@ -548,6 +549,19 @@ function stringArray(value: unknown, limit: number) {
     seen.add(item);
     result.push(item);
     if (result.length >= limit) break;
+  }
+  return result;
+}
+
+function normalizeModelUsageSamples(value: unknown): Record<string, number[]> {
+  if (!isRecord(value)) return {};
+  const result: Record<string, number[]> = {};
+  for (const [key, samples] of Object.entries(value)) {
+    if (!Array.isArray(samples)) continue;
+    const numbers = samples
+      .filter((sample): sample is number => typeof sample === "number" && Number.isFinite(sample) && sample > 0)
+      .slice(-20);
+    if (numbers.length) result[key] = numbers;
   }
   return result;
 }
@@ -1392,6 +1406,7 @@ function normalizeWorkspaceRecord(raw: Record<string, unknown>): PersistedWorksp
   migrated.businessProfile = normalizeBusinessProfile(raw.businessProfile);
   migrated.aiProviderDefaults = normalizeAiProviderDefaults(raw.aiProviderDefaults);
   migrated.modelRoles = normalizeModelRoles(raw.modelRoles);
+  migrated.modelUsageSamples = normalizeModelUsageSamples(raw.modelUsageSamples);
   migrated.googleIntegration = normalizeGoogleIntegrationPreferences(raw.googleIntegration);
   migrated.ttsPreferences = normalizeTtsPreferences(raw.ttsPreferences);
   const exportProfiles = normalizeExportProfiles(raw.exportProfiles);

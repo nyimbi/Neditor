@@ -84,6 +84,7 @@ dependency.
 | `serde_json` | `1` | MIT/Apache-2.0 | JSON values/manifests | Linked library | Manual JSON is error-prone | Export manifest correctness |
 | `serde_yaml` | `0.9` | MIT/Apache-2.0 | YAML front matter parsing | Linked library | In-house YAML parser is not practical | Local document metadata only |
 | `base64` | `0.22` | MIT/Apache-2.0 | Base64-encode embedded probe PNGs for Ollama vision and embedding health probes | Linked library | Hand-rolled encoding is error prone | Encodes only the bundled probe images |
+| `sysinfo` | `0.32` | MIT/Apache-2.0 | Report total physical memory for local-model size warnings | Linked library | Hand-rolled per-OS syscalls are error prone | Reads only aggregate memory size; no process or user data leaves the machine |
 | `chrono` | `0.4` | MIT/Apache-2.0 | Export/snapshot timestamps | Linked library | SystemTime formatting manually possible | Metadata only |
 | `pulldown-cmark` | `0.13` | MIT | Markdown-to-HTML preview/export | Linked library | In-house Markdown parser is not practical | HTML output must escape safely |
 | `sha2` | `0.10` | MIT/Apache-2.0 | Source/include/export hashes | Linked library | In-house SHA-256 is inappropriate | Manifest integrity |
