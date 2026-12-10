@@ -26,6 +26,12 @@ export interface RuntimeInfo {
   enabled: boolean;
 }
 
+export interface PullEvent {
+  status: string;
+  total: number | null;
+  completed: number | null;
+}
+
 export interface LocalModel {
   runtimeId: string;
   name: string;

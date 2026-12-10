@@ -1,6 +1,6 @@
 import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
-import type { LocalModel, LocalModelHealth, RuntimeInfo, RuntimeKind } from "../lib/ipc/localModels";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import type { LocalModel, LocalModelHealth, PullEvent, RuntimeInfo, RuntimeKind } from "../lib/ipc/localModels";
 import { toIpcError } from "../lib/ipc/error";
 import {
   eligible,
@@ -51,6 +51,8 @@ export function useLocalModels() {
   const tracerProfile = ref<string>("");
   const roleErrors = ref<Partial<Record<Role, string>>>({});
   const runtimes = ref<RuntimeInfo[]>([]);
+  const pullProgress = ref<Record<string, PullEvent>>({});
+  const activePull = ref<{ name: string; runId: string } | null>(null);
   const trustedLocalUrls = ref<string[]>([]);
 
   function endpointFor(model?: LocalModel): string | null {
@@ -279,8 +281,61 @@ export function useLocalModels() {
     return `${median.toFixed(1)} tok/s`;
   }
 
+  async function pullModel(model: LocalModel) {
+    const runId = crypto.randomUUID();
+    activePull.value = { name: model.name, runId };
+    const channel = new Channel<PullEvent>();
+    channel.onmessage = (event) => {
+      pullProgress.value = { ...pullProgress.value, [model.name]: event };
+    };
+    try {
+      await invoke("ai_pull_model", {
+        endpoint: endpointFor(model),
+        model: model.name,
+        runId,
+        onEvent: channel,
+        workspaceRoot: store.workspaceRoot || null,
+      });
+      store.statusMessage = `Pulled ${model.name}`;
+      await load();
+    } catch (error) {
+      store.statusMessage = `Pull failed: ${toIpcError(error).message}`;
+    } finally {
+      activePull.value = null;
+    }
+  }
+
+  async function cancelPull() {
+    const active = activePull.value;
+    if (!active) return;
+    try {
+      await invoke("ai_cancel", { runId: active.runId });
+    } catch {
+      // The pull invoke surfaces the cancellation error itself.
+    }
+  }
+
   function pullAgain(model: LocalModel) {
-    store.statusMessage = `Pull again for ${model.name} arrives with model management (L05.1)`;
+    void pullModel(model);
+  }
+
+  async function deleteModel(model: LocalModel): Promise<boolean> {
+    if (!confirm(`Delete ${model.name} (${formatSize(model.sizeBytes)})? This frees its disk space.`)) {
+      return false;
+    }
+    try {
+      await invoke("ai_delete_model", {
+        endpoint: endpointFor(model),
+        model: model.name,
+        workspaceRoot: store.workspaceRoot || null,
+      });
+      store.statusMessage = `Deleted ${model.name}`;
+      await load();
+      return true;
+    } catch (error) {
+      store.statusMessage = `Delete failed: ${toIpcError(error).message}`;
+      return false;
+    }
   }
 
   function localityLabel(model: LocalModel): string {
@@ -336,8 +391,13 @@ export function useLocalModels() {
     toggleRuntime,
     runtimeKindLabel,
     roleNames: ROLE_NAMES,
+    pullProgress,
+    activePull,
     load,
     probe,
+    pullModel,
+    cancelPull,
+    deleteModel,
     chooseRole,
     roleLabel,
     optionsFor,

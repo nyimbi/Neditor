@@ -23,6 +23,8 @@ export async function installTauriMock(page: Page): Promise<void> {
     let systemMemoryBytes = 64_000_000_000;
     let detectedRuntimes: unknown[] = [];
     let trustedLocalUrls: string[] = [];
+    let pullEvents: unknown[] = [];
+    let aiDeleteCalls = 0;
     let storeId = 1;
 
     function hash(text: string) {
@@ -168,6 +170,26 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "ai_detect_runtimes") {
         return detectedRuntimes;
       }
+      if (cmd === "ai_pull_model") {
+        const channel = args.onEvent;
+        const serialized =
+          channel && typeof channel === "object" && "toJSON" in channel
+            ? (channel as { toJSON: () => string }).toJSON()
+            : channel;
+        const channelId =
+          typeof serialized === "string" && serialized.startsWith("__CHANNEL__:")
+            ? Number(serialized.slice("__CHANNEL__:".length))
+            : null;
+        const emit = channelId === null ? undefined : callbacks.get(channelId);
+        if (typeof emit === "function") {
+          pullEvents.forEach((event, index) => emit({ index, message: event }));
+        }
+        return null;
+      }
+      if (cmd === "ai_delete_model") {
+        aiDeleteCalls += 1;
+        return null;
+      }
       if (cmd === "ai_get_policy") {
         return { remoteAllowed: false, localOnly: false, trustedLocalUrls: [...trustedLocalUrls] };
       }
@@ -279,6 +301,12 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       queueTrustedLocalUrls(urls: string[]) {
         trustedLocalUrls = urls;
+      },
+      queuePullEvents(events: unknown[]) {
+        pullEvents = events;
+      },
+      aiDeleteCallCount() {
+        return aiDeleteCalls;
       },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);

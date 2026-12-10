@@ -84,6 +84,21 @@
             <button type="button" :disabled="probingName === model.name" @click="probe(model)">
               {{ probingName === model.name ? "Probing..." : "Probe" }}
             </button>
+            <button type="button" @click="deleteModel(model)">Delete</button>
+            <span v-if="pullProgress[model.name]" class="local-model-pull-progress">
+              {{ pullProgress[model.name].status }}
+              <template v-if="pullProgress[model.name].completed !== null">
+                {{ pullProgress[model.name].completed }}<template v-if="pullProgress[model.name].total !== null">/{{ pullProgress[model.name].total }}</template>
+              </template>
+            </span>
+            <button
+              v-if="activePull?.name === model.name"
+              type="button"
+              class="local-model-cancel-pull"
+              @click="cancelPull"
+            >
+              Cancel pull
+            </button>
           </td>
         </tr>
       </tbody>
@@ -146,9 +161,13 @@ const {
   isRuntimeEnabled,
   toggleRuntime,
   runtimeKindLabel,
+  pullProgress,
+  activePull,
   roleNames,
   load,
   probe,
+  cancelPull,
+  deleteModel,
   chooseRole,
   roleLabel,
   optionsFor,

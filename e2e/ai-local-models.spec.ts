@@ -150,6 +150,43 @@ test("the trust tick is absent for Ollama runtimes", async ({ page }) => {
   expect(await page.getByLabel(/keeps data on this device/).count()).toBe(0);
 });
 
+test("Pull again streams progress and completes", async ({ page }) => {
+  await page.evaluate((model) => {
+    window.__NEDITOR_E2E__.queueLocalModels([model]);
+    window.__NEDITOR_E2E__.queueLocalProbeHealth({
+      ok: false,
+      error: "wrong number of tensors; expected 316, got 314",
+      output: null,
+    });
+    window.__NEDITOR_E2E__.queuePullEvents([
+      { status: "downloading", total: 1000, completed: 500 },
+      { status: "success", total: 1000, completed: 1000 },
+    ]);
+  }, localModel({}));
+  await openLocalModels(page);
+  await page.getByRole("button", { name: "Probe" }).first().click();
+  await expect(page.getByText("wrong number of tensors; expected 316, got 314")).toBeVisible();
+  await page.getByRole("button", { name: "Pull again" }).click();
+  await expect(page.getByText(/success 1000\/1000/)).toBeVisible();
+});
+
+test("Delete confirms with the model size before deleting", async ({ page }) => {
+  const dialogs: string[] = [];
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.message());
+    await dialog.accept();
+  });
+  await page.evaluate((model) => {
+    window.__NEDITOR_E2E__.queueLocalModels([model]);
+  }, localModel({}));
+  await openLocalModels(page);
+  await page.getByRole("button", { name: "Delete" }).first().click();
+  await expect.poll(() => page.evaluate(() => window.__NEDITOR_E2E__.aiDeleteCallCount())).toBe(1);
+  expect(dialogs.length).toBe(1);
+  expect(dialogs[0]).toContain("llama3.1:8b");
+  expect(dialogs[0]).toContain("4.7 GB");
+});
+
 test("no server shows the optional empty state", async ({ page }) => {
   await page.evaluate(() => {
     window.__NEDITOR_E2E__.setLocalModelsAvailable(false);
