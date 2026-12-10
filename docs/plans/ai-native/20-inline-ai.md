@@ -37,6 +37,7 @@ Offsets are UTF-16 in TypeScript. The model never writes to the document: it ret
   2. `reduceRun(state: RunState, event: RunEvent): RunState`. Legal transitions: `preparing` + `started` to `streaming`; `streaming` + `delta` appends; `streaming` + `proposed` to `review`; `review` + `hunk` updates one hunk; `review` + `finish` to `done` with `applied` when every hunk is accepted, `rejected` when none is, else `partial`; `preparing` or `streaming` + `cancel` to `cancelled`; `preparing` or `streaming` + `fail` to `error`. Every other pair throws `Error("illegal run transition: <s> + <e>")`.
 - **Tests:** `tests/ai-run-reducer.test.ts`: each legal transition; a table of illegal pairs throws; `finish` yields `applied`, `partial`, `rejected`
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ### I01.2 Add the AI run store and default scope
 - **Milestone:** M3

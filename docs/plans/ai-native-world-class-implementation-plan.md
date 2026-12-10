@@ -219,7 +219,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 
 | Task | Title | After |
 | --- | --- | --- |
-| I01.1 | Define run types and the run reducer | F02 |
+| I01.1 | Define run types and the run reducer (done) | F02 |
 | I01.2 | Add the AI run store and default scope | I01.1, F04 |
 | I02.1 | Estimate tokens and truncate on boundaries | F02 |
 | I04.1 | Compute hunks and plan a safe apply | I01.1, F04 |
