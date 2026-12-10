@@ -205,6 +205,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   3. A schema goes in `format`. `done_reason: "length"` maps to `MaxTokens`. Discard `message.thinking`. Strip `<think>...</think>` from content with a stateful filter that works across chunk boundaries.
 - **Tests:** `#[cfg(test)]` in `ollama.rs`: replay fixture; think tag split across three frames; bucket edges
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R02.5 List models and drop hardcoded ids
 - **Milestone:** M2
