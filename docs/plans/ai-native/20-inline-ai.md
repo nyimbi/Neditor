@@ -120,6 +120,7 @@ Parts never overlap: `before` and `after` are cut from the section text and `sec
   5. For `document` scope, if the whole redacted document fits the budget left after `instruction`, it is the `target` and no other document part is built.
 - **Tests:** `tests/ai-context.test.ts`: property test with a seeded generator over 500 random documents (total never exceeds budget, parts do not overlap, target intact, same input gives deep-equal output); redacted text absent for remote with `ZZ-CANARY-REDACT`; `ai.redacted`; `ai.targetTooLarge`; 20,000-line document builds in under 50 ms p95 over 20 runs
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ### I02.3 Feed reviewed memory into the rules part
 - **Milestone:** M4
