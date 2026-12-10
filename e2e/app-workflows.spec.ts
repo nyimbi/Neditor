@@ -2284,7 +2284,7 @@ test("supports keyboard-only operation for deep workbench controls", async ({ pa
   await expect(page.getByLabel("Search commands, headings, citations, glossary, index terms, or enter an AI instruction")).toBeFocused();
   await page.keyboard.type("Show document outline");
   await page.keyboard.press("Tab");
-  await expect(commandDialog.getByRole("button", { name: /Show document outline Navigate/ })).toBeFocused();
+  await expect(commandDialog.getByRole("button", { name: /Show document outline View/ })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(commandDialog).toBeHidden();
   await expectPanel(page, "outline");
@@ -3362,12 +3362,12 @@ test("folds and unfolds Markdown sections from toolbar and commands", async ({ p
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Fold all sections");
-  await page.getByRole("button", { name: /Fold all sections Navigate/ }).click();
+  await page.getByRole("button", { name: /Fold all sections View/ }).click();
   await expect.poll(async () => foldedPlaceholders.count()).toBeGreaterThan(0);
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Unfold all sections");
-  await page.getByRole("button", { name: /Unfold all sections Navigate/ }).click();
+  await page.getByRole("button", { name: /Unfold all sections View/ }).click();
   await expect(foldedPlaceholders).toHaveCount(0);
   await expect(page.locator(".cm-line").filter({ hasText: "Second foldable section paragraph." })).toBeVisible();
 });
@@ -3919,7 +3919,7 @@ test("manages transform templates and inserts reusable workflows", async ({ page
   await page.reload();
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Custom Safety Margin");
-  await page.getByRole("button", { name: "Insert Custom Safety Margin template Template Business" }).click();
+  await page.getByRole("button", { name: "Insert Custom Safety Margin template Format" }).click();
   await expect.poll(() => editorText(page)).toContain("Margin: {{=margin_units}} units");
 });
 

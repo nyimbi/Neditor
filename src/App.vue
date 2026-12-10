@@ -7214,7 +7214,7 @@ const commandToolbarDefinitions = [
 ];
 const toolbarCollapseRowDefinitions = [...commandToolbarDefinitions.map((row) => ({ id: row.id, label: row.label })), { id: "view", label: "View" }];
 const toolbarCollapseRowIds = toolbarCollapseRowDefinitions.map((row) => row.id);
-useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard, openAgentWorkspace, captureAgentMemoryFromCurrentDocument, insertAgentDocumentMemoryPack, startAiDocumentCreation, openDocumentWizardHub, openDocsLiveFromOutline, openDeepResearch, insertDeepResearchConflictReview, insertDeepResearchSourceQualityReview, insertDeepResearchAuditPacket, openAiPaste, openDocsLive, augmentSelectionOrContinueWriting, openDocsLiveHistory, appendLatestDocsLiveDraft, copyLatestDocsLiveDraft, insertLatestDocsLiveReviewPacket, copyLatestDocsLiveReviewPacket, commandQuery: () => commandQuery.value, openStartWorkspace, insertStartWorkspaceChecklist, openHelp, openGuidedDemo, openShowcaseDocument });
+useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard, openAgentWorkspace, captureAgentMemoryFromCurrentDocument, insertAgentDocumentMemoryPack, startAiDocumentCreation, openDocumentWizardHub, openDocsLiveFromOutline, openDeepResearch, insertDeepResearchConflictReview, insertDeepResearchSourceQualityReview, insertDeepResearchAuditPacket, openAiPaste, openDocsLive, augmentSelectionOrContinueWriting, openDocsLiveHistory, appendLatestDocsLiveDraft, copyLatestDocsLiveDraft, insertLatestDocsLiveReviewPacket, copyLatestDocsLiveReviewPacket, commandQuery: () => commandQuery.value, openStartWorkspace, insertStartWorkspaceChecklist, openHelp, openGuidedDemo, openShowcaseDocument, runQualityReview, insertQualityImprovementReport, insertAccessibilityQaReport, refreshReviewEvidenceSnapshot, insertReviewEvidenceAudit, insertClaimEvidenceMatrix, openQualityAgent, openBrandKitManager, applyBrandKitPreset, brandKitPresets, openLayoutAdvisor, applyCoverBuilderMetadata, insertCoverBuilderSection, showOutline, planDocumentOutline, openTransformTemplates, openChartDesigner, insertDesignedChart, loadSelectedTableIntoChartDesigner, openDatabaseProfiles, insertActiveDatabaseProfileSqlTransform, insertSqlTransformTemplate, openTransformInstaller, transformTemplates: () => allTransformTemplates.value, insertTransformTemplate, openFolder, saveWorkspace, insertActiveDocumentSetManifest, snapshotActive, deployCliGlobally, openConfigurationSetup, openAccessibilityQaPanel, startGoogleSignIn, selectConfigurationSection, readSelectionAloud, readDocumentAloud, checkTtsRuntime, downloadSelectedTtsModel, copyTtsModelDownloadCommand, stopReadingAloud, hasTtsModelDownload: () => Boolean(ttsModelDownloadPlan.value), loadTableTextCellAtCursor, importTableFromSpreadsheet, exportSelectedTable, openTableEditor, loadTableAtCursor, editSelectedTableInMarkdownText, goToSelectedTableSource, refreshDataSourcesPreview, insertDataRefreshAudit, createTableDraft, applyTableDraft, updateTableDraftFromSourceText, applyTableSourceEdit });
 const commandToolbarRows = computed<CommandToolbarRow[]>(() => {
   const byId = new Map(commandBarGroups.value.map((group) => [group.id, group]));
   return commandToolbarDefinitions.map((row) => ({
@@ -10487,116 +10487,11 @@ function openDeepResearch(topic = "") {
 }
 
 const commands = computed<CommandPaletteCommand[]>(() => [
-  { name: "Open folder", group: "Workspace", run: () => void openFolder() },
-  { name: "Save workspace", group: "Workspace", run: () => void saveWorkspace() },
-  {
-    name: "Deploy CLI Globally",
-    group: "Settings",
-    description: "Install the packaged ned command into a user-level command directory so terminal windows can run it.",
-    keywords: ["cli", "terminal", "ned", "path", "global", "deploy", "install"],
-    run: () => void deployCliGlobally(),
-  },
-  { name: "Insert document set manifest", group: "Workspace", run: () => insertActiveDocumentSetManifest() },
   { name: "Insert RFP submission checklist", group: "Templates", description: "Insert deadline, page-limit, attachment, annex, language, placeholder, and evidence gates for the analyzed RFP.", keywords: ["rfp", "submission checklist", "annex", "attachments", "compliance"], run: () => insertRfpSubmissionChecklist() },
-  { name: "Zen: Enter", group: "Workflow", keywords: ["zen", "focus", "distraction-free", "minimalist", "full screen", "writing mode"], run: () => { store.zenMode = true; } },
-  { name: "Zen: Exit", group: "Workflow", keywords: ["zen", "exit", "restore", "interface", "distraction-free"], run: () => { store.zenMode = false; } },
-  { name: "Create snapshot", group: "Versioning", run: () => void snapshotActive() },
-  { name: "Refresh Git diff", group: "Versioning", run: () => void store.refreshGitDiff() },
-  { name: "Commit document", group: "Versioning", run: () => void store.commitActive() },
-  { name: "Tag release", group: "Versioning", run: () => void store.tagActiveRelease() },
-  { name: "Read selected text aloud", group: "Writing Tools", keywords: ["tts", "speech", "supertonic", "macos say", "voice"], run: () => readSelectionAloud() },
-  { name: "Read document aloud", group: "Writing Tools", keywords: ["tts", "speech", "full document", "supertonic", "macos say"], run: () => readDocumentAloud() },
-  { name: "Check text to speech runtime", group: "Writing Tools", keywords: ["tts", "speech", "supertonic", "macos say", "setup"], run: () => checkTtsRuntime() },
   ...(ttsModelDownloadPlan.value
     ? [
-        { name: "Download selected TTS model", group: "Writing Tools", keywords: ["tts", "speech", "supertonic", "model", "download"], run: () => downloadSelectedTtsModel() },
-        { name: "Copy TTS model download details", group: "Writing Tools", keywords: ["tts", "speech", "supertonic", "model", "storage"], run: () => copyTtsModelDownloadCommand() },
       ]
     : []),
-  { name: "Stop reading aloud", group: "Writing Tools", keywords: ["tts", "speech", "stop"], run: () => stopReadingAloud() },
-  {
-    name: "Open configuration setup wizard",
-    group: "Settings",
-    description: "Configure business identity, LLM access, local agents, voice runtime, exports, transforms, and release gates.",
-    keywords: ["setup", "configuration", "llm", "openai", "claude code", "codex", "google antigravity", "opencode", "api key"],
-    run: () => openConfigurationSetup(),
-  },
-  {
-    name: "Open accessibility QA",
-    group: "Settings",
-    description: "Review keyboard, screen-reader, contrast, motion, hover-help, status, and manual sign-off readiness.",
-    keywords: ["accessibility", "screen reader", "voiceover", "keyboard", "contrast", "reduced motion", "a11y"],
-    run: () => openAccessibilityQaPanel(),
-  },
-  { name: "Run transforms", group: "Transforms", run: () => void store.compileActive() },
-  {
-    name: "Install transform handlers",
-    group: "Transforms",
-    description: "Open the configurator installer for Graphviz, D2, PlantUML, Pikchr, and SQLite handlers.",
-    keywords: ["download", "install", "handlers", "graphviz", "d2", "plantuml", "pikchr", "sqlite"],
-    run: () => openTransformInstaller(),
-  },
-  { name: "Show document outline", group: "Navigate", run: () => showOutline() },
-  { name: "Open outline mode", group: "Navigate", run: () => (store.mode = "outline") },
-  { name: "Open outline library", group: "Templates", description: "Browse built-in and custom document outlines, then load one into the planner or Docs Live.", run: () => planDocumentOutline() },
-  { name: "Plan document from outline", group: "Navigate", run: () => planDocumentOutline() },
-  { name: "Fold all sections", group: "Navigate", run: () => runEditorCommand(foldAll) },
-  { name: "Unfold all sections", group: "Navigate", run: () => runEditorCommand(unfoldAll) },
-  { name: "Run QA recommendations", group: "Quality", description: "Scan the current document for quality assurance and quality improvement recommendations.", keywords: ["quality assurance", "quality improvement", "qa", "recommendations"], run: () => runQualityReview() },
-  { name: "Insert QA improvement report", group: "Quality", description: "Insert a Markdown report of the current quality recommendations.", keywords: ["quality report", "qa report", "review"], run: () => insertQualityImprovementReport() },
-  { name: "Insert export visual QA review report", group: "Quality", description: "Insert target-specific visual QA, readiness, manifest, and output evidence.", keywords: ["visual qa", "export qa", "output proof", "delivery review"], run: () => insertExportVisualQaReport() },
-  { name: "Insert accessibility QA report", group: "Quality", description: "Insert accessibility QA status and manual screen-reader review actions.", keywords: ["accessibility", "screen reader", "a11y", "voiceover", "qa report"], run: () => insertAccessibilityQaReport() },
-  { name: "Refresh evidence and approval review", group: "Quality", description: "Build a claim inventory, approval metadata gate, unresolved comment queue, and reviewer-agent action list.", keywords: ["claim inventory", "evidence", "approval gate", "citation", "reviewer"], run: () => refreshReviewEvidenceSnapshot() },
-  { name: "Insert evidence and approval audit", group: "Quality", description: "Insert the current claim inventory and approval gate review as Markdown.", keywords: ["evidence audit", "approval audit", "claim inventory"], run: () => insertReviewEvidenceAudit() },
-  { name: "Insert claim-source evidence matrix", group: "Quality", description: "Match extracted claims to saved source-library citations and insert a review matrix.", keywords: ["claim source matrix", "claim evidence", "source library", "citation"], run: () => insertClaimEvidenceMatrix() },
-  { name: "Improve document with agent", group: "Quality", description: "Open an AI agent workflow seeded with current QA findings.", keywords: ["improve", "humanize", "quality", "agent"], run: () => openQualityAgent() },
-  { name: "Open table editor", group: "Tables", run: () => openTableEditor() },
-  {
-    name: "Edit table at cursor",
-    group: "Tables",
-    description: "Load the Markdown table under the cursor or selection into the visual table editor.",
-    keywords: ["table", "edit table", "source table", "markdown table", "spreadsheet"],
-    run: () => loadTableAtCursor(),
-  },
-  {
-    name: "Edit table in Markdown text",
-    group: "Tables",
-    description: "Select the exact Markdown source lines for the active table so direct text edits sync back into the visual grid.",
-    keywords: ["table", "edit table", "source table", "markdown text", "pipe table"],
-    run: () => editSelectedTableInMarkdownText(),
-  },
-  {
-    name: "Go to source table",
-    group: "Tables",
-    description: "Jump from the selected visual table draft back to its source Markdown table lines.",
-    keywords: ["table", "source", "markdown table", "jump"],
-    run: () => goToSelectedTableSource(),
-  },
-  {
-    name: "Refresh data sources",
-    group: "Tables",
-    description: "Recompile front matter CSV, TSV, JSON, YAML, and XLSX data sources and update refresh status.",
-    keywords: ["data source", "refresh", "csv", "xlsx", "stale data", "front matter"],
-    run: () => refreshDataSourcesPreview(),
-  },
-  {
-    name: "Insert data refresh audit",
-    group: "Tables",
-    description: "Insert an auditable source-by-source data refresh checklist into the document.",
-    keywords: ["data source", "refresh audit", "stale data", "verification", "front matter"],
-    run: () => insertDataRefreshAudit(),
-  },
-  {
-    name: "Create new table draft",
-    group: "Tables",
-    description: "Start a structured table draft in the visual grid before inserting it into Markdown.",
-    keywords: ["table", "new table", "visual table", "grid"],
-    run: () => {
-      store.sidebar = "tables";
-      createTableDraft();
-    },
-  },
-  { name: "Open transform templates", group: "Transforms", run: () => openTransformTemplates() },
   {
     name: "Open template pack marketplace",
     group: "Templates",
@@ -10618,59 +10513,7 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     keywords: ["template pack", "manifest", "usage guidance", "placeholders"],
     run: () => insertCurrentTemplatePackManifest(),
   },
-  {
-    name: "Open chart designer",
-    group: "Transforms",
-    description: "Create board-ready chart blocks with titles, data, targets, source notes, palettes, and selected Markdown table import.",
-    keywords: ["chart", "graph", "business chart", "kpi", "scorecard", "table to chart"],
-    run: () => openChartDesigner(),
-  },
-  {
-    name: "Insert designed chart",
-    group: "Transforms",
-    description: "Insert the current chart designer block into the active document.",
-    keywords: ["chart", "insert chart", "visual data", "scorecard"],
-    run: () => insertDesignedChart(),
-  },
-  {
-    name: "Load selected table into chart designer",
-    group: "Transforms",
-    description: "Convert the selected or current Markdown table into chart designer data.",
-    keywords: ["chart", "table", "selected table", "markdown table", "visual data"],
-    run: () => loadSelectedTableIntoChartDesigner(),
-  },
-  {
-    name: "Configure Google Docs sign-in",
-    group: "Settings",
-    description: "Open Google Docs OAuth setup for browser sign-in and session token handling.",
-    keywords: ["google", "docs", "drive", "oauth", "sign in", "token"],
-    run: () => {
-      store.sidebar = "settings";
-      selectConfigurationSection("google-auth");
-    },
-  },
-  {
-    name: "Sign in with Google",
-    group: "Settings",
-    description: "Start the Google browser authorization flow for Docs and Drive access.",
-    keywords: ["google", "login", "oauth", "token", "docs", "drive"],
-    run: () => startGoogleSignIn(),
-  },
   { name: "Set up business identity", group: "Templates", run: () => openBusinessProfile() },
-  {
-    name: "Open brand kit presets",
-    group: "Layout",
-    description: "Apply business-document brand, page design, watermark, cover, and export defaults.",
-    keywords: ["brand", "brand kit", "page design", "layout preset", "watermark", "cover", "business document"],
-    run: () => openBrandKitManager(),
-  },
-  ...brandKitPresets.map((preset) => ({
-    name: `Apply brand kit: ${preset.label}`,
-    group: "Layout",
-    description: preset.summary,
-    keywords: ["brand", "brand kit", "page design", preset.id, ...preset.bestFor],
-    run: () => applyBrandKitPreset(preset),
-  })),
   { name: "Insert company contact block", group: "Templates", run: () => insertBusinessSnippet(businessDocumentSnippets[0]) },
   ...businessDocumentTemplates.map((template) => ({
     name: `Wizard: ${template.label}`,
@@ -10702,46 +10545,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     keywords: ["callout", "admonition", preset.calloutType, preset.tone, ...preset.bestFor],
     run: () => insertCalloutPreset(preset),
   })),
-  { name: "Edit table cell at cursor", group: "Writing Tools", keywords: ["table", "cell", "markdown", "text"], run: () => loadTableTextCellAtCursor() },
-  {
-    name: "Apply table grid to Markdown text",
-    group: "Tables",
-    description: "Write the current visual table grid back to the loaded Markdown source table.",
-    keywords: ["table", "grid to text", "two way", "markdown table", "apply table"],
-    run: () => applyTableDraft(),
-  },
-  {
-    name: "Sync Markdown table text to grid",
-    group: "Tables",
-    description: "Parse the editable Markdown source block and update the visual table grid preview.",
-    keywords: ["table", "text to grid", "source to grid", "two way", "pipe table"],
-    run: () => updateTableDraftFromSourceText(),
-  },
-  {
-    name: "Apply Markdown table source text",
-    group: "Tables",
-    description: "Parse and write the edited Markdown source block into the document.",
-    keywords: ["table", "apply source text", "markdown text", "pipe table"],
-    run: () => applyTableSourceEdit(),
-  },
-  { name: "Import CSV or XLSX table", group: "Writing Tools", keywords: ["table", "spreadsheet", "csv", "xlsx", "excel"], run: () => importTableFromSpreadsheet() },
-  { name: "Export selected table to CSV", group: "Writing Tools", keywords: ["table", "spreadsheet", "csv", "export"], run: () => exportSelectedTable("csv") },
-  { name: "Export selected table to XLSX", group: "Writing Tools", keywords: ["table", "spreadsheet", "xlsx", "excel", "export"], run: () => exportSelectedTable("xlsx") },
-  {
-    name: "Open safe database profiles",
-    group: "Transforms",
-    description: "Configure reusable SQL database profiles without storing secrets in documents.",
-    keywords: ["database", "sql", "profile", "secrets", "sqlite", "postgres"],
-    run: () => openDatabaseProfiles(),
-  },
-  {
-    name: "Insert SQL from safe database profile",
-    group: "Transforms",
-    description: "Insert a SQL transform scaffold using the selected safe database profile.",
-    keywords: ["database", "sql", "profile", "query", "readonly"],
-    run: () => insertActiveDatabaseProfileSqlTransform(),
-  },
-  { name: "Insert SQL transform", group: "Transforms", keywords: ["sql", "database", "sqlite", "query", "table"], run: () => insertSqlTransformTemplate() },
   { name: "Insert cover figure", group: "Snippet", run: () => insertFigureSnippet() },
   ...figureCropPositions
     .filter((position) => position !== "center")
@@ -10761,10 +10564,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
   { name: "Insert list of tables", group: "Snippet", run: () => insertBlock(listOfTablesSnippet) },
   { name: "Insert glossary section", group: "Snippet", run: () => insertBlock(glossarySectionSnippet) },
   { name: "Insert glossary", group: "Snippet", run: () => insertBlock(glossarySnippet) },
-  { name: "Open professional cover builder", group: "Layout", description: "Open the business cover builder for title, client, status, version, and confidentiality.", keywords: ["cover", "title page", "client", "confidential"], run: () => openLayoutAdvisor() },
-  { name: "Apply cover metadata", group: "Layout", description: "Write professional cover metadata to front matter and enable cover page export.", keywords: ["cover", "metadata", "front matter"], run: () => applyCoverBuilderMetadata() },
-  { name: "Insert professional cover section", group: "Layout", description: "Insert a Markdown cover section with title, client, version, status, and page break.", keywords: ["cover", "title page", "page break"], run: () => insertCoverBuilderSection() },
-  { name: "Open Layout Advisor", group: "Layout", description: "Review column, wide-table, gutter, and section-reset recommendations before export.", keywords: ["layout", "columns", "wide tables", "gutter", "landscape", "advisor"], run: () => openLayoutAdvisor() },
   ...documentLayoutPresets.map((preset) => ({
     name: preset.commandName,
     group: "Layout",
@@ -10775,11 +10574,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
   { name: "Insert layout directive", group: "Snippet", run: () => insertBlock(layoutSnippet) },
   { name: "Insert review comment", group: "Snippet", run: () => insertBlock(commentSnippet) },
   { name: "Insert AI source", group: "Snippet", run: () => insertBlock(aiSnippet) },
-  ...allTransformTemplates.value.map((template) => ({
-    name: `Insert ${template.name} template`,
-    group: `Template ${template.category}`,
-    run: () => insertTransformTemplate(template),
-  })),
   {
     name: active.value.pinned ? "Unpin active tab" : "Pin active tab",
     group: "Workspace",

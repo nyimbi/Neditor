@@ -1,8 +1,11 @@
-import { onScopeDispose } from "vue";
+import { onScopeDispose, watch } from "vue";
 import { addCursorAbove, addCursorBelow } from "@codemirror/commands";
+import { foldAll, unfoldAll } from "@codemirror/language";
 import { findNext, findPrevious, openSearchPanel, replaceAll, replaceNext, selectNextOccurrence } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
 import { registerCommand, type Command } from "../lib/commands/registry";
+import type { BrandKitPreset } from "../lib/brandKitPresets";
+import type { TransformTemplate } from "../lib/transformTemplates";
 import { useDocumentsStore } from "../stores/documents";
 
 export interface AppCommandDependencies {
@@ -63,6 +66,60 @@ export interface AppCommandDependencies {
   openHelp: (topic?: string) => void;
   openGuidedDemo: () => void;
   openShowcaseDocument: () => Promise<void>;
+  runQualityReview: () => void;
+  insertQualityImprovementReport: () => void;
+  insertAccessibilityQaReport: () => void;
+  refreshReviewEvidenceSnapshot: () => void;
+  insertReviewEvidenceAudit: () => void;
+  insertClaimEvidenceMatrix: () => void;
+  openQualityAgent: () => void;
+  openBrandKitManager: () => void;
+  applyBrandKitPreset: (preset: BrandKitPreset) => void;
+  brandKitPresets: ReadonlyArray<BrandKitPreset>;
+  openLayoutAdvisor: () => void;
+  applyCoverBuilderMetadata: () => void;
+  insertCoverBuilderSection: () => void;
+  showOutline: () => void;
+  planDocumentOutline: () => void;
+  openTransformTemplates: () => void;
+  openChartDesigner: () => void;
+  insertDesignedChart: () => void;
+  loadSelectedTableIntoChartDesigner: () => void;
+  openDatabaseProfiles: () => void;
+  insertActiveDatabaseProfileSqlTransform: () => void;
+  insertSqlTransformTemplate: () => void;
+  openTransformInstaller: () => void;
+  transformTemplates: () => ReadonlyArray<TransformTemplate>;
+  insertTransformTemplate: (template: TransformTemplate) => void;
+  openFolder: () => Promise<void>;
+  saveWorkspace: () => Promise<void>;
+  insertActiveDocumentSetManifest: () => void;
+  snapshotActive: () => Promise<void>;
+  deployCliGlobally: () => Promise<void>;
+  openConfigurationSetup: () => void;
+  openAccessibilityQaPanel: () => void;
+  startGoogleSignIn: () => Promise<void>;
+  selectConfigurationSection: (id: string) => void;
+  readSelectionAloud: () => Promise<void>;
+  readDocumentAloud: () => Promise<void>;
+  checkTtsRuntime: () => Promise<void>;
+  downloadSelectedTtsModel: () => Promise<void>;
+  copyTtsModelDownloadCommand: () => Promise<void>;
+  stopReadingAloud: () => Promise<void>;
+  hasTtsModelDownload: () => boolean;
+  loadTableTextCellAtCursor: () => void;
+  importTableFromSpreadsheet: () => Promise<void>;
+  exportSelectedTable: (format: "csv" | "xlsx") => Promise<void>;
+  openTableEditor: () => void;
+  loadTableAtCursor: () => void;
+  editSelectedTableInMarkdownText: () => void;
+  goToSelectedTableSource: () => void;
+  refreshDataSourcesPreview: () => Promise<void>;
+  insertDataRefreshAudit: () => void;
+  createTableDraft: () => void;
+  applyTableDraft: () => void;
+  updateTableDraftFromSourceText: () => void;
+  applyTableSourceEdit: () => void;
 }
 
 function defineCommand(command: Omit<Command, "enabled">): Command {
@@ -839,7 +896,634 @@ export function useAppCommands(deps: AppCommandDependencies): void {
         run: () => deps.openHelp("keyboard-shortcuts"),
       }),
     ),
+    registerCommand(
+      defineCommand({
+        id: "quality.runRecommendations",
+        title: "Run QA recommendations",
+        category: "Review",
+        description: "Scan the current document for quality assurance and quality improvement recommendations.",
+        keywords: ["quality assurance", "quality improvement", "qa", "recommendations"],
+        run: () => deps.runQualityReview(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "quality.insertImprovementReport",
+        title: "Insert QA improvement report",
+        category: "Review",
+        description: "Insert a Markdown report of the current quality recommendations.",
+        keywords: ["quality report", "qa report", "review"],
+        run: () => deps.insertQualityImprovementReport(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "quality.insertExportVisualQaReport",
+        title: "Insert export visual QA review report",
+        category: "Review",
+        description: "Insert target-specific visual QA, readiness, manifest, and output evidence.",
+        keywords: ["visual qa", "export qa", "output proof", "delivery evidence"],
+        run: () => deps.insertExportVisualQaReport(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "quality.insertAccessibilityQaReport",
+        title: "Insert accessibility QA report",
+        category: "Review",
+        description: "Insert accessibility QA status and manual screen-reader review actions.",
+        keywords: ["accessibility", "screen reader", "a11y", "voiceover", "qa report"],
+        run: () => deps.insertAccessibilityQaReport(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "quality.refreshEvidenceReview",
+        title: "Refresh evidence and approval review",
+        category: "Review",
+        description: "Build a claim inventory, approval metadata gate, unresolved comment queue, and reviewer-agent action list.",
+        keywords: ["claim inventory", "approval metadata", "reviewer agent", "evidence review"],
+        run: () => deps.refreshReviewEvidenceSnapshot(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "quality.insertEvidenceAudit",
+        title: "Insert evidence and approval audit",
+        category: "Review",
+        description: "Insert the current claim inventory and approval gate review as Markdown.",
+        keywords: ["evidence audit", "approval audit", "claim inventory"],
+        run: () => deps.insertReviewEvidenceAudit(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "quality.insertClaimEvidenceMatrix",
+        title: "Insert claim-source evidence matrix",
+        category: "Review",
+        description: "Match extracted claims to saved source-library citations and insert a review matrix.",
+        keywords: ["claim source matrix", "claim evidence", "source library"],
+        run: () => deps.insertClaimEvidenceMatrix(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "quality.improveWithAgent",
+        title: "Improve document with agent",
+        category: "Review",
+        description: "Open an AI agent workflow seeded with current QA findings.",
+        keywords: ["improve", "humanize", "quality", "agent"],
+        run: () => deps.openQualityAgent(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "layout.openBrandKit",
+        title: "Open brand kit presets",
+        category: "View",
+        keywords: ["brand", "kit", "presets"],
+        run: () => deps.openBrandKitManager(),
+      }),
+    ),
+    ...deps.brandKitPresets.map((preset) =>
+      registerCommand(
+        defineCommand({
+          id: `layout.brandKit.${preset.id}`,
+          title: `Apply brand kit: ${preset.label}`,
+          category: "View",
+          keywords: ["brand kit", "preset", preset.label.toLowerCase()],
+          run: () => deps.applyBrandKitPreset(preset),
+        }),
+      ),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "layout.openCoverBuilder",
+        title: "Open professional cover builder",
+        category: "View",
+        keywords: ["cover", "builder"],
+        run: () => deps.openLayoutAdvisor(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "layout.applyCoverMetadata",
+        title: "Apply cover metadata",
+        category: "View",
+        keywords: ["cover", "metadata"],
+        run: () => deps.applyCoverBuilderMetadata(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "layout.insertCoverSection",
+        title: "Insert professional cover section",
+        category: "View",
+        keywords: ["cover", "section"],
+        run: () => deps.insertCoverBuilderSection(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "layout.openAdvisor",
+        title: "Open Layout Advisor",
+        category: "View",
+        keywords: ["layout", "advisor"],
+        run: () => deps.openLayoutAdvisor(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "navigate.showOutline",
+        title: "Show document outline",
+        category: "View",
+        keywords: ["outline"],
+        run: () => deps.showOutline(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "navigate.openOutlineMode",
+        title: "Open outline mode",
+        category: "View",
+        keywords: ["outline", "mode"],
+        run: () => {
+          store.mode = "outline";
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "navigate.openOutlineLibrary",
+        title: "Open outline library",
+        category: "View",
+        description: "Browse built-in and custom document outlines, then load one into the planner or Docs Live.",
+        keywords: ["outline", "library", "templates"],
+        run: () => deps.planDocumentOutline(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "navigate.planFromOutline",
+        title: "Plan document from outline",
+        category: "View",
+        keywords: ["outline", "plan"],
+        run: () => deps.planDocumentOutline(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "navigate.foldAll",
+        title: "Fold all sections",
+        category: "View",
+        keywords: ["fold", "collapse"],
+        run: () => deps.runEditorCommand(foldAll),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "navigate.unfoldAll",
+        title: "Unfold all sections",
+        category: "View",
+        keywords: ["unfold", "expand"],
+        run: () => deps.runEditorCommand(unfoldAll),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.run",
+        title: "Run transforms",
+        category: "Format",
+        keywords: ["transform", "compile"],
+        run: () => void store.compileActive(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.installHandlers",
+        title: "Install transform handlers",
+        category: "Format",
+        description: "Open the configurator installer for Graphviz, D2, PlantUML, Pikchr, and SQLite handlers.",
+        keywords: ["download", "install", "handlers", "graphviz", "d2", "plantuml", "pikchr", "sqlite"],
+        run: () => deps.openTransformInstaller(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.openTemplates",
+        title: "Open transform templates",
+        category: "Format",
+        keywords: ["transform", "templates"],
+        run: () => deps.openTransformTemplates(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.openChartDesigner",
+        title: "Open chart designer",
+        category: "Format",
+        keywords: ["chart", "designer"],
+        run: () => deps.openChartDesigner(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.insertDesignedChart",
+        title: "Insert designed chart",
+        category: "Format",
+        keywords: ["chart", "insert"],
+        run: () => deps.insertDesignedChart(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.loadTableIntoChartDesigner",
+        title: "Load selected table into chart designer",
+        category: "Format",
+        keywords: ["chart", "table"],
+        run: () => deps.loadSelectedTableIntoChartDesigner(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.openDatabaseProfiles",
+        title: "Open safe database profiles",
+        category: "Format",
+        keywords: ["database", "profiles", "sql"],
+        run: () => deps.openDatabaseProfiles(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.insertDatabaseSql",
+        title: "Insert SQL from safe database profile",
+        category: "Format",
+        keywords: ["database", "sql", "insert"],
+        run: () => deps.insertActiveDatabaseProfileSqlTransform(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "transform.insertSqlTemplate",
+        title: "Insert SQL transform",
+        category: "Format",
+        keywords: ["sql", "transform"],
+        run: () => deps.insertSqlTransformTemplate(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "workspace.openFolder",
+        title: "Open folder",
+        category: "File",
+        keywords: ["workspace", "folder"],
+        run: () => void deps.openFolder(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "workspace.save",
+        title: "Save workspace",
+        category: "File",
+        keywords: ["workspace", "save"],
+        run: () => void deps.saveWorkspace(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "workspace.insertDocumentSetManifest",
+        title: "Insert document set manifest",
+        category: "File",
+        keywords: ["document set", "manifest"],
+        run: () => deps.insertActiveDocumentSetManifest(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "versioning.createSnapshot",
+        title: "Create snapshot",
+        category: "File",
+        keywords: ["snapshot", "version"],
+        run: () => void deps.snapshotActive(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "versioning.refreshGitDiff",
+        title: "Refresh Git diff",
+        category: "File",
+        keywords: ["git", "diff"],
+        run: () => void store.refreshGitDiff(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "versioning.commitDocument",
+        title: "Commit document",
+        category: "File",
+        keywords: ["git", "commit"],
+        run: () => void store.commitActive(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "versioning.tagRelease",
+        title: "Tag release",
+        category: "File",
+        keywords: ["git", "tag", "release"],
+        run: () => void store.tagActiveRelease(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "workflow.zenEnter",
+        title: "Zen: Enter",
+        category: "View",
+        keywords: ["zen", "focus", "distraction-free", "minimalist", "full screen", "writing mode"],
+        run: () => {
+          store.zenMode = true;
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "workflow.zenExit",
+        title: "Zen: Exit",
+        category: "View",
+        keywords: ["zen", "exit", "focus"],
+        run: () => {
+          store.zenMode = false;
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "settings.deployCli",
+        title: "Deploy CLI Globally",
+        category: "View",
+        description: "Install the packaged ned command into a user-level command directory so terminal windows can run it.",
+        keywords: ["cli", "terminal", "ned", "path", "global", "deploy", "install"],
+        run: () => void deps.deployCliGlobally(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "settings.openConfigurationSetup",
+        title: "Open configuration setup wizard",
+        category: "View",
+        description: "Configure business identity, LLM access, local agents, voice runtime, exports, transforms, and release gates.",
+        keywords: ["setup", "configuration", "llm", "openai", "claude code", "codex", "google antigravity", "opencode", "api key"],
+        run: () => deps.openConfigurationSetup(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "settings.openAccessibilityQa",
+        title: "Open accessibility QA",
+        category: "View",
+        description: "Review keyboard, screen-reader, contrast, motion, hover-help, status, and manual sign-off readiness.",
+        keywords: ["accessibility", "screen reader", "voiceover", "keyboard", "contrast", "reduced motion", "a11y"],
+        run: () => deps.openAccessibilityQaPanel(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "settings.configureGoogleDocsSignIn",
+        title: "Configure Google Docs sign-in",
+        category: "View",
+        description: "Open Google Docs OAuth setup for browser sign-in and session token handling.",
+        keywords: ["google", "docs", "drive", "oauth", "sign in", "token"],
+        run: () => {
+          store.sidebar = "settings";
+          deps.selectConfigurationSection("google-auth");
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "settings.signInWithGoogle",
+        title: "Sign in with Google",
+        category: "View",
+        description: "Start the Google browser authorization flow for Docs and Drive access.",
+        keywords: ["google", "login", "oauth", "token", "docs", "drive"],
+        run: () => void deps.startGoogleSignIn(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "writing.readSelection",
+        title: "Read selected text aloud",
+        category: "Format",
+        keywords: ["tts", "speech", "supertonic", "macos say", "voice"],
+        run: () => void deps.readSelectionAloud(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "writing.readDocument",
+        title: "Read document aloud",
+        category: "Format",
+        keywords: ["tts", "speech", "full document", "supertonic", "macos say"],
+        run: () => void deps.readDocumentAloud(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "writing.checkTtsRuntime",
+        title: "Check text to speech runtime",
+        category: "Format",
+        keywords: ["tts", "speech", "supertonic", "macos say", "setup"],
+        run: () => void deps.checkTtsRuntime(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "writing.downloadTtsModel",
+        title: "Download selected TTS model",
+        category: "Format",
+        keywords: ["tts", "speech", "supertonic", "model", "download"],
+        run: () => {
+          if (deps.hasTtsModelDownload()) void deps.downloadSelectedTtsModel();
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "writing.copyTtsModelDownload",
+        title: "Copy TTS model download details",
+        category: "Format",
+        keywords: ["tts", "speech", "supertonic", "model", "storage"],
+        run: () => {
+          if (deps.hasTtsModelDownload()) void deps.copyTtsModelDownloadCommand();
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "writing.stopReading",
+        title: "Stop reading aloud",
+        category: "Format",
+        keywords: ["tts", "speech", "stop"],
+        run: () => void deps.stopReadingAloud(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.editCell",
+        title: "Edit table cell at cursor",
+        category: "Format",
+        keywords: ["table", "cell"],
+        run: () => deps.loadTableTextCellAtCursor(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.import",
+        title: "Import CSV or XLSX table",
+        category: "Insert",
+        keywords: ["table", "csv", "xlsx", "import"],
+        run: () => void deps.importTableFromSpreadsheet(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.exportCsv",
+        title: "Export selected table to CSV",
+        category: "Export",
+        keywords: ["table", "csv", "export"],
+        run: () => void deps.exportSelectedTable("csv"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.exportXlsx",
+        title: "Export selected table to XLSX",
+        category: "Export",
+        keywords: ["table", "xlsx", "export"],
+        run: () => void deps.exportSelectedTable("xlsx"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.openEditor",
+        title: "Open table editor",
+        category: "Insert",
+        keywords: ["table", "editor"],
+        run: () => deps.openTableEditor(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.editAtCursor",
+        title: "Edit table at cursor",
+        category: "Insert",
+        description: "Load the Markdown table under the cursor or selection into the visual table editor.",
+        keywords: ["table", "edit table", "source table", "markdown table", "spreadsheet"],
+        run: () => deps.loadTableAtCursor(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.editMarkdownText",
+        title: "Edit table in Markdown text",
+        category: "Insert",
+        keywords: ["table", "markdown", "text"],
+        run: () => deps.editSelectedTableInMarkdownText(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.goToSource",
+        title: "Go to source table",
+        category: "Insert",
+        keywords: ["table", "source"],
+        run: () => deps.goToSelectedTableSource(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.refreshDataSources",
+        title: "Refresh data sources",
+        category: "Insert",
+        keywords: ["table", "data source", "refresh"],
+        run: () => void deps.refreshDataSourcesPreview(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.insertDataRefreshAudit",
+        title: "Insert data refresh audit",
+        category: "Insert",
+        keywords: ["data source", "audit"],
+        run: () => deps.insertDataRefreshAudit(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.createDraft",
+        title: "Create new table draft",
+        category: "Insert",
+        description: "Start a structured table draft in the visual grid before inserting it into Markdown.",
+        keywords: ["table", "new table", "visual table", "grid"],
+        run: () => {
+          store.sidebar = "tables";
+          deps.createTableDraft();
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.applyDraft",
+        title: "Apply table grid to Markdown text",
+        category: "Insert",
+        keywords: ["table", "grid", "apply"],
+        run: () => deps.applyTableDraft(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.syncTextToGrid",
+        title: "Sync Markdown table text to grid",
+        category: "Insert",
+        keywords: ["table", "sync", "grid"],
+        run: () => deps.updateTableDraftFromSourceText(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "table.applySourceText",
+        title: "Apply Markdown table source text",
+        category: "Insert",
+        keywords: ["table", "source", "apply"],
+        run: () => deps.applyTableSourceEdit(),
+      }),
+    ),
   ];
+  const dynamicUnregisters: Array<() => void> = [];
+  watch(
+    deps.transformTemplates,
+    (templates) => {
+      for (const unregister of dynamicUnregisters) unregister();
+      dynamicUnregisters.length = 0;
+      for (const template of templates) {
+        dynamicUnregisters.push(
+          registerCommand(
+            defineCommand({
+              id: `transform.template.${template.id}`,
+              title: `Insert ${template.name} template`,
+              category: "Format",
+              keywords: ["transform", "template", template.name.toLowerCase()],
+              run: () => deps.insertTransformTemplate(template),
+            }),
+          ),
+        );
+      }
+    },
+    { immediate: true },
+  );
+  onScopeDispose(() => {
+    for (const unregister of dynamicUnregisters) unregister();
+  });
   onScopeDispose(() => {
     for (const unregister of unregisters) unregister();
   });
