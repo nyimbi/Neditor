@@ -18032,16 +18032,18 @@ async function sendPublishingPayload() {
   publishingBusy.value = true;
   try {
     const preview = publishingRequestPreview.value;
-    const response = await fetch(preview.url, {
+    const status = await invoke<number>("publish_send", {
+      url: preview.url,
       method: preview.method,
-      headers: preview.headers,
+      headers: Object.entries(preview.headers),
       body: preview.bodyText,
+      workspaceRoot: store.workspaceRoot || null,
     });
-    store.statusMessage = response.ok
-      ? `Published handoff accepted by ${publishingTargetLabels[publishingTargetKind.value]} (${response.status})`
-      : `Publishing endpoint returned ${response.status}`;
+    store.statusMessage = status >= 200 && status < 300
+      ? `Published handoff accepted by ${publishingTargetLabels[publishingTargetKind.value]} (${status})`
+      : `Publishing endpoint returned ${status}`;
   } catch (error) {
-    store.statusMessage = `Publishing failed: ${error instanceof Error ? error.message : String(error)}`;
+    store.statusMessage = `Publishing failed: ${toIpcError(error).message}`;
   } finally {
     publishingBusy.value = false;
   }

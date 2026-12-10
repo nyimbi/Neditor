@@ -59,6 +59,7 @@ mod paged_document;
 mod pandoc_import;
 mod preview_themes;
 mod provenance;
+mod publish_send;
 mod readability;
 mod references;
 mod review;
@@ -164,6 +165,7 @@ use preview_themes::{
     list_preview_themes, open_user_themes_dir, read_preview_theme_css, unwatch_preview_theme,
     watch_preview_theme, PreviewThemeWatcherState,
 };
+use publish_send::publish_send;
 use readability::analyze_readability;
 use rfp_import::import_rfp_source;
 use search::search_workspace;
@@ -261,6 +263,7 @@ pub fn run() {
             ai_revoke_remote,
             ai_set_local_only,
             ai_set_url_trust,
+            publish_send,
             read_file,
             read_showcase_document,
             save_file_as,
