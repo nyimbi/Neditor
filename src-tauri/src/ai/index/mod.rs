@@ -1,6 +1,7 @@
 pub(crate) mod chunk;
 pub(crate) mod ingest;
 pub(crate) mod schema;
+pub(crate) mod watch;
 
 use std::path::Path;
 
@@ -183,6 +184,14 @@ impl IndexJobs {
             }
         }
     }
+
+    fn set_error(&self, root: &str, error: String) {
+        if let Ok(mut jobs) = self.0.lock() {
+            if let Some(job) = jobs.get_mut(root) {
+                job.last_error = Some(error);
+            }
+        }
+    }
 }
 
 fn index_dir(app: &tauri::AppHandle, root: &str) -> Result<std::path::PathBuf, IpcError> {
@@ -252,6 +261,39 @@ pub(crate) async fn index_open(
                 done: last_total,
                 total: last_total,
             });
+
+            // Keep the job alive watching the workspace until cancelled.
+            let watcher = watch::start(&root);
+            if let Some(reason) = watcher.poll_reason() {
+                shared_for_job.set_error(&workspace_root, reason.to_string());
+            }
+            while !token.is_cancelled() {
+                if watcher.poll_reason().is_none() {
+                    match watcher.apply_next(
+                        &index,
+                        &root,
+                        &token,
+                        std::time::Duration::from_secs(2),
+                    ) {
+                        Ok(_) => {}
+                        Err(error) => {
+                            shared_for_job.set_error(&workspace_root, error.message);
+                            break;
+                        }
+                    }
+                } else {
+                    // No native events: poll, waking every second so cancel is prompt.
+                    let mut waited = 0u64;
+                    while waited < watch::POLL_INTERVAL.as_secs() && !token.is_cancelled() {
+                        std::thread::sleep(std::time::Duration::from_secs(1));
+                        waited += 1;
+                    }
+                    if token.is_cancelled() {
+                        break;
+                    }
+                    ingest::reconcile(&index, &root, &token, &mut |_, _| {})?;
+                }
+            }
             Ok(())
         })();
         shared_for_job.finish(&workspace_root, result.err().map(|e| e.message));

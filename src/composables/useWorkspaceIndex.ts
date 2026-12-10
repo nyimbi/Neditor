@@ -47,7 +47,9 @@ export function useWorkspaceIndex() {
 
   watch(
     () => store.workspaceRoot,
-    (root) => {
+    (root, previous) => {
+      // Closing or switching a workspace drops the old watcher.
+      if (previous && previous !== root) void indexCancel(previous).catch(() => {});
       if (root) void open(root);
     },
     { immediate: true },

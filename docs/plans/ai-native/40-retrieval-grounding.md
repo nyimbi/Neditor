@@ -140,6 +140,7 @@ CREATE TABLE asset_vectors(file_hash TEXT NOT NULL, path TEXT NOT NULL, caption 
   4. `index_cancel` and workspace close drop the watcher.
 - **Tests:** `#[cfg(test)]` in `watch.rs`: create, edit, rename and delete are reflected within 5 s
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked ai::index::watch` passes
+- **Done:** 2026-12-11
 
 ### G03.4 Embed pending chunks
 - **Milestone:** M5
