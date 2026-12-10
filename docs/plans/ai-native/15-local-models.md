@@ -552,6 +552,7 @@ Ollama is not an image provider: its experimental image generation is reported r
   3. Apply `classify_locality` and `require_network` first.
 - **Tests:** `tests/ipc-image-gen.test.ts`: fixture matches. `#[cfg(test)]` in `image_gen.rs` against fakes: both request shapes; cancel hits the endpoint; path escape refused
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ## L12 Testing without the runtimes
 

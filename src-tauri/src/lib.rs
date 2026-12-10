@@ -84,6 +84,7 @@ mod webhooks;
 mod workspace_files;
 
 use ai::gateway::{ai_cancel, ai_generate, AiState};
+use ai::image_gen::ai_generate_image;
 use ai::keys::{ai_delete_key, ai_has_key, ai_set_key};
 use ai::ledger::{ai_list_runs, ai_record_run};
 use ai::local::detect::ai_detect_runtimes;
@@ -257,6 +258,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_file,
             ai_generate,
+            ai_generate_image,
             ai_cancel,
             ai_set_key,
             ai_delete_key,

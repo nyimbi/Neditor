@@ -336,7 +336,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | Task | Title | After |
 | --- | --- | --- |
 | L11.1 | Validate and write generated images (done) | R01.3 |
-| L11.2 | Generate images | L11.1, L08.2, L07.1 |
+| L11.2 | Generate images (done) | L11.1, L08.2, L07.1 |
 | P01.1 | Add the Dialect type and gate parser options and passes | F05 |
 | P01.2 | Render wiki links from parser events and match the editor grammar | P01.1 |
 | P01.3 | Add the CommonMark conformance test | P01.1 |
