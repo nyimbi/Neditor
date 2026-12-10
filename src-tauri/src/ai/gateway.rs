@@ -22,6 +22,8 @@ pub(crate) struct AiState {
     pub(crate) runs: Mutex<HashMap<String, CancellationToken>>,
     pub(crate) keys: Mutex<HashMap<String, String>>,
     pub(crate) queue: HostQueue,
+    /// Detected runtime kind by normalized base URL, from detection.
+    pub(crate) detected: Mutex<HashMap<String, crate::ai::local::locality::RuntimeKind>>,
 }
 
 struct RunGuard<'a> {
@@ -124,6 +126,8 @@ pub(crate) struct EgressPolicy {
     pub remote_allowed: bool,
     pub local_only: bool,
     pub user_trusts_url: bool,
+    /// Detected runtime kind for an OpenAI-compatible endpoint, when known.
+    pub runtime_kind: Option<crate::ai::local::locality::RuntimeKind>,
 }
 
 /// Decide whether a request may leave. Runs before any socket to the target;
@@ -166,7 +170,9 @@ pub(crate) async fn enforce_egress(
     }
     let kind = match provider {
         ProviderKind::Ollama => crate::ai::local::locality::RuntimeKind::Ollama,
-        _ => crate::ai::local::locality::RuntimeKind::Generic,
+        _ => policy
+            .runtime_kind
+            .unwrap_or(crate::ai::local::locality::RuntimeKind::Generic),
     };
     let facts = if kind == crate::ai::local::locality::RuntimeKind::Ollama && is_loopback(base) {
         crate::ai::local::client::ollama_facts(base, model).await
@@ -331,16 +337,20 @@ pub(crate) async fn ai_generate(
     let handle = begin_run(&state.runs, &run_id)?;
     let base = resolve_base(request.provider, request.endpoint.as_deref())?;
     let key = keys::lookup(state.inner(), &keys::account(request.provider, &base));
-    let policy = {
-        let stored = crate::ai::policy::app_policy(&app);
-        let workspace =
-            crate::ai::policy::workspace_policy(&stored, request.workspace_root.as_deref());
-        EgressPolicy {
-            remote_allowed: workspace.remote_allowed && !workspace.local_only,
-            local_only: workspace.local_only,
-            user_trusts_url: crate::ai::policy::url_is_trusted(&stored, base.as_str()),
-        }
-    };
+    let policy =
+        {
+            let stored = crate::ai::policy::app_policy(&app);
+            let workspace =
+                crate::ai::policy::workspace_policy(&stored, request.workspace_root.as_deref());
+            EgressPolicy {
+                remote_allowed: workspace.remote_allowed && !workspace.local_only,
+                local_only: workspace.local_only,
+                user_trusts_url: crate::ai::policy::url_is_trusted(&stored, base.as_str()),
+                runtime_kind: state.detected.lock().ok().and_then(|detected| {
+                    detected.get(base.as_str().trim_end_matches('/')).copied()
+                }),
+            }
+        };
     let priority = match request.role {
         Some(Role::Embedding) | Some(Role::AssetEmbedding) => Priority::Background,
         _ => Priority::Interactive,
@@ -389,6 +399,7 @@ mod tests {
                 EgressPolicy {
                     remote_allowed: true,
                     local_only: false,
+                    runtime_kind: None,
                     user_trusts_url: true,
                 },
             )
@@ -434,6 +445,7 @@ mod tests {
                 EgressPolicy {
                     remote_allowed: true,
                     local_only: false,
+                    runtime_kind: None,
                     user_trusts_url: true
                 },
             )

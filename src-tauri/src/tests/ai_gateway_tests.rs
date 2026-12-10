@@ -94,6 +94,7 @@ async fn a_full_stream_reaches_the_sink() {
         EgressPolicy {
             remote_allowed: true,
             local_only: false,
+            runtime_kind: None,
             user_trusts_url: true,
         },
     )
@@ -165,6 +166,7 @@ async fn cancelling_mid_stream_stops_the_run() {
             EgressPolicy {
                 remote_allowed: true,
                 local_only: false,
+                runtime_kind: None,
                 user_trusts_url: true,
             },
         )
@@ -190,6 +192,7 @@ async fn an_idle_stream_times_out() {
         EgressPolicy {
             remote_allowed: true,
             local_only: false,
+            runtime_kind: None,
             user_trusts_url: true,
         },
     )
@@ -278,6 +281,7 @@ async fn a_retriable_status_is_retried_then_succeeds() {
         EgressPolicy {
             remote_allowed: true,
             local_only: false,
+            runtime_kind: None,
             user_trusts_url: true,
         },
     )
@@ -305,6 +309,7 @@ async fn three_failures_give_up() {
         EgressPolicy {
             remote_allowed: true,
             local_only: false,
+            runtime_kind: None,
             user_trusts_url: true,
         },
     )
@@ -325,6 +330,7 @@ async fn no_retry_after_the_first_text() {
         EgressPolicy {
             remote_allowed: true,
             local_only: false,
+            runtime_kind: None,
             user_trusts_url: true,
         },
     )
@@ -348,6 +354,7 @@ async fn cancelling_during_the_backoff_stops_the_run() {
             EgressPolicy {
                 remote_allowed: true,
                 local_only: false,
+                runtime_kind: None,
                 user_trusts_url: true,
             },
         )

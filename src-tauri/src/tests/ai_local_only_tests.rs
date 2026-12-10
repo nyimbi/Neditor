@@ -104,6 +104,7 @@ async fn remote_provider_fails_with_zero_connections_when_local_only() {
         EgressPolicy {
             remote_allowed: true,
             local_only: true,
+            runtime_kind: None,
             user_trusts_url: true,
         },
     )
@@ -124,6 +125,7 @@ async fn loopback_cloud_model_fails_with_zero_connections_when_local_only() {
         EgressPolicy {
             remote_allowed: true,
             local_only: true,
+            runtime_kind: None,
             user_trusts_url: false,
         },
     )
@@ -161,6 +163,7 @@ async fn local_fake_succeeds_when_local_only() {
         EgressPolicy {
             remote_allowed: false,
             local_only: true,
+            runtime_kind: None,
             user_trusts_url: true,
         },
     )

@@ -111,8 +111,9 @@ fn egress_allows(base: &str, workspace_root: Option<&str>, app: &tauri::AppHandl
 pub(crate) async fn ai_detect_runtimes(
     user_urls: Vec<String>,
     workspace_root: Option<String>,
+    state: tauri::State<'_, crate::ai::gateway::AiState>,
     app: tauri::AppHandle,
-) -> Vec<RuntimeInfo> {
+) -> Result<Vec<RuntimeInfo>, crate::ipc_error::IpcError> {
     let mut bases: Vec<String> = STANDARD_PORTS
         .iter()
         .map(|port| format!("http://127.0.0.1:{port}"))
@@ -129,7 +130,13 @@ pub(crate) async fn ai_detect_runtimes(
         .filter(|base| egress_allows(base, workspace_root.as_deref(), &app))
         .collect();
     let detected = join_all(allowed.iter().map(|base| detect_one(base))).await;
-    detected.into_iter().flatten().collect()
+    let detected: Vec<RuntimeInfo> = detected.into_iter().flatten().collect();
+    if let Ok(mut kinds) = state.detected.lock() {
+        for info in &detected {
+            kinds.insert(info.base.trim_end_matches('/').to_string(), info.kind);
+        }
+    }
+    Ok(detected)
 }
 
 #[cfg(test)]
