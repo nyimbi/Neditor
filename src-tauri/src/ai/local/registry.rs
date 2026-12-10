@@ -348,7 +348,16 @@ pub(crate) async fn ai_local_models(
     let base = normalize_base(endpoint.as_deref())?;
     enforce_registry_egress(&base, workspace_root.as_deref(), &app)?;
     let client = crate::ai::http::client();
-    let tags = fetch_json(&client, format!("{base}/api/tags"), None)
+    list_local_models(&base, &client).await
+}
+
+/// Fetch tags/show/ps from one Ollama server and join them. Shared by the
+/// IPC command and the `LocalRuntime` wrapper; egress stays with callers.
+pub(crate) async fn list_local_models(
+    base: &str,
+    client: &reqwest::Client,
+) -> Result<Vec<LocalModel>, IpcError> {
+    let tags = fetch_json(client, format!("{base}/api/tags"), None)
         .await
         .map_err(|message| IpcError::retriable("ai.network", message))?;
     let names = model_names(&tags)?;

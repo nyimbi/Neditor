@@ -244,7 +244,7 @@ async fn run_probe(client: &reqwest::Client, base: &str, model: &str, role: Role
     }
 }
 
-async fn probe_model(base: &str, model: &str, role: Role) -> Health {
+pub(crate) async fn probe_model(base: &str, model: &str, role: Role) -> Health {
     let client = crate::ai::http::client();
     let digest = fetch_digest(&client, base, model).await;
     let key = cache_key(base, model, &digest, role);
