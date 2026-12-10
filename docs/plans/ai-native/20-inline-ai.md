@@ -283,6 +283,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
   4. Announce the four messages above.
 - **Tests:** `e2e/inline-ai.spec.ts`: accept one and reject one; one undo restores the exact bytes; edit inside a pending target shows the conflict copy and writes nothing; keyboard-only review
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-10
 
 ### I05.3 Review section and document rewrites in a scratch editor
 - **Milestone:** M3
