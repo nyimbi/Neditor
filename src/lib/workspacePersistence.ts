@@ -1,5 +1,6 @@
 import type { AiCleanupOptions } from "../types.js";
 import type { AiProviderProfileId } from "./aiProviderPackages.js";
+import { normalizeAiSettings, type AiSettings } from "./ai/settings.js";
 import {
   normalizeBusinessProfile,
   normalizeCustomBusinessSnippets,
@@ -418,6 +419,7 @@ export interface PersistedScrollPosition {
 
 export interface PersistedWorkspace {
   schemaVersion?: number;
+  ai?: AiSettings;
   theme?: ThemePreference;
   previewTheme?: PreviewTheme;
   toolbarDisplay?: ToolbarDisplay;
@@ -1320,6 +1322,7 @@ function normalizeWorkspaceRecord(raw: Record<string, unknown>): PersistedWorksp
   const migrated: PersistedWorkspace = {
     schemaVersion: WORKSPACE_SCHEMA_VERSION,
   };
+  if (raw.ai !== undefined) migrated.ai = normalizeAiSettings(raw.ai);
   const theme = enumValue(raw.theme, ["system", "light", "dark", "paper"] as const);
   if (theme) migrated.theme = theme;
   const previewTheme = enumValue(raw.previewTheme, ["match", "light", "dark"] as const);

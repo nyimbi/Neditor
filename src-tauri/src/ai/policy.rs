@@ -85,6 +85,102 @@ pub(crate) fn url_is_trusted(policy: &AiPolicy, url: &str) -> bool {
     policy.trusted_local_urls.iter().any(|entry| entry == url)
 }
 
+fn policy_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, IpcError> {
+    use tauri::Manager;
+    app.path()
+        .app_data_dir()
+        .map(|directory| directory.join("ai").join("policy.json"))
+        .map_err(|error| IpcError::new("ai.policy", error.to_string()))
+}
+
+fn app_policy(app: &tauri::AppHandle) -> AiPolicy {
+    policy_path(app).map(|path| load(&path)).unwrap_or_default()
+}
+
+fn update_policy(
+    app: &tauri::AppHandle,
+    update: impl FnOnce(&mut AiPolicy),
+) -> Result<(), IpcError> {
+    let path = policy_path(app)?;
+    let mut policy = load(&path);
+    update(&mut policy);
+    save(&path, &policy)
+}
+
+#[tauri::command]
+pub(crate) fn ai_get_policy(
+    workspace_root: Option<String>,
+    app: tauri::AppHandle,
+) -> WorkspacePolicy {
+    workspace_policy(&app_policy(&app), workspace_root.as_deref())
+}
+
+#[tauri::command]
+pub(crate) async fn ai_request_remote_consent(
+    workspace_root: Option<String>,
+    host: String,
+    app: tauri::AppHandle,
+) -> Result<bool, IpcError> {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    let approved = app
+        .dialog()
+        .message(format!(
+            "Send this instruction, the selected text and the listed context to {host}?"
+        ))
+        .title("Allow remote AI")
+        .kind(MessageDialogKind::Warning)
+        .blocking_show();
+    if !approved {
+        return Ok(false);
+    }
+    update_policy(&app, |policy| {
+        set_remote_allowed(policy, workspace_root.as_deref(), true)
+    })?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub(crate) fn ai_revoke_remote(
+    workspace_root: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<(), IpcError> {
+    update_policy(&app, |policy| {
+        revoke_remote(policy, workspace_root.as_deref())
+    })
+}
+
+#[tauri::command]
+pub(crate) fn ai_set_local_only(
+    workspace_root: Option<String>,
+    value: bool,
+    app: tauri::AppHandle,
+) -> Result<(), IpcError> {
+    update_policy(&app, |policy| {
+        set_local_only(policy, workspace_root.as_deref(), value)
+    })
+}
+
+#[tauri::command]
+pub(crate) fn ai_set_url_trust(
+    url: String,
+    trusted: bool,
+    app: tauri::AppHandle,
+) -> Result<(), IpcError> {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    if trusted {
+        let approved = app
+            .dialog()
+            .message(format!("Trust the local AI endpoint {url}?"))
+            .title("Trust local AI endpoint")
+            .kind(MessageDialogKind::Warning)
+            .blocking_show();
+        if !approved {
+            return Ok(());
+        }
+    }
+    update_policy(&app, |policy| set_url_trusted(policy, &url, trusted))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

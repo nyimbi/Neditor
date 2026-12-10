@@ -151,6 +151,7 @@ import {
   setDocumentScrollState,
 } from "../lib/workspaceNavigation";
 import { applyPersistedWorkspacePreferenceState, buildPersistedWorkspaceState } from "../lib/workspacePersistenceState";
+import { defaultAiSettings } from "../lib/ai/settings";
 import type { PublishingDestinationProfile } from "../lib/publishingWorkflow";
 import {
   clampPaneRatio,
@@ -387,6 +388,7 @@ export const useDocumentsStore = defineStore("documents", {
     highContrast: false,
     reducedMotion: false,
     autosave: false,
+    ai: { ...defaultAiSettings },
     autosaveDelayMs: 1500,
     autoSnapshot: false,
     snapshotIntervalMs: 300000,
@@ -834,6 +836,7 @@ export const useDocumentsStore = defineStore("documents", {
       const previousRoot = this.workspaceRoot;
       const previousFiles = this.workspaceFiles;
       this.workspaceRoot = path;
+      void this.refreshAiPolicy();
       const opened = await this.refreshWorkspace();
       if (!opened) {
         const failed = applyOpenWorkspaceFolderFailureState(previousRoot, previousFiles, path);
@@ -1006,6 +1009,14 @@ export const useDocumentsStore = defineStore("documents", {
       const updated = applyUpdatedDocumentTextState(doc, text, fallbackHash);
       Object.assign(doc, updated.document);
       void this.compileActive();
+    },
+    async refreshAiPolicy() {
+      try {
+        const policy = await invoke<{ remoteAllowed: boolean; localOnly: boolean }>("ai_get_policy", { workspaceRoot: this.workspaceRoot });
+        this.ai = { ...this.ai, remoteAllowed: policy.remoteAllowed };
+      } catch {
+        this.ai = { ...this.ai, remoteAllowed: false };
+      }
     },
     async compileActive() {
       const doc = this.activeDocument;

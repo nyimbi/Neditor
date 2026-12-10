@@ -18,6 +18,11 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `ai_set_key` | `src-tauri/src/ai/keys.rs` | `ai::keys::tests::a_key_is_scoped_to_its_host_and_port` |
 | `ai_delete_key` | `src-tauri/src/ai/keys.rs` | `ai::keys::tests::a_key_is_scoped_to_its_host_and_port` |
 | `ai_has_key` | `src-tauri/src/ai/keys.rs` | `ai::keys::tests::a_key_is_scoped_to_its_host_and_port` |
+| `ai_get_policy` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::a_corrupt_file_denies` |
+| `ai_request_remote_consent` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::permissions_round_trip` |
+| `ai_revoke_remote` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::permissions_round_trip` |
+| `ai_set_local_only` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::permissions_round_trip` |
+| `ai_set_url_trust` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::permissions_round_trip` |
 | `read_file` | `src-tauri/src/filesystem.rs` | `file_command_tests::stable_file_ipc_aliases_open_save_as_and_watch_paths`; `file_command_tests::file_duplicate_and_rename_commands_move_content` |
 | `save_file_as` | `src-tauri/src/filesystem.rs` | `file_command_tests::stable_file_ipc_aliases_open_save_as_and_watch_paths` |
 | `save_file` | `src-tauri/src/filesystem.rs` | `file_command_tests::save_file_rejects_stale_expected_hash` |

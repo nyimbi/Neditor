@@ -6,6 +6,7 @@ import {
   normalizeCustomVersionedClauses,
 } from "./businessDocuments.js";
 import { normalizeDatabaseProfiles, type DatabaseProfile } from "./databaseProfiles.js";
+import { normalizeAiSettings, type AiSettings } from "./ai/settings.js";
 import { normalizeGoogleIntegrationPreferences } from "./googleAuth.js";
 import { normalizeCustomTransformTemplates } from "./transformTemplates.js";
 import { applyPersistedUiPreferences } from "./uiPreferences.js";
@@ -35,6 +36,7 @@ type RequiredPersistedValue<K extends keyof PersistedWorkspace> = NonNullable<Pe
 export interface WorkspacePersistenceStateInput {
   documents: OpenDocument[];
   activeId: string;
+  ai?: AiSettings;
   theme: RequiredPersistedValue<"theme">;
   previewTheme: RequiredPersistedValue<"previewTheme">;
   toolbarDisplay: RequiredPersistedValue<"toolbarDisplay">;
@@ -160,6 +162,7 @@ export function applyPersistedWorkspacePreferenceState(
   const state: WorkspacePreferenceStateInput = {
     ...current,
     ...applyPersistedUiPreferences(current, persisted),
+    ai: persisted.ai ? normalizeAiSettings(persisted.ai) : current.ai,
     exportTarget: persisted.exportTarget || current.exportTarget,
     exportDefaults: persisted.exportDefaults ? normalizeExportDefaults(persisted.exportDefaults) : current.exportDefaults,
     bibliographyDefaults: persisted.bibliographyDefaults
@@ -246,6 +249,7 @@ export function applyPersistedWorkspacePreferenceState(
 export function buildPersistedWorkspaceState(state: WorkspacePersistenceStateInput): PersistedWorkspace {
   const activeDocument = activeDocumentState(state.documents, state.activeId) || state.documents[0] || null;
   return normalizePersistedWorkspaceForSave({
+    ai: state.ai,
     theme: state.theme,
     previewTheme: state.previewTheme,
     toolbarDisplay: state.toolbarDisplay,

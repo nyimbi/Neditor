@@ -84,6 +84,9 @@ mod workspace_files;
 
 use ai::gateway::{ai_cancel, ai_generate, AiState};
 use ai::keys::{ai_delete_key, ai_has_key, ai_set_key};
+use ai::policy::{
+    ai_get_policy, ai_request_remote_consent, ai_revoke_remote, ai_set_local_only, ai_set_url_trust,
+};
 use ai_cleanup::cleanup_ai_paste;
 #[cfg(test)]
 use ai_cleanup::AiCleanupRequest;
@@ -253,6 +256,11 @@ pub fn run() {
             ai_set_key,
             ai_delete_key,
             ai_has_key,
+            ai_get_policy,
+            ai_request_remote_consent,
+            ai_revoke_remote,
+            ai_set_local_only,
+            ai_set_url_trust,
             read_file,
             read_showcase_document,
             save_file_as,
