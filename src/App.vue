@@ -1223,7 +1223,7 @@
     <CommandPalette
       v-if="commandPaletteOpen"
       v-model="commandQuery"
-      :commands="paletteCommands"
+      :commands="commands"
       :selected-text="currentEditorSelectionText()"
       @close="closeCommandPalette"
       @run-command="runCommand"
@@ -1776,11 +1776,6 @@ import {
   type ChartDesignerKind,
 } from "./lib/chartDesigner";
 import {
-  compactCommandKeywords,
-  joinCommandDescription,
-  type CommandPaletteSearchable,
-} from "./lib/commandPalette";
-import {
   agenticWorkflowPlaybooks,
   buildAgenticApprovalGateMarkdown,
   buildAgenticDataNarrativeAuditMarkdown,
@@ -1876,7 +1871,7 @@ import { trackedRanges } from "./lib/editor/trackedRanges";
 import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
 import { useAppCommands } from "./composables/useAppCommands";
-import { listCommands, runCommand as runRegisteredCommand, type CommandContext } from "./lib/commands/registry";
+import { usePaletteCommands } from "./composables/usePaletteCommands";
 import {
   blankDatabaseProfile,
   databaseProfilePreviewRows,
@@ -4090,10 +4085,6 @@ interface CommandToolbarRow {
 }
 
 type CommandAgentRouteId = "docs-live" | "deep-research" | "ai-paste" | "review" | "export" | "outline" | "provider";
-
-interface CommandPaletteCommand extends CommandPaletteSearchable {
-  run: () => unknown;
-}
 
 interface WritingSpaceLayoutSnapshot {
   mode: typeof store.mode;
@@ -7214,7 +7205,7 @@ const commandToolbarDefinitions = [
 ];
 const toolbarCollapseRowDefinitions = [...commandToolbarDefinitions.map((row) => ({ id: row.id, label: row.label })), { id: "view", label: "View" }];
 const toolbarCollapseRowIds = toolbarCollapseRowDefinitions.map((row) => row.id);
-useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard, openAgentWorkspace, captureAgentMemoryFromCurrentDocument, insertAgentDocumentMemoryPack, startAiDocumentCreation, openDocumentWizardHub, openDocsLiveFromOutline, openDeepResearch, insertDeepResearchConflictReview, insertDeepResearchSourceQualityReview, insertDeepResearchAuditPacket, openAiPaste, openDocsLive, augmentSelectionOrContinueWriting, openDocsLiveHistory, appendLatestDocsLiveDraft, copyLatestDocsLiveDraft, insertLatestDocsLiveReviewPacket, copyLatestDocsLiveReviewPacket, commandQuery: () => commandQuery.value, openStartWorkspace, insertStartWorkspaceChecklist, openHelp, openGuidedDemo, openShowcaseDocument, runQualityReview, insertQualityImprovementReport, insertAccessibilityQaReport, refreshReviewEvidenceSnapshot, insertReviewEvidenceAudit, insertClaimEvidenceMatrix, openQualityAgent, openBrandKitManager, applyBrandKitPreset, brandKitPresets, openLayoutAdvisor, applyCoverBuilderMetadata, insertCoverBuilderSection, showOutline, planDocumentOutline, openTransformTemplates, openChartDesigner, insertDesignedChart, loadSelectedTableIntoChartDesigner, openDatabaseProfiles, insertActiveDatabaseProfileSqlTransform, insertSqlTransformTemplate, openTransformInstaller, transformTemplates: () => allTransformTemplates.value, insertTransformTemplate, openFolder, saveWorkspace, insertActiveDocumentSetManifest, snapshotActive, deployCliGlobally, openConfigurationSetup, openAccessibilityQaPanel, startGoogleSignIn, selectConfigurationSection, readSelectionAloud, readDocumentAloud, checkTtsRuntime, downloadSelectedTtsModel, copyTtsModelDownloadCommand, stopReadingAloud, hasTtsModelDownload: () => Boolean(ttsModelDownloadPlan.value), loadTableTextCellAtCursor, importTableFromSpreadsheet, exportSelectedTable, openTableEditor, loadTableAtCursor, editSelectedTableInMarkdownText, goToSelectedTableSource, refreshDataSourcesPreview, insertDataRefreshAudit, createTableDraft, applyTableDraft, updateTableDraftFromSourceText, applyTableSourceEdit });
+useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard, openAgentWorkspace, captureAgentMemoryFromCurrentDocument, insertAgentDocumentMemoryPack, startAiDocumentCreation, openDocumentWizardHub, openDocsLiveFromOutline, openDeepResearch, insertDeepResearchConflictReview, insertDeepResearchSourceQualityReview, insertDeepResearchAuditPacket, openAiPaste, openDocsLive, augmentSelectionOrContinueWriting, openDocsLiveHistory, appendLatestDocsLiveDraft, copyLatestDocsLiveDraft, insertLatestDocsLiveReviewPacket, copyLatestDocsLiveReviewPacket, commandQuery: () => commandQuery.value, openStartWorkspace, insertStartWorkspaceChecklist, openHelp, openGuidedDemo, openShowcaseDocument, runQualityReview, insertQualityImprovementReport, insertAccessibilityQaReport, refreshReviewEvidenceSnapshot, insertReviewEvidenceAudit, insertClaimEvidenceMatrix, openQualityAgent, openBrandKitManager, applyBrandKitPreset, brandKitPresets, openLayoutAdvisor, applyCoverBuilderMetadata, insertCoverBuilderSection, showOutline, planDocumentOutline, openTransformTemplates, openChartDesigner, insertDesignedChart, loadSelectedTableIntoChartDesigner, openDatabaseProfiles, insertActiveDatabaseProfileSqlTransform, insertSqlTransformTemplate, openTransformInstaller, transformTemplates: () => allTransformTemplates.value, insertTransformTemplate, openFolder, saveWorkspace, insertActiveDocumentSetManifest, snapshotActive, deployCliGlobally, openConfigurationSetup, openAccessibilityQaPanel, startGoogleSignIn, selectConfigurationSection, readSelectionAloud, readDocumentAloud, checkTtsRuntime, downloadSelectedTtsModel, copyTtsModelDownloadCommand, stopReadingAloud, hasTtsModelDownload: () => Boolean(ttsModelDownloadPlan.value), loadTableTextCellAtCursor, importTableFromSpreadsheet, exportSelectedTable, openTableEditor, loadTableAtCursor, editSelectedTableInMarkdownText, goToSelectedTableSource, refreshDataSourcesPreview, insertDataRefreshAudit, createTableDraft, applyTableDraft, updateTableDraftFromSourceText, applyTableSourceEdit, insertBlock, snippets: { codeFence: codeFenceSnippet, table: tableSnippet, calc: calcSnippet, equation: equationSnippet, toc: tocSnippet, index: indexSnippet, bibliography: bibliographySnippet, listOfFigures: listOfFiguresSnippet, listOfTables: listOfTablesSnippet, glossarySection: glossarySectionSnippet, glossary: glossarySnippet, layout: layoutSnippet, comment: commentSnippet, ai: aiSnippet }, insertFigureSnippet, openEquationEditor, openIncludeBuilder, insertCalloutPreset, calloutPresets, insertDocumentLayoutPreset, documentLayoutPresets, openTemplatePackManager, copyCurrentTemplatePack, insertCurrentTemplatePackManifest, openBusinessProfile, insertBusinessSnippet, businessDocumentSnippets, startBusinessDocumentWizard, businessDocumentTemplates, allBusinessSnippets: () => allBusinessSnippets.value, insertVersionedClause, allVersionedBusinessClauses: () => allVersionedBusinessClauses.value, figureCropPositions, insertRfpSubmissionChecklist });
 const commandToolbarRows = computed<CommandToolbarRow[]>(() => {
   const byId = new Map(commandBarGroups.value.map((group) => [group.id, group]));
   return commandToolbarDefinitions.map((row) => ({
@@ -10486,210 +10477,7 @@ function openDeepResearch(topic = "") {
   store.statusMessage = `Deep Research ready for a ${deepResearchTargetPages.value}-page target`;
 }
 
-const commands = computed<CommandPaletteCommand[]>(() => [
-  { name: "Insert RFP submission checklist", group: "Templates", description: "Insert deadline, page-limit, attachment, annex, language, placeholder, and evidence gates for the analyzed RFP.", keywords: ["rfp", "submission checklist", "annex", "attachments", "compliance"], run: () => insertRfpSubmissionChecklist() },
-  ...(ttsModelDownloadPlan.value
-    ? [
-      ]
-    : []),
-  {
-    name: "Open template pack marketplace",
-    group: "Templates",
-    description: "Copy, inspect, paste, and install portable NEditor template packs with metadata, placeholders, outline rules, examples, and usage guidance.",
-    keywords: ["template pack", "marketplace", "portable templates", "install templates", "share templates"],
-    run: () => openTemplatePackManager(),
-  },
-  {
-    name: "Copy current template pack",
-    group: "Templates",
-    description: "Copy the current filtered templates as a portable neditor.template-pack.v1 JSON package.",
-    keywords: ["template pack", "copy pack", "export templates", "marketplace"],
-    run: () => copyCurrentTemplatePack(),
-  },
-  {
-    name: "Insert template pack manifest",
-    group: "Templates",
-    description: "Insert the current template pack manifest and usage guidance into the document.",
-    keywords: ["template pack", "manifest", "usage guidance", "placeholders"],
-    run: () => insertCurrentTemplatePackManifest(),
-  },
-  { name: "Set up business identity", group: "Templates", run: () => openBusinessProfile() },
-  { name: "Insert company contact block", group: "Templates", run: () => insertBusinessSnippet(businessDocumentSnippets[0]) },
-  ...businessDocumentTemplates.map((template) => ({
-    name: `Wizard: ${template.label}`,
-    group: "Templates",
-    description: template.summary,
-    keywords: [template.id, template.docsLiveType, ...template.bestFor],
-    run: () => startBusinessDocumentWizard(template),
-  })),
-  ...allBusinessSnippets.value.map((snippet) => ({
-    name: `Insert part: ${snippet.label}`,
-    group: "Templates",
-    description: snippet.summary,
-    keywords: [snippet.kind, snippet.id],
-    run: () => insertBusinessSnippet(snippet),
-  })),
-  ...allVersionedBusinessClauses.value.map((clause) => ({
-    name: `Insert current clause: ${clause.label}`,
-    group: "Templates",
-    description: `${clause.summary} Current version ${clause.currentVersion}.`,
-    keywords: [clause.kind, clause.id, "clause", clause.currentVersion],
-    run: () => insertVersionedClause(clause),
-  })),
-  { name: "Insert code fence", group: "Snippet", run: () => insertBlock(codeFenceSnippet) },
-  { name: "Insert table", group: "Snippet", run: () => insertBlock(tableSnippet) },
-  ...calloutPresets.map((preset) => ({
-    name: `Insert ${preset.label} callout`,
-    group: "Callout",
-    description: preset.summary,
-    keywords: ["callout", "admonition", preset.calloutType, preset.tone, ...preset.bestFor],
-    run: () => insertCalloutPreset(preset),
-  })),
-  { name: "Insert cover figure", group: "Snippet", run: () => insertFigureSnippet() },
-  ...figureCropPositions
-    .filter((position) => position !== "center")
-    .map((position) => ({
-      name: `Insert ${position} crop figure`,
-      group: "Snippet",
-      run: () => insertFigureSnippet(position),
-    })),
-  { name: "Insert calculation", group: "Snippet", run: () => insertBlock(calcSnippet) },
-  { name: "Open equation editor", group: "Snippet", run: () => openEquationEditor() },
-  { name: "Insert equation", group: "Snippet", run: () => insertBlock(equationSnippet) },
-  { name: "Insert table of contents", group: "Snippet", run: () => insertBlock(tocSnippet) },
-  { name: "Insert index", group: "Snippet", run: () => insertBlock(indexSnippet) },
-  { name: "Insert bibliography", group: "Snippet", run: () => insertBlock(bibliographySnippet) },
-  { name: "Open include document builder", group: "Snippet", description: "Insert another Markdown document into this one from the References sidebar.", run: () => openIncludeBuilder() },
-  { name: "Insert list of figures", group: "Snippet", run: () => insertBlock(listOfFiguresSnippet) },
-  { name: "Insert list of tables", group: "Snippet", run: () => insertBlock(listOfTablesSnippet) },
-  { name: "Insert glossary section", group: "Snippet", run: () => insertBlock(glossarySectionSnippet) },
-  { name: "Insert glossary", group: "Snippet", run: () => insertBlock(glossarySnippet) },
-  ...documentLayoutPresets.map((preset) => ({
-    name: preset.commandName,
-    group: "Layout",
-    description: preset.summary,
-    keywords: preset.keywords,
-    run: () => insertDocumentLayoutPreset(preset.id),
-  })),
-  { name: "Insert layout directive", group: "Snippet", run: () => insertBlock(layoutSnippet) },
-  { name: "Insert review comment", group: "Snippet", run: () => insertBlock(commentSnippet) },
-  { name: "Insert AI source", group: "Snippet", run: () => insertBlock(aiSnippet) },
-  {
-    name: active.value.pinned ? "Unpin active tab" : "Pin active tab",
-    group: "Workspace",
-    run: () => store.togglePin(active.value.id),
-  },
-  ...store.documents.map((document) => ({
-    name: document.title,
-    group: "Open document",
-    description: joinCommandDescription([
-      document.path || "Untitled document",
-      documentSetName(document) ? `set: ${documentSetName(document)}` : "",
-      document.pinned ? "pinned" : "",
-      document.dirty ? "unsaved changes" : "saved",
-    ]),
-    keywords: compactCommandKeywords([
-      document.path || "",
-      document.title,
-      documentSetName(document),
-      document.compile?.semantic.title || "",
-      document.compile?.metadata.status ? `status ${document.compile.metadata.status}` : "",
-      document.pinned ? "pinned tab" : "",
-      document.dirty ? "dirty unsaved" : "clean saved",
-    ]),
-    run: () => activate(document.id),
-  })),
-  ...store.workspaceFiles
-    .filter((entry) => entry.kind !== "directory")
-    .map((entry) => ({
-      name: entry.relative_path,
-      group: "Workspace file",
-      description: `${entry.name} | ${entry.path}`,
-      keywords: [entry.name, entry.path, entry.relative_path, entry.kind, `depth ${entry.depth}`],
-      run: () => void store.openPath(entry.path),
-    })),
-  ...includeGraphItems.value.map((edge) => ({
-    name: edge.commandLabel,
-    group: `Include depth ${edge.depth}`,
-    description: `${edge.parentLabel} includes ${edge.childLabel}`,
-    keywords: [edge.parent, edge.child, edge.parentLabel, edge.childLabel, "include graph included file nested document"],
-    run: () => void openIncludeChild(edge),
-  })),
-  ...((active.value.compile?.document_ast.blocks || []).flatMap((block) => {
-    if (block.kind !== "heading") return [];
-    const line = block.source?.source_line || block.line;
-    return [
-      {
-        name: block.text,
-        group: `Heading line ${line}`,
-        description: `Level ${block.level} heading in ${block.source?.source_file || active.value.title}`,
-        keywords: [block.anchor, `heading level ${block.level}`, `h${block.level}`, `line ${line}`, "outline section navigation"],
-        run: () =>
-          void goToSourceTarget({
-            line,
-            end_line: block.source?.end_source_line || block.end_line,
-            source_file: block.source?.source_file || null,
-          }),
-      },
-    ];
-  })),
-  ...((active.value.compile?.semantic.citation_references || []).map((citation) => {
-    const bibliographyTitle = bibliographyByKey.value.get(citation.key);
-    return {
-      name: `[@${citation.key}${citation.locator ? `, ${citation.locator}` : ""}]`,
-      group: "Citation",
-      description: bibliographyTitle || "Missing bibliography entry",
-      keywords: compactCommandKeywords([
-        citation.key,
-        citation.locator || "",
-        citation.raw,
-        bibliographyTitle || "",
-        bibliographyByKey.value.has(citation.key) ? "bibliography cited source" : "missing bibliography entry citation todo",
-      ]),
-      run: () => {
-        store.sidebar = "references";
-        void goToSourceTarget(citation);
-      },
-    };
-  })),
-  ...Object.entries(active.value.compile?.semantic.glossary || {}).map(([term, definition]) => ({
-    name: term,
-    group: "Glossary",
-    description: definition,
-    keywords: [term, definition, "definition glossary term"],
-    run: () => {
-      store.sidebar = "references";
-      goToSearchTerm(term);
-    },
-  })),
-  ...((active.value.compile?.index_terms || []).map((term) => ({
-    name: term,
-    group: "Index",
-    description: `Indexed term in ${active.value.compile?.semantic.title || active.value.title}`,
-    keywords: [term, "index term marker indexed generated index"],
-    run: () => {
-      store.sidebar = "references";
-      goToSearchTerm(term);
-    },
-  }))),
-  ...((active.value.compile?.diagnostics || []).map((diagnostic) => ({
-    name: diagnostic.message,
-    group: `Diagnostic ${diagnostic.severity}`,
-    description: diagnostic.suggestion || diagnosticLocation(diagnostic) || "Document diagnostic",
-    keywords: compactCommandKeywords([
-      diagnostic.message,
-      diagnostic.severity,
-      diagnostic.source_file || "",
-      diagnostic.suggestion || "",
-      diagnosticLocation(diagnostic),
-      ...diagnostic.related,
-    ]),
-    run: () => {
-      store.sidebar = "diagnostics";
-      if (diagnostic.line) void goToSourceTarget(diagnostic);
-    },
-  }))),
-]);
+const commands = usePaletteCommands({ active: () => active.value, bibliographyByKey: () => bibliographyByKey.value, includeGraphItems: () => includeGraphItems.value, activate, openIncludeChild, goToSourceTarget, documentSetName, diagnosticLocation, goToSearchTerm, hasSelection: () => Boolean(editorView && !editorView.state.selection.main.empty), workspaceOpen: () => Boolean(store.workspaceRoot) });
 async function bindNativeMenuCommands() {
   try {
     unlistenNativeMenuCommand = await listen<string>("neditor-menu-command", (event) => {
@@ -20614,14 +20402,6 @@ const SLASH_CMDS: SlashCmd[] = [
   { id: 'transforms', name: 'Transform palette', desc: 'Open the full transform picker (⌘⇧T)', icon: '⊞', markdown: null },
 ];
 
-function commandContext(): CommandContext {
-  return { docId: active.value.id, hasSelection: Boolean(editorView && !editorView.state.selection.main.empty), workspaceOpen: Boolean(store.workspaceRoot) };
-}
-
-const paletteCommands = computed<CommandPaletteCommand[]>(() => [
-  ...listCommands().map((command) => ({ name: command.title, group: command.category, description: command.description, keywords: command.keywords, run: () => void runRegisteredCommand(command.id, commandContext()) })),
-  ...commands.value,
-]);
 
 const recentSlashIds = ref<string[]>([]);
 

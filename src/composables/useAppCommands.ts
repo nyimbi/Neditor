@@ -6,7 +6,38 @@ import type { EditorView } from "@codemirror/view";
 import { registerCommand, type Command } from "../lib/commands/registry";
 import type { BrandKitPreset } from "../lib/brandKitPresets";
 import type { TransformTemplate } from "../lib/transformTemplates";
+import type { BusinessDocumentSnippet, BusinessDocumentTemplate, VersionedBusinessClause } from "../lib/businessDocuments";
+import type { CalloutPreset } from "../lib/calloutPresets";
+import type { DocumentLayoutPreset, DocumentLayoutPresetId } from "../lib/documentLayout";
 import { useDocumentsStore } from "../stores/documents";
+
+export type FigureCropPosition =
+  | "center"
+  | "top"
+  | "bottom"
+  | "left"
+  | "right"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right";
+
+export interface EditorSnippets {
+  codeFence: string;
+  table: string;
+  calc: string;
+  equation: string;
+  toc: string;
+  index: string;
+  bibliography: string;
+  listOfFigures: string;
+  listOfTables: string;
+  glossarySection: string;
+  glossary: string;
+  layout: string;
+  comment: string;
+  ai: string;
+}
 
 export interface AppCommandDependencies {
   openDocument: () => Promise<void>;
@@ -120,6 +151,28 @@ export interface AppCommandDependencies {
   applyTableDraft: () => void;
   updateTableDraftFromSourceText: () => void;
   applyTableSourceEdit: () => void;
+  insertBlock: (block: string) => void;
+  snippets: EditorSnippets;
+  insertFigureSnippet: (position?: FigureCropPosition) => void;
+  openEquationEditor: () => void;
+  openIncludeBuilder: () => Promise<void>;
+  insertCalloutPreset: (preset: CalloutPreset) => void;
+  calloutPresets: ReadonlyArray<CalloutPreset>;
+  insertDocumentLayoutPreset: (id: DocumentLayoutPresetId) => void;
+  documentLayoutPresets: ReadonlyArray<DocumentLayoutPreset>;
+  openTemplatePackManager: () => void;
+  copyCurrentTemplatePack: () => Promise<void>;
+  insertCurrentTemplatePackManifest: () => void;
+  openBusinessProfile: () => void;
+  insertBusinessSnippet: (snippet: BusinessDocumentSnippet) => void;
+  businessDocumentSnippets: ReadonlyArray<BusinessDocumentSnippet>;
+  startBusinessDocumentWizard: (template: BusinessDocumentTemplate) => void;
+  businessDocumentTemplates: ReadonlyArray<BusinessDocumentTemplate>;
+  allBusinessSnippets: () => ReadonlyArray<BusinessDocumentSnippet>;
+  insertVersionedClause: (clause: VersionedBusinessClause) => void;
+  allVersionedBusinessClauses: () => ReadonlyArray<VersionedBusinessClause>;
+  figureCropPositions: ReadonlyArray<FigureCropPosition>;
+  insertRfpSubmissionChecklist: () => void;
 }
 
 function defineCommand(command: Omit<Command, "enabled">): Command {
@@ -1498,6 +1551,267 @@ export function useAppCommands(deps: AppCommandDependencies): void {
         run: () => deps.applyTableSourceEdit(),
       }),
     ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.codeFence",
+        title: "Insert code fence",
+        category: "Insert",
+        keywords: ["code", "fence"],
+        run: () => deps.insertBlock(deps.snippets.codeFence),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.table",
+        title: "Insert table",
+        category: "Insert",
+        keywords: ["table"],
+        run: () => deps.insertBlock(deps.snippets.table),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.coverFigure",
+        title: "Insert cover figure",
+        category: "Insert",
+        keywords: ["figure", "cover"],
+        run: () => deps.insertFigureSnippet(),
+      }),
+    ),
+    ...deps.figureCropPositions
+      .filter((position) => position !== "center")
+      .map((position) =>
+        registerCommand(
+          defineCommand({
+            id: `snippet.figure.${position}`,
+            title: `Insert ${position} crop figure`,
+            category: "Insert",
+            keywords: ["figure", "crop", position],
+            run: () => deps.insertFigureSnippet(position),
+          }),
+        ),
+      ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.calculation",
+        title: "Insert calculation",
+        category: "Insert",
+        keywords: ["calc", "calculation"],
+        run: () => deps.insertBlock(deps.snippets.calc),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.openEquationEditor",
+        title: "Open equation editor",
+        category: "Insert",
+        keywords: ["equation", "math"],
+        run: () => deps.openEquationEditor(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.equation",
+        title: "Insert equation",
+        category: "Insert",
+        keywords: ["equation", "math"],
+        run: () => deps.insertBlock(deps.snippets.equation),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.tableOfContents",
+        title: "Insert table of contents",
+        category: "Insert",
+        keywords: ["toc", "contents"],
+        run: () => deps.insertBlock(deps.snippets.toc),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.index",
+        title: "Insert index",
+        category: "Insert",
+        keywords: ["index"],
+        run: () => deps.insertBlock(deps.snippets.index),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.bibliography",
+        title: "Insert bibliography",
+        category: "Insert",
+        keywords: ["bibliography", "citations"],
+        run: () => deps.insertBlock(deps.snippets.bibliography),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.openIncludeBuilder",
+        title: "Open include document builder",
+        category: "Insert",
+        description: "Insert another Markdown document into this one from the References sidebar.",
+        keywords: ["include", "document", "builder"],
+        run: () => void deps.openIncludeBuilder(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.listOfFigures",
+        title: "Insert list of figures",
+        category: "Insert",
+        keywords: ["figures", "list"],
+        run: () => deps.insertBlock(deps.snippets.listOfFigures),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.listOfTables",
+        title: "Insert list of tables",
+        category: "Insert",
+        keywords: ["tables", "list"],
+        run: () => deps.insertBlock(deps.snippets.listOfTables),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.glossarySection",
+        title: "Insert glossary section",
+        category: "Insert",
+        keywords: ["glossary", "section"],
+        run: () => deps.insertBlock(deps.snippets.glossarySection),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.glossary",
+        title: "Insert glossary",
+        category: "Insert",
+        keywords: ["glossary"],
+        run: () => deps.insertBlock(deps.snippets.glossary),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.layoutDirective",
+        title: "Insert layout directive",
+        category: "Insert",
+        keywords: ["layout", "directive"],
+        run: () => deps.insertBlock(deps.snippets.layout),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.reviewComment",
+        title: "Insert review comment",
+        category: "Insert",
+        keywords: ["comment", "review"],
+        run: () => deps.insertBlock(deps.snippets.comment),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.aiSource",
+        title: "Insert AI source",
+        category: "Insert",
+        keywords: ["ai", "source"],
+        run: () => deps.insertBlock(deps.snippets.ai),
+      }),
+    ),
+    ...deps.calloutPresets.map((preset) =>
+      registerCommand(
+        defineCommand({
+          id: `snippet.callout.${preset.id}`,
+          title: `Insert ${preset.label} callout`,
+          category: "Insert",
+          description: preset.summary,
+          keywords: ["callout", "admonition", preset.calloutType, preset.tone, ...preset.bestFor],
+          run: () => deps.insertCalloutPreset(preset),
+        }),
+      ),
+    ),
+    ...deps.documentLayoutPresets.map((preset) =>
+      registerCommand(
+        defineCommand({
+          id: `snippet.layout.${preset.id}`,
+          title: preset.commandName,
+          category: "Insert",
+          description: preset.summary,
+          keywords: preset.keywords,
+          run: () => deps.insertDocumentLayoutPreset(preset.id),
+        }),
+      ),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "snippet.rfpChecklist",
+        title: "Insert RFP submission checklist",
+        category: "Insert",
+        description: "Insert deadline, page-limit, attachment, annex, language, placeholder, and evidence gates for the analyzed RFP.",
+        keywords: ["rfp", "submission checklist", "annex", "attachments", "compliance"],
+        run: () => deps.insertRfpSubmissionChecklist(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "template.openMarketplace",
+        title: "Open template pack marketplace",
+        category: "Insert",
+        description: "Copy, inspect, paste, and install portable NEditor template packs with metadata, placeholders, outline rules, examples, and usage guidance.",
+        keywords: ["template pack", "marketplace", "portable templates", "install templates", "share templates"],
+        run: () => deps.openTemplatePackManager(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "template.copyPack",
+        title: "Copy current template pack",
+        category: "Insert",
+        description: "Copy the current filtered templates as a portable neditor.template-pack.v1 JSON package.",
+        keywords: ["template pack", "copy pack", "export templates", "marketplace"],
+        run: () => void deps.copyCurrentTemplatePack(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "template.insertPackManifest",
+        title: "Insert template pack manifest",
+        category: "Insert",
+        description: "Insert the current template pack manifest and usage guidance into the document.",
+        keywords: ["template pack", "manifest", "usage guidance", "placeholders"],
+        run: () => deps.insertCurrentTemplatePackManifest(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "template.setUpBusinessIdentity",
+        title: "Set up business identity",
+        category: "Insert",
+        keywords: ["business", "identity"],
+        run: () => deps.openBusinessProfile(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "template.insertCompanyContact",
+        title: "Insert company contact block",
+        category: "Insert",
+        keywords: ["company", "contact"],
+        run: () => deps.insertBusinessSnippet(deps.businessDocumentSnippets[0]),
+      }),
+    ),
+    ...deps.businessDocumentTemplates.map((template) =>
+      registerCommand(
+        defineCommand({
+          id: `template.wizard.${template.id}`,
+          title: `Wizard: ${template.label}`,
+          category: "Insert",
+          description: template.summary,
+          keywords: [template.id, template.docsLiveType, ...template.bestFor],
+          run: () => deps.startBusinessDocumentWizard(template),
+        }),
+      ),
+    ),
   ];
   const dynamicUnregisters: Array<() => void> = [];
   watch(
@@ -1521,6 +1835,55 @@ export function useAppCommands(deps: AppCommandDependencies): void {
     },
     { immediate: true },
   );
+  const partUnregisters: Array<() => void> = [];
+  watch(
+    deps.allBusinessSnippets,
+    (snippets) => {
+      for (const unregister of partUnregisters) unregister();
+      partUnregisters.length = 0;
+      for (const snippet of snippets) {
+        partUnregisters.push(
+          registerCommand(
+            defineCommand({
+              id: `template.part.${snippet.id}`,
+              title: `Insert part: ${snippet.label}`,
+              category: "Insert",
+              description: snippet.summary,
+              keywords: [snippet.kind, snippet.id],
+              run: () => deps.insertBusinessSnippet(snippet),
+            }),
+          ),
+        );
+      }
+    },
+    { immediate: true },
+  );
+  const clauseUnregisters: Array<() => void> = [];
+  watch(
+    deps.allVersionedBusinessClauses,
+    (clauses) => {
+      for (const unregister of clauseUnregisters) unregister();
+      clauseUnregisters.length = 0;
+      for (const clause of clauses) {
+        clauseUnregisters.push(
+          registerCommand(
+            defineCommand({
+              id: `template.clause.${clause.id}`,
+              title: `Insert current clause: ${clause.label}`,
+              category: "Insert",
+              description: `${clause.summary} Current version ${clause.currentVersion}.`,
+              keywords: [clause.kind, clause.id, "clause", clause.currentVersion],
+              run: () => deps.insertVersionedClause(clause),
+            }),
+          ),
+        );
+      }
+    },
+    { immediate: true },
+  );
+  onScopeDispose(() => {
+    for (const unregister of [...partUnregisters, ...clauseUnregisters]) unregister();
+  });
   onScopeDispose(() => {
     for (const unregister of dynamicUnregisters) unregister();
   });

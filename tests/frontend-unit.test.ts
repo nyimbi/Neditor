@@ -9278,6 +9278,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
     + readFileSync("src/components/Sidebar.vue", "utf8")
     + readFileSync("src/panels/sidebar/FilesPanel.vue", "utf8")
     + readFileSync("src/composables/useAppCommands.ts", "utf8")
+    + readFileSync("src/composables/usePaletteCommands.ts", "utf8")
     + readFileSync("src/panels/sidebar/OutlinePanel.vue", "utf8")
     + readFileSync("src/panels/sidebar/LayoutPanel.vue", "utf8")
     + readFileSync("src/panels/sidebar/TablesPanel.vue", "utf8")
@@ -10201,7 +10202,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes("supertonicModelDownloadAcknowledged"));
   ok(app.includes("supertonicModelStoragePath"));
   ok(app.includes("Model storage path"));
-  ok(app.includes("...(ttsModelDownloadPlan.value"));
+  ok(app.includes("hasTtsModelDownload: () => Boolean(ttsModelDownloadPlan.value)"));
   ok(app.includes("Download selected TTS model"));
   ok(app.includes("Copy TTS model download details"));
   ok(app.includes('aria-label="Text to speech runtime report"'));

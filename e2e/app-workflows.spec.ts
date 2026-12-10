@@ -2819,7 +2819,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert code fence");
-  await page.getByRole("button", { name: /Insert code fence Snippet/ }).click();
+  await page.getByRole("button", { name: /Insert code fence Insert/ }).click();
   await expect.poll(() => editorText(page)).toContain("```markdown");
 
   await openCommandPalette(page);
@@ -4049,48 +4049,48 @@ test("builds business documents from saved identity snippets and local-agent han
 test("runs command palette insertion and table editor workflows", async ({ page }) => {
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert table");
-  await page.getByRole("button", { name: "Insert table Snippet" }).click();
+  await page.getByRole("button", { name: "Insert table Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("| Item | Value |");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert table of contents");
-  await page.getByRole("button", { name: "Insert table of contents Snippet" }).click();
+  await page.getByRole("button", { name: "Insert table of contents Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("[TOC]");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert index");
-  await page.getByRole("button", { name: "Insert index Snippet" }).click();
+  await page.getByRole("button", { name: "Insert index Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("[INDEX]");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert bibliography");
-  await page.getByRole("button", { name: "Insert bibliography Snippet" }).click();
+  await page.getByRole("button", { name: "Insert bibliography Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("[BIBLIOGRAPHY]");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert list of figures");
-  await page.getByRole("button", { name: "Insert list of figures Snippet" }).click();
+  await page.getByRole("button", { name: "Insert list of figures Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("[LIST_OF_FIGURES]");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert list of tables");
-  await page.getByRole("button", { name: "Insert list of tables Snippet" }).click();
+  await page.getByRole("button", { name: "Insert list of tables Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("[LIST_OF_TABLES]");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert calculation");
-  await page.getByRole("button", { name: "Insert calculation Snippet" }).click();
+  await page.getByRole("button", { name: "Insert calculation Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("profit = revenue - cost");
   await expect(page.getByRole("region", { name: "Live preview" })).toContainText("profit");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert two-column section");
-  await page.getByRole("button", { name: "Insert two-column section Layout" }).click();
+  await page.getByRole("button", { name: "Insert two-column section Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("columnGap: 18pt");
 
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert glossary section");
-  await page.getByRole("button", { name: "Insert glossary section Snippet" }).click();
+  await page.getByRole("button", { name: "Insert glossary section Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("[GLOSSARY]");
 
   await selectSidebarPanelOption(page, "tables");
@@ -5137,7 +5137,7 @@ test("edits pasted tables with sorting, formulas, and merged cells", async ({ pa
 test("edits table structure with formats and cancels draft changes", async ({ page }) => {
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Insert table");
-  await page.getByRole("button", { name: "Insert table Snippet" }).click();
+  await page.getByRole("button", { name: "Insert table Insert" }).click();
   await expect.poll(() => editorText(page)).toContain("| Revenue | 125000 |");
 
   await selectSidebarPanelOption(page, "tables");
