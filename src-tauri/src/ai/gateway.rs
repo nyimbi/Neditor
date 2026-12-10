@@ -261,6 +261,10 @@ async fn attempt_once(
     token: &CancellationToken,
 ) -> Result<(), IpcError> {
     let mut adapter = adapter_for(request.provider)?;
+    if request.provider == ProviderKind::Ollama {
+        let facts = crate::ai::local::client::ollama_facts(base, &request.model).await;
+        adapter.note_model_thinking(facts.thinking);
+    }
     let client = http::client();
     let pending = adapter.build(&client, base, request, key)?.send();
     let response = tokio::select! {

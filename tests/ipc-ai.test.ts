@@ -11,6 +11,7 @@ const EVENT_DISCRIMINANTS: StreamEvent["type"][] = [
   "citation",
   "toolCall",
   "usage",
+  "notice",
   "done",
 ];
 

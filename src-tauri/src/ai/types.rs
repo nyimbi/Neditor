@@ -12,6 +12,20 @@ pub enum ProviderKind {
     Ollama,
 }
 
+/// The named model role a request is serving, when the caller has one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Role {
+    Writing,
+    Fast,
+    Ghost,
+    Agent,
+    Vision,
+    Embedding,
+    AssetEmbedding,
+    Tracer,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Effort {
@@ -39,6 +53,7 @@ pub struct GenerateRequest {
     pub json_schema: Option<serde_json::Value>,
     pub tools: Vec<ToolSpec>,
     pub timeout_idle_secs: u32,
+    pub role: Option<Role>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -123,6 +138,9 @@ pub enum StreamEvent {
         output_tokens: u64,
         cache_read_tokens: u64,
     },
+    Notice {
+        code: String,
+    },
     Done {
         stop: StopKind,
     },
@@ -175,7 +193,7 @@ mod tests {
         assert_eq!(request.tools.len(), 1);
         let events: Vec<StreamEvent> =
             serde_json::from_value(value["events"].clone()).expect("events");
-        assert_eq!(events.len(), 6);
+        assert_eq!(events.len(), 7);
         assert_eq!(
             serde_json::to_value(&events).expect("serialise"),
             value["events"]

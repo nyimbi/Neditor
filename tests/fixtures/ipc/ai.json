@@ -26,7 +26,8 @@
     "raw": false,
     "jsonSchema": { "type": "object" },
     "tools": [{ "name": "lookup", "description": "Look up", "inputSchema": { "type": "object" } }],
-    "timeoutIdleSecs": 60
+    "timeoutIdleSecs": 60,
+    "role": "writing"
   },
   "events": [
     { "type": "started", "model": "test-model" },
@@ -34,6 +35,7 @@
     { "type": "citation", "sourceId": "src-1", "citedText": "Body" },
     { "type": "toolCall", "id": "call-1", "name": "lookup", "input": { "q": "x" } },
     { "type": "usage", "inputTokens": 10, "outputTokens": 5, "cacheReadTokens": 0 },
+    { "type": "notice", "code": "context.truncated" },
     { "type": "done", "stop": "end" }
   ]
 }

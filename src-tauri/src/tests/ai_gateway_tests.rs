@@ -35,6 +35,7 @@ fn request(endpoint: String, timeout_idle_secs: u32) -> GenerateRequest {
         json_schema: None,
         tools: vec![],
         timeout_idle_secs,
+        role: None,
     }
 }
 

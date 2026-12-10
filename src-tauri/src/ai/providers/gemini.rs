@@ -214,6 +214,7 @@ mod tests {
             json_schema: None,
             tools: vec![],
             timeout_idle_secs: 60,
+            role: None,
         }
     }
 

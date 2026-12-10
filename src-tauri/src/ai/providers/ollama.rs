@@ -3,8 +3,9 @@ use serde_json::{json, Value};
 use crate::{
     ai::{
         http::estimate_tokens,
+        local::request::{is_context_truncated, keep_alive_for, session_context_size},
         sse::{Frame, Framing},
-        types::{ApiKey, GenerateRequest, StopKind, StreamEvent, Turn, UserBlock},
+        types::{ApiKey, GenerateRequest, Role, StopKind, StreamEvent, Turn, UserBlock},
     },
     ipc_error::IpcError,
 };
@@ -58,8 +59,8 @@ fn user_images(request: &GenerateRequest) -> Vec<String> {
         .collect()
 }
 
-fn options(request: &GenerateRequest) -> Value {
-    let estimated_input = estimate_tokens(&request.system)
+pub(crate) fn estimated_input_tokens(request: &GenerateRequest) -> u32 {
+    estimate_tokens(&request.system)
         + request
             .user
             .iter()
@@ -70,7 +71,11 @@ fn options(request: &GenerateRequest) -> Value {
                 }
                 UserBlock::Image { data_base64, .. } => estimate_tokens(data_base64),
             })
-            .sum::<u32>();
+            .sum::<u32>()
+}
+
+fn options(request: &GenerateRequest) -> Value {
+    let estimated_input = estimated_input_tokens(request);
     let num_ctx = request.context_tokens.unwrap_or_else(|| {
         num_ctx_bucket(
             estimated_input.saturating_add(request.max_output_tokens),
@@ -107,6 +112,7 @@ pub(crate) fn request_body(request: &GenerateRequest) -> Value {
         "model": request.model,
         "messages": messages,
         "stream": true,
+        "keep_alive": keep_alive_for(request.role),
         "options": options(request),
     });
     if let Some(schema) = &request.json_schema {
@@ -133,6 +139,8 @@ pub(crate) struct OllamaAdapter {
     done: bool,
     in_think: bool,
     pending: String,
+    model_thinking: bool,
+    estimated_input: std::cell::Cell<u32>,
 }
 
 fn longest_suffix_prefix(text: &str, tag: &str) -> usize {
@@ -151,6 +159,8 @@ impl OllamaAdapter {
             done: false,
             in_think: false,
             pending: String::new(),
+            model_thinking: false,
+            estimated_input: std::cell::Cell::new(0),
         }
     }
 
@@ -185,6 +195,10 @@ impl OllamaAdapter {
 }
 
 impl ProviderAdapter for OllamaAdapter {
+    fn note_model_thinking(&mut self, supports_thinking: bool) {
+        self.model_thinking = supports_thinking;
+    }
+
     fn framing(&self) -> Framing {
         Framing::Ndjson
     }
@@ -205,12 +219,14 @@ impl ProviderAdapter for OllamaAdapter {
             .map_err(|error| {
                 IpcError::new("ai.request", format!("Invalid provider endpoint: {error}"))
             })?;
-        let body = if request.raw {
+        self.estimated_input.set(estimated_input_tokens(request));
+        let mut body = if request.raw {
             let mut body = json!({
                 "model": request.model,
                 "prompt": user_text(request),
                 "raw": true,
                 "stream": true,
+                "keep_alive": keep_alive_for(request.role),
                 "options": options(request),
             });
             let images = user_images(request);
@@ -224,6 +240,12 @@ impl ProviderAdapter for OllamaAdapter {
         } else {
             request_body(request)
         };
+        let needed = body["options"]["num_ctx"].as_u64().unwrap_or(0) as u32;
+        let session_num_ctx = session_context_size(base.as_str(), request.role, needed, None);
+        body["options"]["num_ctx"] = json!(session_num_ctx);
+        if self.model_thinking && matches!(request.role, Some(Role::Writing) | Some(Role::Ghost)) {
+            body["think"] = json!(false);
+        }
         let mut builder = client.post(url).json(&body);
         if let Some(key) = key {
             builder = builder.bearer_auth(key.expose());
@@ -283,6 +305,14 @@ impl ProviderAdapter for OllamaAdapter {
                 events.push(StreamEvent::Text {
                     delta: std::mem::take(&mut self.pending),
                 });
+            }
+            if let Some(prompt_eval_count) = value.get("prompt_eval_count").and_then(Value::as_u64)
+            {
+                if is_context_truncated(prompt_eval_count as u32, self.estimated_input.get()) {
+                    events.push(StreamEvent::Notice {
+                        code: "context.truncated".to_string(),
+                    });
+                }
             }
             let stop = match value.get("done_reason").and_then(Value::as_str) {
                 Some("length") => StopKind::MaxTokens,
@@ -344,6 +374,7 @@ mod tests {
             json_schema: None,
             tools: vec![],
             timeout_idle_secs: 60,
+            role: None,
         }
     }
 
@@ -423,6 +454,7 @@ mod tests {
             body["options"],
             json!({ "num_ctx": 8192, "num_predict": 512, "temperature": 0.2f32 as f64 })
         );
+        assert_eq!(body["keep_alive"], json!("5m"));
         assert_eq!(
             body["messages"],
             json!([

@@ -2,6 +2,16 @@ export type ProviderKind = "anthropic" | "openai" | "openaiCompatible" | "gemini
 
 export type Effort = "low" | "medium" | "high";
 
+export type Role =
+  | "writing"
+  | "fast"
+  | "ghost"
+  | "agent"
+  | "vision"
+  | "embedding"
+  | "assetEmbedding"
+  | "tracer";
+
 export interface ToolSpec {
   name: string;
   description: string;
@@ -31,6 +41,7 @@ export type StreamEvent =
   | { type: "citation"; sourceId: string; citedText: string }
   | { type: "toolCall"; id: string; name: string; input: unknown }
   | { type: "usage"; inputTokens: number; outputTokens: number; cacheReadTokens: number }
+  | { type: "notice"; code: string }
   | { type: "done"; stop: StopKind };
 
 export interface GenerateRequest {
@@ -50,6 +61,7 @@ export interface GenerateRequest {
   jsonSchema: unknown | null;
   tools: ToolSpec[];
   timeoutIdleSecs: number;
+  role: Role | null;
 }
 
 export interface AiFixture {

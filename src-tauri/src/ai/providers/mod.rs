@@ -13,6 +13,9 @@ pub(crate) mod openai;
 pub(crate) mod openai_compat;
 
 pub(crate) trait ProviderAdapter: Send {
+    /// Record whether the target model lists a thinking capability, for
+    /// adapters that can disable thinking per role. Default: ignored.
+    fn note_model_thinking(&mut self, _supports_thinking: bool) {}
     fn framing(&self) -> Framing;
     fn build(
         &self,

@@ -85,6 +85,15 @@ async fn fetch(base: &reqwest::Url, model: &str) -> Result<ModelFacts, ()> {
         .await
         .map_err(|_| ())?;
     facts.shown = true;
+    facts.thinking = show
+        .get("capabilities")
+        .and_then(Value::as_array)
+        .map(|capabilities| {
+            capabilities
+                .iter()
+                .any(|capability| capability.as_str() == Some("thinking"))
+        })
+        .unwrap_or(false);
     if facts.remote_host.is_none() {
         facts.remote_host = show
             .get("remote_host")

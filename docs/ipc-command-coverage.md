@@ -26,6 +26,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `ai_local_models` | `src-tauri/src/ai/local/registry.rs` | `ai::local::registry::tests::three_responses_join_into_the_fixture` |
 | `ai_probe_model` | `src-tauri/src/ai/local/health.rs` | `ai::local::health::tests::load_error_surfaces_verbatim` |
 | `ai_system_memory` | `src-tauri/src/ai/local/health.rs` | `ai::local::health::tests::system_memory_is_reported` |
+| `ai_unload_all` | `src-tauri/src/ai/local/request.rs` | `ai::local::request::tests::unload_all_sends_keep_alive_zero_for_each_loaded_model` |
 | `publish_send` | `src-tauri/src/publish_send.rs` | `publish_send::tests::redirects_are_not_followed` |
 | `read_file` | `src-tauri/src/filesystem.rs` | `file_command_tests::stable_file_ipc_aliases_open_save_as_and_watch_paths`; `file_command_tests::file_duplicate_and_rename_commands_move_content` |
 | `save_file_as` | `src-tauri/src/filesystem.rs` | `file_command_tests::stable_file_ipc_aliases_open_save_as_and_watch_paths` |

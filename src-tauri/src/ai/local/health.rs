@@ -5,7 +5,7 @@ use std::{
 };
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 use super::registry::{enforce_registry_egress, normalize_base};
@@ -15,18 +15,7 @@ const RED_CIRCLE_PNG: &[u8] = include_bytes!("../../../resources/probe/red-circl
 const PROBE_TIMEOUT: Duration = Duration::from_secs(120);
 const DIGEST_TIMEOUT: Duration = Duration::from_secs(5);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum Role {
-    Writing,
-    Fast,
-    Ghost,
-    Agent,
-    Vision,
-    Embedding,
-    AssetEmbedding,
-    Tracer,
-}
+pub(crate) use crate::ai::types::Role;
 
 impl Role {
     fn must_be_local(self) -> bool {

@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { providerProfileById } from "../lib/aiProviderPackages";
 import { uuid7 } from "../lib/ids";
 import { toIpcError } from "../lib/ipc/error";
-import type { GenerateRequest, ProviderKind, StopKind, StreamEvent } from "../lib/ipc/ai";
+import type { GenerateRequest, ProviderKind, Role, StopKind, StreamEvent } from "../lib/ipc/ai";
 import { useDocumentsStore } from "../stores/documents";
 import { aiStream } from "./useAiStream";
 
@@ -16,6 +16,8 @@ export interface GenerateTextInput {
   model?: string;
   /** Aborting this cancels the in-flight gateway run and fails the next call. */
   signal?: AbortSignal;
+  /** Named model role for request-shaping rules in the gateway. */
+  role?: Role | null;
 }
 
 export interface GenerateTextResult {
@@ -72,6 +74,7 @@ export function useAiProvider() {
       jsonSchema: null,
       tools: [],
       timeoutIdleSecs: Math.min(Math.max(defaults.aiTimeoutSeconds || 60, 10), 600),
+      role: input.role ?? null,
     };
     let text = "";
     let startedAt = Date.now();

@@ -87,6 +87,7 @@ use ai::gateway::{ai_cancel, ai_generate, AiState};
 use ai::keys::{ai_delete_key, ai_has_key, ai_set_key};
 use ai::local::health::{ai_probe_model, ai_system_memory};
 use ai::local::registry::ai_local_models;
+use ai::local::request::ai_unload_all;
 use ai::policy::{
     ai_get_policy, ai_request_remote_consent, ai_revoke_remote, ai_set_local_only, ai_set_url_trust,
 };
@@ -268,6 +269,7 @@ pub fn run() {
             ai_local_models,
             ai_probe_model,
             ai_system_memory,
+            ai_unload_all,
             publish_send,
             read_file,
             read_showcase_document,

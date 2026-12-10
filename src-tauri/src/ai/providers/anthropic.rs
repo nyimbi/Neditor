@@ -360,6 +360,7 @@ mod tests {
                 input_schema: json!({ "type": "object" }),
             }],
             timeout_idle_secs: 60,
+            role: None,
         }
     }
 

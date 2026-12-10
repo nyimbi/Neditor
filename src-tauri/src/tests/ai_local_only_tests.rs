@@ -56,6 +56,7 @@ fn local_request(endpoint: String, provider: ProviderKind) -> GenerateRequest {
         json_schema: None,
         tools: vec![],
         timeout_idle_secs: 5,
+        role: None,
     }
 }
 
