@@ -14,6 +14,22 @@ export interface AppCommandDependencies {
   runEditorCommand: (command: (view: EditorView) => boolean) => void;
   selectAllEditorOccurrences: () => void;
   splitEditorSelectionIntoLineCursors: () => void;
+  prepareForExport: () => Promise<void>;
+  openExportVisualQaDashboard: () => void;
+  insertExportVisualQaReport: () => void;
+  openPublishingHandoff: () => void;
+  preparePublishingHandoff: () => Promise<void>;
+  copyPublishingPayload: () => Promise<void>;
+  copyPublishingContent: () => Promise<void>;
+  insertPublishingPreflightAudit: () => void;
+  copyPublishingPreflightAudit: () => Promise<void>;
+  savePublishingDestinationProfile: () => void;
+  exportDocument: () => Promise<void>;
+  exportDocumentAs: (target: "html" | "epub") => Promise<void>;
+  copyExportAsHtml: () => Promise<void>;
+  copyExportAsRichText: () => Promise<void>;
+  importCurrentDocumentToGoogleDocs: () => Promise<void>;
+  wrapSelection: (prefix: string, suffix?: string) => void;
 }
 
 function defineCommand(command: Omit<Command, "enabled">): Command {
@@ -180,6 +196,180 @@ export function useAppCommands(deps: AppCommandDependencies): void {
         keywords: ["multi cursor", "multiple cursors", "cursor below", "parallel edit"],
         description: "Place another cursor on the line below for parallel edits.",
         run: () => deps.runEditorCommand(addCursorBelow),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "format.bold",
+        title: "Bold selection",
+        category: "Format",
+        keywords: ["markdown", "strong"],
+        run: () => deps.wrapSelection("**"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "format.italic",
+        title: "Italic selection",
+        category: "Format",
+        keywords: ["markdown", "emphasis"],
+        run: () => deps.wrapSelection("*"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "format.inlineCode",
+        title: "Inline code selection",
+        category: "Format",
+        keywords: ["markdown", "code"],
+        run: () => deps.wrapSelection("`"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.prepare",
+        title: "Prepare for export",
+        category: "Export",
+        keywords: ["export"],
+        run: () => void deps.prepareForExport(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.visualQaDashboard",
+        title: "Open export visual QA dashboard",
+        category: "Export",
+        description: "Inspect target-by-target visual QA status, readiness proof, output evidence, print-flow warnings, and next actions.",
+        keywords: ["visual qa", "export proof", "rendered export", "review", "signoff", "delivery evidence"],
+        run: () => deps.openExportVisualQaDashboard(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.insertVisualQaReport",
+        title: "Insert export visual QA report",
+        category: "Export",
+        description: "Insert the current visual QA dashboard as a Markdown handoff for reviewers.",
+        keywords: ["visual qa", "qa report", "export evidence", "review handoff", "signoff"],
+        run: () => deps.insertExportVisualQaReport(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.publishingHandoff",
+        title: "Open publishing handoff",
+        category: "Export",
+        keywords: ["publish", "blog", "substack", "webhook", "wordpress", "ghost", "cms"],
+        run: () => deps.openPublishingHandoff(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.preparePublishingPacket",
+        title: "Prepare publishing packet",
+        category: "Export",
+        keywords: ["publish", "payload", "cms", "webhook", "substack"],
+        run: () => void deps.preparePublishingHandoff(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.copyPublishingPayload",
+        title: "Copy publishing payload",
+        category: "Export",
+        keywords: ["publish", "json", "webhook", "cms"],
+        run: () => void deps.copyPublishingPayload(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.copyPublishingContent",
+        title: "Copy publishing content",
+        category: "Export",
+        keywords: ["publish", "html", "markdown", "substack"],
+        run: () => void deps.copyPublishingContent(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.insertPreflightAudit",
+        title: "Insert publishing preflight audit",
+        category: "Export",
+        keywords: ["publish", "preflight", "audit", "cms", "webhook", "substack"],
+        run: () => deps.insertPublishingPreflightAudit(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.copyPreflightAudit",
+        title: "Copy publishing preflight audit",
+        category: "Export",
+        keywords: ["publish", "preflight", "audit", "copy"],
+        run: () => void deps.copyPublishingPreflightAudit(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.saveDestination",
+        title: "Save publishing destination",
+        category: "Export",
+        keywords: ["publish", "destination", "profile", "webhook", "cms"],
+        run: () => deps.savePublishingDestinationProfile(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.html",
+        title: "Export HTML",
+        category: "Export",
+        keywords: ["html"],
+        run: () => void deps.exportDocumentAs("html"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.epub",
+        title: "Export EPUB",
+        category: "Export",
+        keywords: ["epub", "ebook"],
+        run: () => void deps.exportDocumentAs("epub"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.document",
+        title: "Export document",
+        category: "Export",
+        keywords: ["export"],
+        run: () => void deps.exportDocument(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.copyHtml",
+        title: "Copy as HTML",
+        category: "Export",
+        keywords: ["copy", "html", "clipboard", "copy as html"],
+        run: () => void deps.copyExportAsHtml(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.copyRichText",
+        title: "Copy as Rich Text",
+        category: "Export",
+        keywords: ["copy", "rtf", "rich text", "clipboard", "rtf"],
+        run: () => void deps.copyExportAsRichText(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "export.importGoogleDocs",
+        title: "Import current document to Google Docs",
+        category: "Export",
+        description: "Upload the current document as a Google Docs file using the active session token.",
+        keywords: ["google", "docs", "drive", "import", "upload", "readback"],
+        run: () => void deps.importCurrentDocumentToGoogleDocs(),
       }),
     ),
   ];

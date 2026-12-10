@@ -2792,7 +2792,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await page.keyboard.press("Enter");
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Bold selection");
-  await page.getByRole("button", { name: /Bold selection Markdown/ }).click();
+  await page.getByRole("button", { name: /Bold selection Format/ }).click();
   await page.keyboard.type("bold shortcut");
   await expect.poll(() => editorText(page)).toContain("**bold shortcut**");
 
@@ -2800,7 +2800,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await page.keyboard.press("Enter");
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Italic selection");
-  await page.getByRole("button", { name: /Italic selection Markdown/ }).click();
+  await page.getByRole("button", { name: /Italic selection Format/ }).click();
   await page.keyboard.type("italic shortcut");
   await expect.poll(() => editorText(page)).toContain("*italic shortcut*");
 
@@ -2808,7 +2808,7 @@ test("persists editor settings and runs search plus heading commands", async ({ 
   await page.keyboard.press("Enter");
   await openCommandPalette(page);
   await page.getByPlaceholder("Search commands, headings, citations, glossary, index terms").fill("Inline code selection");
-  await page.getByRole("button", { name: /Inline code selection Markdown/ }).click();
+  await page.getByRole("button", { name: /Inline code selection Format/ }).click();
   await page.keyboard.type("code shortcut");
   await expect.poll(() => editorText(page)).toContain("`code shortcut`");
 

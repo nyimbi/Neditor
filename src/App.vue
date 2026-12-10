@@ -2228,7 +2228,7 @@ const { copyPreviewErrorForSupport } = useCompile();
 const { install: installKeybindings, uninstall: uninstallKeybindings } = useKeybindings();
 // flushEditorTextToStore, desktopWorkflowSmokeMarkdownPath, desktopWorkflowSmokeNamedMarkdownPath are hoisted function declarations defined later in this file
 const { openDocument, openFolder, saveDocument, saveAs: saveDocumentAs, rename: renameDocument, duplicate: duplicateDocument } = useFileOps(flushEditorTextToStore, desktopWorkflowSmokeMarkdownPath, desktopWorkflowSmokeNamedMarkdownPath);
-useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors });
+useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection });
 const { pin, unpin } = useWorkspaceScope();
 type ExportTarget = typeof store.exportTarget;
 interface AppMenuItem {
@@ -10497,34 +10497,7 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     run: () => void deployCliGlobally(),
   },
   { name: "Insert document set manifest", group: "Workspace", run: () => insertActiveDocumentSetManifest() },
-  { name: "Prepare for export", group: "Export", run: () => void prepareForExport() },
-  {
-    name: "Open export visual QA dashboard",
-    group: "Export",
-    description: "Inspect target-by-target visual QA status, readiness proof, output evidence, print-flow warnings, and next actions.",
-    keywords: ["visual qa", "export proof", "rendered export", "review", "signoff", "delivery evidence"],
-    run: () => openExportVisualQaDashboard(),
-  },
-  {
-    name: "Insert export visual QA report",
-    group: "Export",
-    description: "Insert the current visual QA dashboard as a Markdown handoff for reviewers.",
-    keywords: ["visual qa", "qa report", "export evidence", "review handoff", "signoff"],
-    run: () => insertExportVisualQaReport(),
-  },
-  { name: "Open publishing handoff", group: "Export", keywords: ["publish", "blog", "substack", "webhook", "wordpress", "ghost", "cms"], run: () => openPublishingHandoff() },
-  { name: "Prepare publishing packet", group: "Export", keywords: ["publish", "payload", "cms", "webhook", "substack"], run: () => void preparePublishingHandoff() },
-  { name: "Copy publishing payload", group: "Export", keywords: ["publish", "json", "webhook", "cms"], run: () => void copyPublishingPayload() },
-  { name: "Copy publishing content", group: "Export", keywords: ["publish", "html", "markdown", "substack"], run: () => void copyPublishingContent() },
-  { name: "Insert publishing preflight audit", group: "Export", keywords: ["publish", "preflight", "audit", "cms", "webhook", "substack"], run: () => insertPublishingPreflightAudit() },
-  { name: "Copy publishing preflight audit", group: "Export", keywords: ["publish", "preflight", "audit", "copy"], run: () => void copyPublishingPreflightAudit() },
-  { name: "Save publishing destination", group: "Export", keywords: ["publish", "destination", "profile", "webhook", "cms"], run: () => savePublishingDestinationProfile() },
   { name: "Insert RFP submission checklist", group: "Templates", description: "Insert deadline, page-limit, attachment, annex, language, placeholder, and evidence gates for the analyzed RFP.", keywords: ["rfp", "submission checklist", "annex", "attachments", "compliance"], run: () => insertRfpSubmissionChecklist() },
-  { name: "Export HTML", group: "Export", run: () => void exportDocumentAs("html") },
-  { name: "Export EPUB", group: "Export", run: () => void exportDocumentAs("epub") },
-  { name: "Export document", group: "Export", run: () => void exportDocument() },
-  { name: "Copy as HTML", group: "Export", keywords: ["copy", "html", "clipboard", "copy as html"], run: () => void copyExportAsHtml() },
-  { name: "Copy as Rich Text", group: "Export", keywords: ["copy", "rtf", "rich text", "clipboard", "rtf"], run: () => void copyExportAsRichText() },
   { name: "Zen: Enter", group: "Workflow", keywords: ["zen", "focus", "distraction-free", "minimalist", "full screen", "writing mode"], run: () => { store.zenMode = true; } },
   { name: "Zen: Exit", group: "Workflow", keywords: ["zen", "exit", "restore", "interface", "distraction-free"], run: () => { store.zenMode = false; } },
   { name: "Create snapshot", group: "Versioning", run: () => void snapshotActive() },
@@ -10688,9 +10661,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     keywords: ["toolbar", "hidden", "restore", "unhide", row.label.toLowerCase()],
     run: () => showToolbarRow(row.id),
   })),
-  { name: "Bold selection", group: "Markdown", run: () => wrapSelection("**") },
-  { name: "Italic selection", group: "Markdown", run: () => wrapSelection("*") },
-  { name: "Inline code selection", group: "Markdown", run: () => wrapSelection("`") },
   { name: "Add review comment", group: "Review", run: () => (store.sidebar = "review") },
   { name: "Run QA recommendations", group: "Quality", description: "Scan the current document for quality assurance and quality improvement recommendations.", keywords: ["quality assurance", "quality improvement", "qa", "recommendations"], run: () => runQualityReview() },
   { name: "Insert QA improvement report", group: "Quality", description: "Insert a Markdown report of the current quality recommendations.", keywords: ["quality report", "qa report", "review"], run: () => insertQualityImprovementReport() },
@@ -10814,13 +10784,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     description: "Start the Google browser authorization flow for Docs and Drive access.",
     keywords: ["google", "login", "oauth", "token", "docs", "drive"],
     run: () => startGoogleSignIn(),
-  },
-  {
-    name: "Import current document to Google Docs",
-    group: "Export",
-    description: "Upload the current document as a Google Docs file using the active session token.",
-    keywords: ["google", "docs", "drive", "import", "upload", "readback"],
-    run: () => importCurrentDocumentToGoogleDocs(),
   },
   { name: "Set up business identity", group: "Templates", run: () => openBusinessProfile() },
   {
