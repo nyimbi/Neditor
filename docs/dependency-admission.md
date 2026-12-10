@@ -76,6 +76,7 @@ dependency.
 | `tauri-plugin-store` | `2` | MIT/Apache-2.0 | Preferences storage | Linked plugin | JSON store possible | Local app data only |
 | `tauri-plugin-window-state` | `2` | MIT/Apache-2.0 | Window state persistence | Linked plugin | Small custom store possible | Local app data only |
 | `serde` | `1` | MIT/Apache-2.0 | Typed IPC serialization | Linked library | Manual JSON is error-prone | IPC schema correctness |
+| `reqwest` | `0.13` | MIT/Apache-2.0 | Provider HTTP traffic with streaming responses | Linked library | Hand-written HTTP and TLS is not acceptable | Network egress limited to providers; redirects disabled |
 | `serde_json` | `1` | MIT/Apache-2.0 | JSON values/manifests | Linked library | Manual JSON is error-prone | Export manifest correctness |
 | `serde_yaml` | `0.9` | MIT/Apache-2.0 | YAML front matter parsing | Linked library | In-house YAML parser is not practical | Local document metadata only |
 | `chrono` | `0.4` | MIT/Apache-2.0 | Export/snapshot timestamps | Linked library | SystemTime formatting manually possible | Metadata only |
