@@ -201,6 +201,7 @@ export function normalizeModelRoles(value: unknown): ModelRoles;
   6. `pub fn local_budget(context_length: u32, user_cap: u32, max_output: u32) -> u32` = `min(context_length, user_cap) - max_output - 1000`, saturating; `user_cap` default 16384 **[tunable]**. I02 uses it.
 - **Tests:** `#[cfg(test)]` in `request.rs`: context only grows; keep-alive per role; notice threshold
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### L04.2 Queue requests per host and repair structured output
 - **Milestone:** M2
