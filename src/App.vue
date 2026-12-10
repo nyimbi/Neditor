@@ -2228,7 +2228,6 @@ const { copyPreviewErrorForSupport } = useCompile();
 const { install: installKeybindings, uninstall: uninstallKeybindings } = useKeybindings();
 // flushEditorTextToStore, desktopWorkflowSmokeMarkdownPath, desktopWorkflowSmokeNamedMarkdownPath are hoisted function declarations defined later in this file
 const { openDocument, openFolder, saveDocument, saveAs: saveDocumentAs, rename: renameDocument, duplicate: duplicateDocument } = useFileOps(flushEditorTextToStore, desktopWorkflowSmokeMarkdownPath, desktopWorkflowSmokeNamedMarkdownPath);
-useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection });
 const { pin, unpin } = useWorkspaceScope();
 type ExportTarget = typeof store.exportTarget;
 interface AppMenuItem {
@@ -7215,6 +7214,7 @@ const commandToolbarDefinitions = [
 ];
 const toolbarCollapseRowDefinitions = [...commandToolbarDefinitions.map((row) => ({ id: row.id, label: row.label })), { id: "view", label: "View" }];
 const toolbarCollapseRowIds = toolbarCollapseRowDefinitions.map((row) => row.id);
+useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard });
 const commandToolbarRows = computed<CommandToolbarRow[]>(() => {
   const byId = new Map(commandBarGroups.value.map((group) => [group.id, group]));
   return commandToolbarDefinitions.map((row) => ({
@@ -10620,48 +10620,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
   { name: "Plan document from outline", group: "Navigate", run: () => planDocumentOutline() },
   { name: "Fold all sections", group: "Navigate", run: () => runEditorCommand(foldAll) },
   { name: "Unfold all sections", group: "Navigate", run: () => runEditorCommand(unfoldAll) },
-  { name: "Show toolbar icons and text", group: "View", run: () => (store.toolbarDisplay = "both") },
-  { name: "Show toolbar icons only", group: "View", run: () => (store.toolbarDisplay = "icons") },
-  { name: "Show toolbar text only", group: "View", run: () => (store.toolbarDisplay = "text") },
-  { name: "Toggle split source panes", group: "View", run: () => (store.splitSourcePanes = !store.splitSourcePanes) },
-  {
-    name: "Maximize writing space",
-    group: "View",
-    description: "Hide side panels, status, preview, and toolbar rows while preserving visible restore controls.",
-    keywords: ["focus", "writing space", "distraction free", "maximize", "hide sidebar", "hide toolbar"],
-    run: () => maximizeWritingSpace(),
-  },
-  {
-    name: "Restore writing layout",
-    group: "View",
-    description: "Restore the mode, sidebar, toolbar display, and split source panes used before maximizing writing space.",
-    keywords: ["restore", "writing space", "sidebar", "toolbar", "status bar"],
-    run: () => restoreWritingSpace(),
-  },
-  {
-    name: "Show print preview",
-    group: "View",
-    description: "Show approximate final pages, margins, columns, section breaks, and print-flow warnings in the preview.",
-    keywords: ["print preview", "pagination", "page breaks", "margins", "columns", "paper"],
-    run: () => togglePrintPreview(true),
-  },
-  {
-    name: "Hide print preview",
-    group: "View",
-    description: "Hide the print-preview page geometry overlay.",
-    keywords: ["print preview", "pagination", "hide"],
-    run: () => togglePrintPreview(false),
-  },
-  { name: "Collapse all toolbars", group: "View", run: () => setAllCommandToolbarsCollapsed(true) },
-  { name: "Expand all toolbars", group: "View", run: () => setAllCommandToolbarsCollapsed(false) },
-  ...toolbarCollapseRowDefinitions.map((row) => ({
-    name: `Show ${row.label} toolbar`,
-    group: "View",
-    description: `Restore the ${row.label} toolbar row. Hidden rows are listed in the Toolbars hidden menu, titlebar tray, and floating restore button.`,
-    keywords: ["toolbar", "hidden", "restore", "unhide", row.label.toLowerCase()],
-    run: () => showToolbarRow(row.id),
-  })),
-  { name: "Add review comment", group: "Review", run: () => (store.sidebar = "review") },
   { name: "Run QA recommendations", group: "Quality", description: "Scan the current document for quality assurance and quality improvement recommendations.", keywords: ["quality assurance", "quality improvement", "qa", "recommendations"], run: () => runQualityReview() },
   { name: "Insert QA improvement report", group: "Quality", description: "Insert a Markdown report of the current quality recommendations.", keywords: ["quality report", "qa report", "review"], run: () => insertQualityImprovementReport() },
   { name: "Insert export visual QA review report", group: "Quality", description: "Insert target-specific visual QA, readiness, manifest, and output evidence.", keywords: ["visual qa", "export qa", "output proof", "delivery review"], run: () => insertExportVisualQaReport() },
@@ -10670,15 +10628,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
   { name: "Insert evidence and approval audit", group: "Quality", description: "Insert the current claim inventory and approval gate review as Markdown.", keywords: ["evidence audit", "approval audit", "claim inventory"], run: () => insertReviewEvidenceAudit() },
   { name: "Insert claim-source evidence matrix", group: "Quality", description: "Match extracted claims to saved source-library citations and insert a review matrix.", keywords: ["claim source matrix", "claim evidence", "source library", "citation"], run: () => insertClaimEvidenceMatrix() },
   { name: "Improve document with agent", group: "Quality", description: "Open an AI agent workflow seeded with current QA findings.", keywords: ["improve", "humanize", "quality", "agent"], run: () => openQualityAgent() },
-  { name: "Prepare release metadata", group: "Review", run: () => applyReleaseMetadataScaffold() },
-  { name: "Insert release readiness audit", group: "Review", run: () => insertReleaseReadinessAudit() },
-  {
-    name: "Insert release evidence dashboard",
-    group: "Review",
-    description: "Insert complete, blocked, manual, credentialed, cross-platform, stale, and ready-to-send release evidence lanes.",
-    keywords: ["release evidence", "release dashboard", "homebrew", "signing", "notarization", "cross platform", "ready to send"],
-    run: () => insertReleaseEvidenceDashboard(),
-  },
   { name: "Open table editor", group: "Tables", run: () => openTableEditor() },
   {
     name: "Edit table at cursor",

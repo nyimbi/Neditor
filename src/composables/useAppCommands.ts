@@ -30,6 +30,15 @@ export interface AppCommandDependencies {
   copyExportAsRichText: () => Promise<void>;
   importCurrentDocumentToGoogleDocs: () => Promise<void>;
   wrapSelection: (prefix: string, suffix?: string) => void;
+  setAllCommandToolbarsCollapsed: (collapsed: boolean) => void;
+  maximizeWritingSpace: () => void;
+  restoreWritingSpace: () => void;
+  togglePrintPreview: (force?: boolean) => void;
+  showToolbarRow: (id: string) => void;
+  toolbarCollapseRows: ReadonlyArray<{ id: string; label: string }>;
+  applyReleaseMetadataScaffold: () => void;
+  insertReleaseReadinessAudit: () => void;
+  insertReleaseEvidenceDashboard: () => void;
 }
 
 function defineCommand(command: Omit<Command, "enabled">): Command {
@@ -370,6 +379,159 @@ export function useAppCommands(deps: AppCommandDependencies): void {
         description: "Upload the current document as a Google Docs file using the active session token.",
         keywords: ["google", "docs", "drive", "import", "upload", "readback"],
         run: () => void deps.importCurrentDocumentToGoogleDocs(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.toolbarBoth",
+        title: "Show toolbar icons and text",
+        category: "View",
+        keywords: ["toolbar", "display"],
+        run: () => {
+          store.toolbarDisplay = "both";
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.toolbarIcons",
+        title: "Show toolbar icons only",
+        category: "View",
+        keywords: ["toolbar", "display"],
+        run: () => {
+          store.toolbarDisplay = "icons";
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.toolbarText",
+        title: "Show toolbar text only",
+        category: "View",
+        keywords: ["toolbar", "display"],
+        run: () => {
+          store.toolbarDisplay = "text";
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.toggleSplitPanes",
+        title: "Toggle split source panes",
+        category: "View",
+        keywords: ["split", "source", "panes"],
+        run: () => {
+          store.splitSourcePanes = !store.splitSourcePanes;
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.maximizeWritingSpace",
+        title: "Maximize writing space",
+        category: "View",
+        description: "Hide side panels, status, preview, and toolbar rows while preserving visible restore controls.",
+        keywords: ["focus", "writing space", "distraction free", "maximize", "hide sidebar", "hide toolbar"],
+        run: () => deps.maximizeWritingSpace(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.restoreWritingLayout",
+        title: "Restore writing layout",
+        category: "View",
+        description: "Restore the mode, sidebar, toolbar display, and split source panes used before maximizing writing space.",
+        keywords: ["restore", "writing space", "sidebar", "toolbar", "status bar"],
+        run: () => deps.restoreWritingSpace(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.showPrintPreview",
+        title: "Show print preview",
+        category: "View",
+        description: "Show approximate final pages, margins, columns, section breaks, and print-flow warnings in the preview.",
+        keywords: ["print preview", "pagination", "page breaks", "margins", "columns", "paper"],
+        run: () => deps.togglePrintPreview(true),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.hidePrintPreview",
+        title: "Hide print preview",
+        category: "View",
+        description: "Hide the print-preview page geometry overlay.",
+        keywords: ["print preview", "pagination", "hide"],
+        run: () => deps.togglePrintPreview(false),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.collapseToolbars",
+        title: "Collapse all toolbars",
+        category: "View",
+        keywords: ["toolbar", "collapse"],
+        run: () => deps.setAllCommandToolbarsCollapsed(true),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "view.expandToolbars",
+        title: "Expand all toolbars",
+        category: "View",
+        keywords: ["toolbar", "expand"],
+        run: () => deps.setAllCommandToolbarsCollapsed(false),
+      }),
+    ),
+    ...deps.toolbarCollapseRows.map((row) =>
+      registerCommand(
+        defineCommand({
+          id: `view.toolbarRow.${row.id}`,
+          title: `Show ${row.label} toolbar`,
+          category: "View",
+          description: `Restore the ${row.label} toolbar row. Hidden rows are listed in the Toolbars hidden menu, titlebar tray, and floating restore button.`,
+          keywords: ["toolbar", "hidden", "restore", "unhide", row.label.toLowerCase()],
+          run: () => deps.showToolbarRow(row.id),
+        }),
+      ),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "review.addComment",
+        title: "Add review comment",
+        category: "Review",
+        keywords: ["comment", "review"],
+        run: () => {
+          store.sidebar = "review";
+        },
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "review.prepareReleaseMetadata",
+        title: "Prepare release metadata",
+        category: "Review",
+        keywords: ["release", "metadata"],
+        run: () => deps.applyReleaseMetadataScaffold(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "review.insertReleaseReadinessAudit",
+        title: "Insert release readiness audit",
+        category: "Review",
+        keywords: ["release", "audit", "readiness"],
+        run: () => deps.insertReleaseReadinessAudit(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "review.insertReleaseEvidenceDashboard",
+        title: "Insert release evidence dashboard",
+        category: "Review",
+        description: "Insert complete, blocked, manual, credentialed, cross-platform, stale, and ready-to-send release evidence lanes.",
+        keywords: ["release evidence", "release dashboard", "homebrew", "signing", "notarization", "cross platform", "ready to send"],
+        run: () => deps.insertReleaseEvidenceDashboard(),
       }),
     ),
   ];
