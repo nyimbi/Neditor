@@ -1,0 +1,8 @@
+data: {"type":"response.output_text.delta","delta":"Hel"}
+
+data: {"type":"response.output_text.delta","delta":"lo"}
+
+data: {"type":"response.output_item.done","item":{"type":"function_call","call_id":"call-1","name":"lookup","arguments":"{\"q\":\"x\"}"}}
+
+data: {"type":"response.completed"}
+

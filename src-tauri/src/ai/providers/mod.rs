@@ -7,6 +7,8 @@ use crate::{
 };
 
 pub(crate) mod anthropic;
+pub(crate) mod gemini;
+pub(crate) mod openai;
 pub(crate) mod openai_compat;
 
 pub(crate) trait ProviderAdapter: Send {
@@ -26,7 +28,9 @@ pub(crate) trait ProviderAdapter: Send {
 pub(crate) fn adapter_for(kind: ProviderKind) -> Result<Box<dyn ProviderAdapter>, IpcError> {
     match kind {
         ProviderKind::Anthropic => Ok(Box::new(anthropic::AnthropicAdapter::new())),
+        ProviderKind::OpenAi => Ok(Box::new(openai::OpenAiAdapter::new())),
         ProviderKind::OpenAiCompatible => Ok(Box::new(openai_compat::OpenAiCompatAdapter::new())),
+        ProviderKind::Gemini => Ok(Box::new(gemini::GeminiAdapter::new())),
         other => Err(IpcError::new(
             "ai.request",
             format!("No provider adapter is available for {other:?} yet."),
