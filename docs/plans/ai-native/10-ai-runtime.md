@@ -108,6 +108,7 @@ fn ai_cancel(run_id: String, state: State<'_, AiState>);
   5. `useAiStream.ts`: `export function aiStream(request: GenerateRequest, onEvent: (e: StreamEvent) => void): { done: Promise<void>; cancel(): Promise<void> }` using `Channel` from `@tauri-apps/api/core`; rejects with `toIpcError`.
 - **Tests:** `src-tauri/src/tests/ai_gateway_tests.rs` against a `tiny_http` server: full stream; cancel mid-stall; idle timeout; no map entry remains; remote host blocked with zero requests received
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ## R02 Provider adapters
 

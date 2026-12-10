@@ -180,7 +180,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | L10.1 | Complete the classification table | L01.1 |
 | R01.2 | Decode SSE and NDJSON (done) | R01.1 |
 | R02.1 | Define ProviderAdapter and the OpenAI-compatible adapter (done) | R01.2 |
-| R01.3 | Run and cancel streams | R01.2, R02.1 |
+| R01.3 | Run and cancel streams (done) | R01.2, R02.1 |
 | L12.1 | Add the fake runtime server | R01.3 |
 | L12.2 | Record fixtures from real servers | L12.1 |
 | R02.2 | Add the Anthropic adapter | R02.1 |
