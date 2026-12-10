@@ -376,6 +376,7 @@ export function normalizeAiSettings(value: unknown): AiSettings;
   2. Remove the tests of deleted functions; their behaviour is covered in Rust.
 - **Tests:** `pnpm run test:unit`
 - **Accept:** `rg "providerFetch|executeDirectAiProviderPrompt" src` prints nothing
+- **Done:** 2026-12-10
 
 ### R04.7 Move publishing to Rust and narrow the CSP
 - **Milestone:** M2
