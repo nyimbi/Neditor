@@ -8843,6 +8843,7 @@ async function runDeepResearchDocumentCreation() {
           profileId: settings.providerProfileId,
           endpoint: settings.endpoint,
           model: settings.model,
+          signal: controller.signal,
         });
         query = queryResult.text.replace(/^["'`]+|["'`]+$/g, "").split("\n")[0].trim() || query;
       } catch (innerErr) {
@@ -8892,7 +8893,8 @@ async function runDeepResearchDocumentCreation() {
                     });
       deepResearchDraft.value = draft.text;
     } catch (innerErr) {
-      if (innerErr instanceof ProviderFetchError && (innerErr.providerError.kind === "aborted" || innerErr.providerError.kind === "timeout")) throw innerErr;
+      const code = toIpcError(innerErr).code;
+      if (code === "ai.cancelled" || code === "ai.timeout") throw innerErr;
       deepResearchDraft.value = fallbackResearchDraft(settings, deepResearchIterations.value, citationSourceLibrary.value);
     }
     const maxExpansionPasses = expansionPassBudget(settings);
@@ -8922,7 +8924,8 @@ async function runDeepResearchDocumentCreation() {
           break;
         }
       } catch (innerErr) {
-        if (innerErr instanceof ProviderFetchError && (innerErr.providerError.kind === "aborted" || innerErr.providerError.kind === "timeout")) throw innerErr;
+        const code = toIpcError(innerErr).code;
+        if (code === "ai.cancelled" || code === "ai.timeout") throw innerErr;
         break;
       }
     }
@@ -8946,7 +8949,8 @@ async function runDeepResearchDocumentCreation() {
         deepResearchDraft.value = ensureDeepResearchQualityAudit(settings, deepResearchDraft.value, deepResearchIterations.value);
       }
     } catch (innerErr) {
-      if (innerErr instanceof ProviderFetchError && (innerErr.providerError.kind === "aborted" || innerErr.providerError.kind === "timeout")) throw innerErr;
+      const code = toIpcError(innerErr).code;
+      if (code === "ai.cancelled" || code === "ai.timeout") throw innerErr;
       deepResearchDraft.value = ensureDeepResearchQualityAudit(settings, deepResearchDraft.value, deepResearchIterations.value);
     }
     const finalPages = estimateMarkdownPages(deepResearchDraft.value);

@@ -10,6 +10,10 @@ export async function installTauriMock(page: Page): Promise<void> {
     const storeResources = new Map<number, Map<string, unknown>>();
     let callbackId = 1;
     let aiEvents: unknown[] = [];
+    let aiResponses: unknown[][] = [];
+    let aiGenerateCalls = 0;
+    let stallAiGenerateOnCall = 0;
+    let pendingAiCancellation: (() => void) | null = null;
     let aiRemoteBlocked = false;
     let aiRemoteConsented = false;
     let aiConsentRequests = 0;
@@ -110,8 +114,16 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "plugin:dialog|message") return "Ok";
       if (cmd === "read_file") return readMockFile(args.path as string);
       if (cmd === "ai_generate") {
+        aiGenerateCalls += 1;
+        const callNumber = aiGenerateCalls;
         if (aiRemoteBlocked && !aiRemoteConsented) {
           throw { code: "ai.remoteBlocked", message: "Remote AI is not enabled.", retriable: false };
+        }
+        if (callNumber === stallAiGenerateOnCall) {
+          await new Promise<void>((_resolve, reject) => {
+            pendingAiCancellation = () =>
+              reject({ code: "ai.cancelled", message: "The run was cancelled.", retriable: false });
+          });
         }
         const channel = args.onEvent;
         const serialized =
@@ -123,9 +135,16 @@ export async function installTauriMock(page: Page): Promise<void> {
             ? Number(serialized.slice("__CHANNEL__:".length))
             : null;
         const emit = channelId === null ? undefined : callbacks.get(channelId);
+        const events = aiResponses.length > 0 ? aiResponses.shift() : aiEvents;
         if (typeof emit === "function") {
-          aiEvents.forEach((event, index) => emit({ index, message: event }));
+          events?.forEach((event, index) => emit({ index, message: event }));
         }
+        return null;
+      }
+      if (cmd === "ai_cancel") {
+        const cancel = pendingAiCancellation;
+        pendingAiCancellation = null;
+        cancel?.();
         return null;
       }
       if (cmd === "ai_request_remote_consent") {
@@ -192,6 +211,17 @@ export async function installTauriMock(page: Page): Promise<void> {
     (window as unknown as { __NEDITOR_E2E__: unknown }).__NEDITOR_E2E__ = {
       queueAiEvents(events: unknown[]) {
         aiEvents = events;
+        aiResponses = [];
+      },
+      queueAiResponses(responses: unknown[][]) {
+        aiResponses = responses;
+        aiEvents = [];
+      },
+      stallAiGenerateCall(callNumber: number) {
+        stallAiGenerateOnCall = callNumber;
+      },
+      aiGenerateCallCount() {
+        return aiGenerateCalls;
       },
       setAiRemoteBlocked(value: boolean) {
         aiRemoteBlocked = value;

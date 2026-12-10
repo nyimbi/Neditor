@@ -17,6 +17,14 @@ async function selectOllamaProvider(page: Page) {
   await page.getByRole("button", { name: "Save defaults" }).click();
 }
 
+async function openDeepResearch(page: Page) {
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setSidebar("references"));
+  await page.getByPlaceholder("Topic for a sourced report").fill("Local-first AI receipts");
+  await page.getByLabel("Exact deep research target pages").fill("1");
+  await page.getByLabel("Research loops").fill("1");
+  await page.getByLabel("Results per loop").fill("3");
+}
+
 async function runAgentProvider(page: Page) {
   await page.keyboard.press("Control+Shift+P");
   await page
@@ -55,3 +63,64 @@ test("a blocked remote shows consent once", async ({ page }) => {
   await expect(page.getByLabel("AI provider response Markdown")).toHaveValue(/After consent\./);
   expect(await page.evaluate(() => window.__NEDITOR_E2E__.aiConsentRequestCount())).toBe(1);
 });
+
+test("the deep research sequence runs on mocked gateway responses", async ({ page }) => {
+  await page.evaluate(() => {
+    const draft =
+      "# Mocked research draft\n\n" +
+      "Evidence-backed analysis connects local workflow constraints to measurable outcomes. ".repeat(45);
+    const reviewed =
+      "# Reviewed mocked research draft\n\n" +
+      "Reviewed evidence supports the final recommendation with explicit source caveats. ".repeat(45);
+    window.__NEDITOR_E2E__.queueAiResponses([
+      [
+        { type: "text", delta: "mocked local AI research query" },
+        { type: "done", stop: "end" },
+      ],
+      [
+        { type: "text", delta: "## Summary\nMocked synthesis of the available sources.\n\n## Knowledge Gaps\n- Verify primary sources" },
+        { type: "done", stop: "end" },
+      ],
+      [{ type: "text", delta: draft }, { type: "done", stop: "end" }],
+      [{ type: "text", delta: reviewed }, { type: "done", stop: "end" }],
+    ]);
+  });
+  await selectOllamaProvider(page);
+  await openDeepResearch(page);
+  await page.getByRole("button", { name: "Create deep research draft" }).click();
+
+  await expect(page.getByLabel("Deep research draft preview")).toHaveValue(/Reviewed mocked research draft/);
+  expect(await page.evaluate(() => window.__NEDITOR_E2E__.aiGenerateCallCount())).toBe(4);
+});
+
+for (const stallCall of [1, 3]) {
+  test(`cancel on deep research provider call ${stallCall} stops later calls`, async ({ page }) => {
+    await page.evaluate((callToStall) => {
+      window.__NEDITOR_E2E__.queueAiResponses([
+        [
+          { type: "text", delta: "mocked local AI research query" },
+          { type: "done", stop: "end" },
+        ],
+        [
+          { type: "text", delta: "## Summary\nMocked synthesis.\n\n## Knowledge Gaps\n- Verify primary sources" },
+          { type: "done", stop: "end" },
+        ],
+        [{ type: "text", delta: "# Mocked research draft" }, { type: "done", stop: "end" }],
+        [{ type: "text", delta: "# Reviewed mocked research draft" }, { type: "done", stop: "end" }],
+      ]);
+      window.__NEDITOR_E2E__.stallAiGenerateCall(callToStall);
+    }, stallCall);
+    await selectOllamaProvider(page);
+    await openDeepResearch(page);
+    await page.getByRole("button", { name: "Create deep research draft" }).click();
+
+    await expect
+      .poll(async () => page.evaluate(() => window.__NEDITOR_E2E__.aiGenerateCallCount()))
+      .toBe(stallCall);
+    await page.locator(".ai-run-cancel").click();
+
+    await expect(page.getByRole("button", { name: "Create deep research draft" })).toBeEnabled();
+    await expect(page.getByText("Deep research failed")).toBeVisible();
+    expect(await page.evaluate(() => window.__NEDITOR_E2E__.aiGenerateCallCount())).toBe(stallCall);
+  });
+}
