@@ -197,7 +197,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | L03.1 | Define roles and resolution (done) | L02.1 |
 | L03.2 | Add the role picker (done) | L03.1, L02.3, L02.2 |
 | L04.1 | Apply context, keep-alive and thinking rules (done) | L02.2, R02.4, L03.1 |
-| L04.2 | Queue requests per host and repair structured output | L04.1, R03.2 |
+| L04.2 | Queue requests per host and repair structured output (done) | L04.1, R03.2 |
 | L08.1 | Define LocalRuntime and wrap Ollama | L02.2, L04.1, R02.4 |
 | L08.2 | Detect runtimes | L08.1, L12.1 |
 | L09.1 | Add the OpenAI-style runtime | L08.2, L10.1 |

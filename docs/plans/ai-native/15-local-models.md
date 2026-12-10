@@ -218,6 +218,7 @@ export function normalizeModelRoles(value: unknown): ModelRoles;
   3. `tools` are sent only to models with the `tools` capability, else `ai.request`.
 - **Tests:** `#[cfg(test)]` in `jobs.rs`: interactive overtakes queued background; limit holds. `tests/ai-structured.test.ts`: fenced JSON; invalid throws
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ## L05 Model management
 
