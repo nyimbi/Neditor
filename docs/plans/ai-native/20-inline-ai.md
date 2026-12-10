@@ -53,6 +53,7 @@ Offsets are UTF-16 in TypeScript. The model never writes to the document: it ret
   4. `src/stores/ai.ts`: Pinia store `useAiStore` with state `runs: Record<string, { runId: string; docId: string; state: RunState }>` and actions `start(runId, docId)`, `dispatch(runId, event)` (through `reduceRun`), `activeFor(docId)`. `start` on a document with a run in `preparing` or `streaming` first dispatches `cancel` to it and returns its id so the caller can send `ai_cancel`. Do not add state to `src/stores/documents.ts`.
 - **Tests:** `tests/ai-scope.test.ts`: four default scope cases; targets for each scope; labels
 - **Accept:** `pnpm run test:unit` passes and `pnpm run check` reports no type errors
+- **Done:** 2026-12-10
 
 ## I02 Context assembly
 
