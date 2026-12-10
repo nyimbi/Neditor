@@ -1,11 +1,12 @@
 pub(crate) mod chunk;
+pub(crate) mod ingest;
 pub(crate) mod schema;
 
 use std::path::Path;
 
 use crate::ipc_error::IpcError;
 
-pub(crate) const SCHEMA_VERSION: i32 = 1;
+pub(crate) const SCHEMA_VERSION: i32 = 2;
 
 pub(crate) struct Index {
     pub(crate) conn: rusqlite::Connection,
@@ -75,9 +76,29 @@ impl Index {
             .execute("DELETE FROM chunks_fts WHERE path = ?1", [path])
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
         self.conn
+            .execute(
+                "DELETE FROM vectors WHERE chunk_hash IN (SELECT chunk_hash FROM chunks WHERE path = ?1)",
+                [path],
+            )
+            .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+        self.conn
+            .execute("DELETE FROM chunks WHERE path = ?1", [path])
+            .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+        self.conn
             .execute("DELETE FROM files WHERE path = ?1", [path])
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
         tx.commit()
+            .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+        Ok(())
+    }
+
+    /// Delete vectors that no chunk references any more.
+    pub fn prune_vectors(&self) -> Result<(), IpcError> {
+        self.conn
+            .execute(
+                "DELETE FROM vectors WHERE chunk_hash NOT IN (SELECT chunk_hash FROM chunks)",
+                [],
+            )
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
         Ok(())
     }

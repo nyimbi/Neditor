@@ -99,6 +99,7 @@ CREATE TABLE asset_vectors(file_hash TEXT NOT NULL, path TEXT NOT NULL, caption 
   5. Add the S01 canary fixture to the index test: `ZZ-CANARY-REDACT` must not be in any table.
 - **Tests:** `index_tests.rs`: first ingest; touch without change; edit; delete; escaping symlink skipped; canary absent
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked index_tests` passes
+- **Done:** 2026-12-11
 
 ### G03.2 Run indexing in the background
 - **Milestone:** M5

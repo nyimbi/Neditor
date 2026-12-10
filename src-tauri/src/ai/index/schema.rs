@@ -2,8 +2,31 @@ use crate::ipc_error::IpcError;
 
 pub fn create(conn: &rusqlite::Connection) -> Result<(), IpcError> {
     conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, mtime INTEGER, size INTEGER);
-         CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(path, content);",
+        "CREATE TABLE IF NOT EXISTS files (
+             path TEXT PRIMARY KEY,
+             mtime INTEGER NOT NULL,
+             size INTEGER NOT NULL,
+             hash TEXT NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS chunks (
+             id INTEGER PRIMARY KEY,
+             path TEXT NOT NULL REFERENCES files(path) ON DELETE CASCADE,
+             heading_path TEXT NOT NULL,
+             start_line INTEGER NOT NULL,
+             end_line INTEGER NOT NULL,
+             text TEXT NOT NULL,
+             chunk_hash TEXT NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
+         CREATE INDEX IF NOT EXISTS chunks_hash ON chunks(chunk_hash);
+         CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(path UNINDEXED, content);
+         CREATE TABLE IF NOT EXISTS vectors (
+             chunk_hash TEXT NOT NULL,
+             model TEXT NOT NULL,
+             dim INTEGER NOT NULL,
+             data BLOB,
+             PRIMARY KEY (chunk_hash, model)
+         );",
     )
     .map_err(|e| IpcError::new("index.open", e.to_string()))?;
     Ok(())
@@ -14,6 +37,15 @@ mod tests {
     use super::*;
     use crate::ai::index::Index;
     use tempfile::TempDir;
+
+    fn insert_file(idx: &Index, path: &str) {
+        idx.conn
+            .execute(
+                "INSERT INTO files (path, mtime, size, hash) VALUES (?1, 1, 1, 'h')",
+                [path],
+            )
+            .unwrap();
+    }
 
     #[test]
     fn fresh_create() {
@@ -54,16 +86,17 @@ mod tests {
     fn fts_insert_and_delete() {
         let dir = TempDir::new().unwrap();
         let idx = Index::open(dir.path(), dir.path()).unwrap();
+        insert_file(&idx, "a.md");
         idx.conn
             .execute(
-                "INSERT INTO files (path, mtime, size) VALUES (?1, 1, 1)",
-                ["a.md"],
+                "INSERT INTO chunks (path, heading_path, start_line, end_line, text, chunk_hash) VALUES ('a.md', '', 1, 1, 'hello world', 'h1')",
+                [],
             )
             .unwrap();
         idx.conn
             .execute(
-                "INSERT INTO chunks_fts (path, content) VALUES (?1, ?2)",
-                ["a.md", "hello world"],
+                "INSERT INTO chunks_fts (path, content) VALUES ('a.md', 'hello world')",
+                [],
             )
             .unwrap();
         let n: i64 = idx
@@ -88,16 +121,11 @@ mod tests {
     fn deleting_file_leaves_no_rows() {
         let dir = TempDir::new().unwrap();
         let idx = Index::open(dir.path(), dir.path()).unwrap();
+        insert_file(&idx, "b.md");
         idx.conn
             .execute(
-                "INSERT INTO files (path, mtime, size) VALUES (?1, 1, 1)",
-                ["b.md"],
-            )
-            .unwrap();
-        idx.conn
-            .execute(
-                "INSERT INTO chunks_fts (path, content) VALUES (?1, ?2)",
-                ["b.md", "x"],
+                "INSERT INTO chunks_fts (path, content) VALUES ('b.md', 'x')",
+                [],
             )
             .unwrap();
         idx.delete_file("b.md").unwrap();
