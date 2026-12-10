@@ -444,6 +444,7 @@ Capability comes from this table and the probe, never from a model's name. Unsup
   3. The gateway takes the runtime kind for an `OpenAiCompatible` endpoint from the detected runtimes (default `Generic`) and passes it to `classify_locality`.
 - **Tests:** `#[cfg(test)]` in `openai_runtime.rs` against fixtures: list, stream, error, 401; no non-standard field in the body
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L09.2 Add the oMLX runtime
 - **Milestone:** M2
