@@ -5,6 +5,8 @@ import { trackRange, trackedRanges, untrackRange } from "../lib/editor/trackedRa
 import { buildContext } from "../lib/ai/context.js";
 import { computeHunks, planApply } from "../lib/ai/hunks.js";
 import { buildPrompt, makeNonce } from "../lib/ai/prompts.js";
+import { structuredPrompt } from "../lib/ai/structured.js";
+import { type Issue, runDocumentIssues } from "../lib/ai/documentIssues.js";
 import { resolveRole } from "../lib/ai/modelRoles.js";
 import { resolveTarget } from "../lib/ai/scope.js";
 import { StreamBuffer } from "../lib/ai/streamBuffer.js";
@@ -15,6 +17,7 @@ import { toIpcError } from "../lib/ipc/error.js";
 import type { LocalModel } from "../lib/ipc/localModels.js";
 import type { Proposal, RunEvent } from "../lib/ai/runTypes.js";
 import type { PartKind } from "../lib/ai/context.js";
+import { ref } from "vue";
 import { useAiStore } from "../stores/ai.js";
 import { useDocumentsStore } from "../stores/documents.js";
 import { aiStream } from "./useAiStream.js";
@@ -79,6 +82,7 @@ export function useAiRun(session: EditorSession) {
   const startRequests = new Map<string, AiRunStartRequest>();
 
   function safeDispatch(runId: string, event: RunEvent) {
+    void issueState;
     try {
       aiStore.dispatch(runId, event);
     } catch {
@@ -118,6 +122,12 @@ export function useAiRun(session: EditorSession) {
       return [];
     }
   }
+
+  const issueState = ref<{ issues: Issue[]; pending: boolean; categories: string[] }>({
+    issues: [],
+    pending: false,
+    categories: [],
+  });
 
   async function start(req: AiRunStartRequest): Promise<string> {
     const snapshot = session.snapshot();
@@ -281,6 +291,67 @@ export function useAiRun(session: EditorSession) {
       safeDispatch(runId, { e: "proposed", proposal });
       return runId;
     }
+    if (req.scope === "document") {
+      const snapshot = session.snapshot();
+      const sections = outline(snapshot.state);
+      const sectionIds = new Set(sections.map((section) => section.id));
+      const schema = {
+        type: "object",
+        properties: {
+          issues: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                sectionId: { type: "string" },
+                category: { type: "string", enum: ["clarity", "structure", "consistency", "redundancy", "tone"] },
+                severity: { type: "string", enum: ["low", "medium", "high"] },
+                summary: { type: "string" },
+              },
+              required: ["sectionId", "category", "severity", "summary"],
+            },
+          },
+        },
+        required: ["issues"],
+      };
+      const request: GenerateRequest = {
+        runId,
+        provider,
+        endpoint,
+        workspaceRoot: store.workspaceRoot || null,
+        model: modelName,
+        system: "Return JSON only.",
+        user: [{ type: "text", text: structuredPrompt("List the document issues.", schema) }],
+        history: [],
+        maxOutputTokens: 1024,
+        contextTokens: null,
+        effort: "medium",
+        temperature: 0.2,
+        raw: false,
+        jsonSchema: schema,
+        tools: [],
+        timeoutIdleSecs: Math.min(Math.max(store.aiProviderDefaults.aiTimeoutSeconds || 60, 10), 600),
+        role: null,
+      };
+      let streamed = "";
+      try {
+        const handle = aiStream(request, (event) => {
+          if (event.type === "text") streamed += event.delta;
+        });
+        await handle.done;
+      } catch (error) {
+        const ipc = toIpcError(error);
+        failRun(runId, ipc.code, ipc.message, ipc.retriable);
+        return runId;
+      }
+      const issues = await runDocumentIssues(
+        async () => streamed,
+        async () => "",
+        sectionIds,
+      );
+      issueState.value = { issues, pending: true, categories: [] };
+      return runId;
+    }
     return runId;
   }
 
@@ -367,5 +438,22 @@ export function useAiRun(session: EditorSession) {
     return start(req);
   }
 
-  return { start, cancel, accept, reject, regenerate };
+  function confirmIssues(categories: string[]) {
+    issueState.value = { ...issueState.value, pending: false, categories };
+  }
+
+  function closeIssues() {
+    issueState.value = { issues: [], pending: false, categories: [] };
+  }
+
+  return {
+    start,
+    cancel,
+    accept,
+    reject,
+    regenerate,
+    issues: issueState,
+    confirmIssues,
+    closeIssues,
+  };
 }

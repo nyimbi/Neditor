@@ -15,11 +15,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { EditorView } from "@codemirror/view";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import { basicSetup } from "codemirror";
-import { EditorState } from "@codemirror/state";
 import { unifiedMergeView } from "@codemirror/merge";
+import { EditorState } from "@codemirror/state";
 import type { Proposal } from "../../lib/ai/runTypes.js";
 
 const props = defineProps<{
@@ -36,8 +35,6 @@ const editorHost = ref<HTMLDivElement | null>(null);
 let view: EditorView | null = null;
 let originalDoc = "";
 const conflictMessage = ref("");
-
-const scratchText = computed(() => view?.state.doc.toString() ?? props.proposal.replacement);
 
 function mount() {
   if (!editorHost.value) return;
@@ -64,9 +61,10 @@ onBeforeUnmount(() => {
   view = null;
 });
 
+const scratchText = computed(() => view?.state.doc.toString() ?? props.proposal.replacement);
+
 function apply() {
-  const liveTargetChanged = props.proposal.original !== originalDoc;
-  if (liveTargetChanged) {
+  if (props.proposal.original !== originalDoc) {
     conflictMessage.value = "Document changed since this suggestion was created. Regenerate.";
     return;
   }

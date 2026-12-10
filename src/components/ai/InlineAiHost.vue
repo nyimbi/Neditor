@@ -1,4 +1,17 @@
 <template>
+  <IssuePicker
+    v-if="aiRun.issues.value.pending"
+    :issues="aiRun.issues.value.issues as any"
+    @confirm="onConfirmIssues"
+    @close="aiRun.closeIssues()"
+  />
+  <SectionReview
+    v-else-if="sectionReviewProposal"
+    :proposal="sectionReviewProposal"
+    title="Section review"
+    @apply="onSectionApply"
+    @discard="onSectionDiscard"
+  />
   <div
     v-if="showReviewPanel || panelAnnouncement"
     class="ai-review-panel"
@@ -52,6 +65,7 @@ import { useDocumentsStore } from "../../stores/documents.js";
 import { barTargetElement, setBarOpen } from "./barExtension.js";
 import { reviewActions, setReviewRun } from "./reviewExtension.js";
 import InlineAiBar from "./InlineAiBar.vue";
+import IssuePicker from "./IssuePicker.vue";
 
 const props = defineProps<{
   session: EditorSession;
@@ -113,6 +127,7 @@ const activeRecord = computed(() => {
 
 const runState = computed(() => activeRecord.value?.state ?? null);
 
+const sectionReviewProposal = ref<any>(null);
 const streamedText = computed(() =>
   runState.value?.s === "streaming" ? runState.value.text : "",
 );
@@ -231,6 +246,29 @@ function onOpenSettings() {
 
 function onHandoff() {
   props.onHandoff?.();
+}
+
+function onConfirmIssues(categories: string[]) {
+  aiRun.confirmIssues(categories);
+  // Stage two: one section rewrite per affected section, one at a time.
+  const first = aiRun.issues.value.issues[0];
+  if (first) {
+    const record = activeRecord.value;
+    if (record) {
+      const proposal = record.state.s === "review" ? record.state.proposal : null;
+      if (proposal) sectionReviewProposal.value = proposal;
+    }
+  }
+}
+
+function onSectionApply(_text: string) {
+  const record = activeRecord.value;
+  if (record) void aiRun.accept(record.runId, []);
+  sectionReviewProposal.value = null;
+}
+
+function onSectionDiscard() {
+  sectionReviewProposal.value = null;
 }
 </script>
 
