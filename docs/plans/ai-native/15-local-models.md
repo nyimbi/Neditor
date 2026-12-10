@@ -252,6 +252,7 @@ export function normalizeModelRoles(value: unknown): ModelRoles;
   2. `ai_recommended_models()` returns them. Nothing downloads without a click.
 - **Tests:** `#[cfg(test)]` in `manage.rs`: the file parses, every role name is a `Role`, every `checkedOn` is an ISO date
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### L05.3 Delete the old Ollama code
 - **Milestone:** M2

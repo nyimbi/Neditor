@@ -211,7 +211,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | R04.7 | Move publishing to Rust and narrow the CSP (done) | R04.6 |
 | L07.1 | Enforce Local only in Rust (done) | R04.3, R04.7 |
 | L05.1 | Pull and delete over HTTP (done) | L02.3, L07.1 |
-| L05.2 | Ship a recommended list | L05.1 |
+| L05.2 | Ship a recommended list (done) | L05.1 |
 | L05.3 | Delete the old Ollama code | L05.2, L03.2, R04.7 |
 | L12.3 | Document local setup | L09, L05.3 |
 
