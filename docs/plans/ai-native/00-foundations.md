@@ -400,6 +400,7 @@ export function runCommand(id: string, ctx: CommandContext): Promise<boolean>; /
   1. Move the entries of these categories as in F06.2 and delete the originals.
 - **Tests:** `e2e/commands.spec.ts` stays green
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### F06.4 Migrate AI, Review and View commands
 - **Milestone:** M1
