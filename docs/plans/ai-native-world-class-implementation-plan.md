@@ -213,7 +213,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | L05.1 | Pull and delete over HTTP (done) | L02.3, L07.1 |
 | L05.2 | Ship a recommended list (done) | L05.1 |
 | L05.3 | Delete the old Ollama code (done) | L05.2, L03.2, R04.7 |
-| L12.3 | Document local setup | L09, L05.3 |
+| L12.3 | Document local setup (done) | L09, L05.3 |
 
 ### M3
 

@@ -592,3 +592,4 @@ CI has none of these installed. Each adapter is tested against a fake HTTP serve
   3. No machine-specific paths.
 - **Tests:** none (documentation only); the reviewer follows every link and command
 - **Accept:** every runtime in the L08 table has a section
+- **Done:** 2026-12-10
