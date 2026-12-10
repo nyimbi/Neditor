@@ -1,3 +1,4 @@
+pub(crate) mod errors;
 pub(crate) mod gateway;
 pub(crate) mod http;
 pub(crate) mod providers;

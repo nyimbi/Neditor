@@ -6,7 +6,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::{
     ai::{
-        http,
+        errors, http,
         providers::adapter_for,
         sse::Decoder,
         types::{ApiKey, GenerateRequest, ProviderKind, StreamEvent},
@@ -133,10 +133,9 @@ pub(crate) async fn run(
         response = pending => response.map_err(|error| IpcError::retriable("ai.network", error.to_string()))?,
     };
     if !response.status().is_success() {
-        return Err(IpcError::retriable(
-            "ai.provider",
-            format!("The provider returned {}.", response.status()),
-        ));
+        let status = response.status().as_u16();
+        let body = response.text().await.unwrap_or_default();
+        return Err(errors::classify_with_key(status, &body, key.as_ref()));
     }
     let idle = Duration::from_secs(u64::from(request.timeout_idle_secs));
     let mut decoder = Decoder::new(adapter.framing());
