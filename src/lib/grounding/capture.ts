@@ -59,7 +59,7 @@ interface Segmenter {
   segment(text: string): Iterable<{ segment: string; index: number }>;
 }
 
-function sentencesOf(text: string): SentenceRange[] {
+export function sentenceRanges(text: string): SentenceRange[] {
   const SegmenterCtor = (
     Intl as unknown as {
       Segmenter?: new (
@@ -121,7 +121,7 @@ export function captureCitations(text: string, events: CitationEvent[] = []): Ca
   }
   clean += text.slice(cursor);
 
-  const sentences = sentencesOf(clean);
+  const sentences = sentenceRanges(clean);
   const cites: CapturedCite[] = placed.map((tag) => ({
     sourceId: tag.sourceId,
     sentence: sentenceAt(sentences, tag.index, true),

@@ -327,6 +327,7 @@ The mode is `AiSettings.grounding`, default `prefer`; I02.4 adds its selector to
   5. `strict`: a sentence with a number, date or quotation and no citation gets `{{todo: source needed}}` appended in the proposal. `unsupportedDetail` is a blocker in `strict` and a warning elsewhere.
 - **Tests:** `tests/grounding-verify.test.ts`: fabricated id; altered number; quotation not in source; uncited date in strict; same date in prefer
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### G06.3 Render citations into Markdown
 - **Milestone:** M5
