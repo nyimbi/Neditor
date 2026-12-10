@@ -4,6 +4,7 @@ pub(crate) mod health;
 pub(crate) mod jobs;
 pub(crate) mod locality;
 pub(crate) mod manage;
+pub(crate) mod models;
 pub(crate) mod ollama_runtime;
 pub(crate) mod omlx_runtime;
 pub(crate) mod openai_runtime;

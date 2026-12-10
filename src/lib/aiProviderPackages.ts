@@ -154,7 +154,7 @@ export const aiProviderProfiles: AiProviderProfile[] = [
     id: "private-openai",
     label: "Private network OpenAI-compatible gateway",
     endpoint: "http://192.168.1.10:8080/v1/chat/completions",
-    model: "private-document-model",
+    model: "",
     bodyStyle: "messages",
     authHeader: "",
     summary: "Creates a no-secret private-network chat-completions package for approved internal model gateways.",

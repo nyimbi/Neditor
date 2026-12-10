@@ -1,6 +1,7 @@
 import type { AiCleanupOptions } from "../types.js";
 import type { AiProviderProfileId } from "./aiProviderPackages.js";
 import { normalizeAiSettings, type AiSettings } from "./ai/settings.js";
+import { providerProfileById } from "./aiProviderPackages.js";
 import { normalizeModelRoles, type ModelRoles } from "./ai/modelRoles.js";
 import {
   normalizeBusinessProfile,
@@ -842,10 +843,12 @@ export function normalizeAiProviderDefaults(defaults: unknown): AiProviderDefaul
   const profileId = enumValue(record.profileId, AI_PROVIDER_PROFILE_IDS) || "manual-review";
   const rawTimeout = numberValue(record.aiTimeoutSeconds);
   const aiTimeoutSeconds = rawTimeout !== undefined ? clampNumber(rawTimeout, 10, 600) : 60;
+  const removedDefaults = new Set(["gpt-4.1", "claude-sonnet", "gemini-pro"]);
+  const model = normalizedString(record.model, 160);
   return {
     profileId,
     endpoint: normalizedString(record.endpoint, 300),
-    model: normalizedString(record.model, 160) || "human-approved-provider",
+    model: removedDefaults.has(model) ? "" : model || providerProfileById(profileId).model,
     keyEnv: normalizeEnvName(record.keyEnv) || "NEDITOR_AI_API_KEY",
     aiTimeoutSeconds,
   };

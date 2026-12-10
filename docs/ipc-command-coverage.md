@@ -23,6 +23,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `ai_revoke_remote` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::permissions_round_trip` |
 | `ai_set_local_only` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::permissions_round_trip` |
 | `ai_set_url_trust` | `src-tauri/src/ai/policy.rs` | `ai::policy::tests::permissions_round_trip` |
+| `ai_list_models` | `src-tauri/src/ai/local/models.rs` | `ai::local::models::tests::anthropic_and_openai_endpoints_list_ids` |
 | `ai_record_run` | `src-tauri/src/ai/ledger.rs` | `ai::ledger::tests::fixture_round_trips` |
 | `ai_list_runs` | `src-tauri/src/ai/ledger.rs` | `ai::ledger::tests::override_by_run_id_keeps_the_latest` |
 | `ai_local_models` | `src-tauri/src/ai/local/registry.rs` | `ai::local::registry::tests::three_responses_join_into_the_fixture` |

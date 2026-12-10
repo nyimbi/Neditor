@@ -87,6 +87,7 @@ use ai::gateway::{ai_cancel, ai_generate, AiState};
 use ai::keys::{ai_delete_key, ai_has_key, ai_set_key};
 use ai::ledger::{ai_list_runs, ai_record_run};
 use ai::local::detect::ai_detect_runtimes;
+use ai::local::models::ai_list_models;
 use ai::local::health::{ai_probe_model, ai_system_memory};
 use ai::local::manage::{ai_delete_model, ai_pull_model, ai_recommended_models};
 use ai::local::registry::ai_local_models;
@@ -273,6 +274,7 @@ pub fn run() {
             ai_delete_model,
             ai_recommended_models,
             ai_unload_all,
+            ai_list_models,
             ai_record_run,
             ai_list_runs,
             publish_send,
