@@ -400,6 +400,7 @@ Off by default (`AiSettings.ghostText`). The model is chosen by the user from th
   3. `nextWord(suggestion)` splits with `Intl.Segmenter` and includes leading whitespace.
 - **Tests:** `tests/ai-ghost.test.ts`: each trigger exclusion; shortening; cache eviction; word step on CJK
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ### I08.2 Add the completion command
 - **Milestone:** M9
