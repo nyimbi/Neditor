@@ -54,6 +54,31 @@ pub(crate) fn workspace_policy(policy: &AiPolicy, root: Option<&str>) -> Workspa
         .unwrap_or_default()
 }
 
+pub(crate) fn local_only_error() -> IpcError {
+    IpcError::new(
+        "ai.localOnly",
+        "Local only is on for this workspace, so network AI and publishing are refused.",
+    )
+}
+
+/// The offline guarantee: with `localOnly`, any remote locality is refused,
+/// whatever `remoteAllowed` says. Consent is a separate gate owned by the
+/// gateway; this helper owns only the local-only refusal.
+pub(crate) fn require_network(
+    workspace: &WorkspacePolicy,
+    locality: &crate::ai::local::locality::Locality,
+) -> Result<(), IpcError> {
+    if workspace.local_only
+        && matches!(
+            locality,
+            crate::ai::local::locality::Locality::Remote { .. }
+        )
+    {
+        return Err(local_only_error());
+    }
+    Ok(())
+}
+
 pub(crate) fn set_remote_allowed(policy: &mut AiPolicy, root: Option<&str>, allowed: bool) {
     policy
         .workspaces

@@ -456,6 +456,17 @@
     />
     <small>10–600 s · default 60. Applies to all AI provider HTTP requests.</small>
   </label>
+  <label class="ai-local-only-row">
+    <input
+      type="checkbox"
+      :checked="aiLocalOnly"
+      :disabled="aiLocalOnlyBusy"
+      aria-label="Local only"
+      @change="setAiLocalOnly(($event.target as HTMLInputElement).checked)"
+    />
+    Local only
+    <small>Rust refuses remote providers, cloud models behind loopback endpoints, and publishing sends while this is on.</small>
+  </label>
 </section>
 <!-- Ollama status + model catalog -->
 <template v-if="isOllamaProfile">
@@ -1340,6 +1351,40 @@ import type { OllamaHealthResult } from "../lib/ollamaModels.js";
 import { OLLAMA_MODEL_CATALOG, checkOllamaHealth, computeContextBudget } from "../lib/ollamaModels.js";
 
 const store = useDocumentsStore();
+
+const aiLocalOnly = ref(false);
+const aiLocalOnlyBusy = ref(false);
+
+async function loadAiLocalOnly() {
+  try {
+    const policy = await invoke<{ localOnly: boolean }>("ai_get_policy", {
+      workspaceRoot: store.workspaceRoot || null,
+    });
+    aiLocalOnly.value = policy.localOnly;
+  } catch {
+    aiLocalOnly.value = false;
+  }
+}
+
+async function setAiLocalOnly(value: boolean) {
+  aiLocalOnlyBusy.value = true;
+  try {
+    await invoke("ai_set_local_only", {
+      workspaceRoot: store.workspaceRoot || null,
+      value,
+    });
+    aiLocalOnly.value = value;
+    store.statusMessage = value
+      ? "Local only on: Rust will refuse remote AI and publishing sends"
+      : "Local only off";
+  } catch {
+    await loadAiLocalOnly();
+  } finally {
+    aiLocalOnlyBusy.value = false;
+  }
+}
+
+watch(() => store.workspaceRoot, () => void loadAiLocalOnly(), { immediate: true });
 
 // ── Props ────────────────────────────────────────────────────────────────────
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

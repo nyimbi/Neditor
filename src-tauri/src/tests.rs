@@ -98,6 +98,7 @@ ARR: Annual recurring revenue.
 }
 
 mod ai_gateway_tests;
+mod ai_local_only_tests;
 mod citation_tests;
 mod cli_tests;
 mod compiler_core_tests;

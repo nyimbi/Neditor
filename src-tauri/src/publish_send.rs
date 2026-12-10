@@ -34,9 +34,7 @@ fn validate_target(
     local_only: bool,
 ) -> Result<(reqwest::Url, Method), IpcError> {
     if local_only {
-        return Err(blocked(
-            "Publishing is refused while this workspace is local only.",
-        ));
+        return Err(crate::ai::policy::local_only_error());
     }
     if body.len() > MAX_BODY_BYTES {
         return Err(invalid("Publishing body exceeds the 10 MB limit."));
@@ -69,7 +67,7 @@ fn validate_target(
     Ok((url, method))
 }
 
-async fn send_request(
+pub(crate) async fn send_request(
     raw_url: &str,
     raw_method: &str,
     headers: Vec<(String, String)>,
@@ -187,7 +185,7 @@ mod tests {
         )
         .await
         .expect_err("local only must refuse");
-        assert_eq!(refused.code, "publish.blocked");
+        assert_eq!(refused.code, "ai.localOnly");
         assert_eq!(received.load(Ordering::SeqCst), 0);
 
         let bad_header = send_request(

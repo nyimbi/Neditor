@@ -120,6 +120,7 @@ fn remote_blocked() -> IpcError {
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct EgressPolicy {
     pub remote_allowed: bool,
+    pub local_only: bool,
     pub user_trusts_url: bool,
 }
 
@@ -146,6 +147,15 @@ pub(crate) async fn enforce_egress(
         ProviderKind::Anthropic | ProviderKind::OpenAi | ProviderKind::Gemini
     );
     if remote_only {
+        crate::ai::policy::require_network(
+            &crate::ai::policy::WorkspacePolicy {
+                remote_allowed: policy.remote_allowed,
+                local_only: policy.local_only,
+            },
+            &crate::ai::local::locality::Locality::Remote {
+                host: base.host_str().unwrap_or("").to_string(),
+            },
+        )?;
         return if policy.remote_allowed {
             Ok(())
         } else {
@@ -161,8 +171,16 @@ pub(crate) async fn enforce_egress(
     } else {
         crate::ai::local::locality::ModelFacts::default()
     };
-    match crate::ai::local::locality::classify_locality(base, kind, &facts, policy.user_trusts_url)
-    {
+    let locality =
+        crate::ai::local::locality::classify_locality(base, kind, &facts, policy.user_trusts_url);
+    crate::ai::policy::require_network(
+        &crate::ai::policy::WorkspacePolicy {
+            remote_allowed: policy.remote_allowed,
+            local_only: policy.local_only,
+        },
+        &locality,
+    )?;
+    match locality {
         crate::ai::local::locality::Locality::Local => Ok(()),
         crate::ai::local::locality::Locality::Remote { .. } if policy.remote_allowed => Ok(()),
         crate::ai::local::locality::Locality::Remote { .. } => Err(remote_blocked()),
@@ -304,6 +322,7 @@ pub(crate) async fn ai_generate(
             crate::ai::policy::workspace_policy(&stored, request.workspace_root.as_deref());
         EgressPolicy {
             remote_allowed: workspace.remote_allowed && !workspace.local_only,
+            local_only: workspace.local_only,
             user_trusts_url: crate::ai::policy::url_is_trusted(&stored, base.as_str()),
         }
     };
@@ -346,6 +365,7 @@ mod tests {
                 "model",
                 EgressPolicy {
                     remote_allowed: true,
+                    local_only: false,
                     user_trusts_url: true,
                 },
             )
@@ -390,6 +410,7 @@ mod tests {
                 "model",
                 EgressPolicy {
                     remote_allowed: true,
+                    local_only: false,
                     user_trusts_url: true
                 },
             )
