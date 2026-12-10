@@ -9293,7 +9293,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes('invoke<LocalModel[]>("ai_local_models"'));
   ok(app.includes("ollamaModelOptions"));
   ok(app.includes("formatOllamaModelOption(model)"));
-  ok(app.includes("shouldSelectFirstOllamaModel(ollamaModelOptions.value)"));
+  ok(app.includes("shouldSelectFirstOllamaModel(ollamaModelOptions.value, agentProviderModel.value"));
   ok(app.includes("confirmOllamaModelSelection"));
   ok(app.includes("Session API key for model discovery"));
   ok(app.includes("currentModelMissingFromOllamaList"));

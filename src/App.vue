@@ -566,6 +566,7 @@
       </section>
 
       <EditorPane ref="editorPaneRef" @change="(t: string) => store.updateText(active.id, t)" @cursor="editorCursorLine = $event" />
+      <InlineAiHost :session="editorSession" :on-open-settings="openSettingsForInlineAi" :on-handoff="createHandoffPackageForInlineAi" />
 
       <button
         v-show="paneSplitterVisible"
@@ -1702,6 +1703,8 @@ import CommandPalette from "./components/CommandPalette.vue";
 import Toolbar from "./components/Toolbar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import EditorPane from "./components/EditorPane.vue";
+import InlineAiHost from "./components/ai/InlineAiHost.vue";
+import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
 import PreviewPane from "./components/PreviewPane.vue";
 import DocsLiveWizard from "./panels/DocsLiveWizard.vue";
 import AgentWorkspace from './panels/AgentWorkspace.vue';
@@ -1869,6 +1872,7 @@ import { useAppCommands } from "./composables/useAppCommands";
 import { providerKindForProfile, useAiProvider } from "./composables/useAiProvider";
 import { toIpcError } from "./lib/ipc/error";
 import type { LocalModel } from "./lib/ipc/localModels";
+import { formatOllamaModelOption, formatOllamaModelSize, shouldSelectFirstOllamaModel } from "./lib/ai/modelOptionFormat";
 import { usePaletteCommands } from "./composables/usePaletteCommands";
 import { listCommands, runCommand as runRegisteredCommand, type Command } from "./lib/commands/registry";
 import {
@@ -2529,6 +2533,7 @@ declare global {
       documentText(): string;
       useWorkbenchLayout(): Promise<void>;
       setSidebar(panelId: string): Promise<void>;
+      setAiInline(enabled: boolean): Promise<void>;
       selectConfigurationSection(sectionId: string): Promise<void>;
       state(): {
         mode: string;
@@ -7997,7 +8002,21 @@ function openAgentWorkspace(seedInstruction = "", options: { preserveContext?: b
   store.statusMessage = "Opened AI agent workspace";
 }
 
+function openInlineAiBar() {
+  const view = editorViews()[0];
+  view?.dispatch({ effects: setBarOpen.of(true) });
+  view?.focus();
+}
+
+function openSettingsForInlineAi() { selectSidebarPanel("settings"); selectConfigurationSection("ai"); }
+
+function createHandoffPackageForInlineAi() { buildAgentProviderPackage(); void copyAgentProviderPackage(); }
+
 function augmentSelectionOrContinueWriting() {
+  if (store.ai.inline) {
+    openInlineAiBar();
+    return;
+  }
   const ctx = typeof currentEditorContextSnapshot === "function"
     ? currentEditorContextSnapshot()
     : { selectedText: (typeof currentEditorSelectionText === "function" ? currentEditorSelectionText() : ""), currentLine: "", currentHeading: "", before: "", after: "" };
@@ -8094,29 +8113,6 @@ function applyStoredAiProviderDefaults() {
   agentProviderKeyEnv.value = defaults.keyEnv || aiProviderDefaultKeyEnv(defaults.profileId);
 }
 
-function formatOllamaModelOption(model: OllamaModelSummary) {
-  return [
-    model.name,
-    model.sizeBytes ? formatOllamaModelSize(model.sizeBytes) : "",
-    model.contextLength ? `${model.contextLength.toLocaleString()} ctx` : "",
-    model.loaded ? "loaded" : "",
-  ].filter(Boolean).join(" | ");
-}
-
-function formatOllamaModelSize(bytes: number) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "";
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-}
-
-function shouldSelectFirstOllamaModel(models: OllamaModelSummary[]) {
-  if (!models.length) return false;
-  const current = agentProviderModel.value.trim();
-  if (!current) return true;
-  if (models.some((model) => model.name === current)) return false;
-  return current === currentAgentProviderProfile.value.model.trim();
-}
 
 function confirmOllamaModelSelection() {
   if (!isOllamaProvider.value) return;
@@ -8149,7 +8145,7 @@ async function refreshOllamaModels() {
     });
     ollamaModelOptions.value = models || [];
     ollamaModelEndpoint.value = endpoint;
-    if (shouldSelectFirstOllamaModel(ollamaModelOptions.value) && ollamaModelOptions.value[0]) {
+    if (shouldSelectFirstOllamaModel(ollamaModelOptions.value, agentProviderModel.value, currentAgentProviderProfile.value.model) && ollamaModelOptions.value[0]) {
       agentProviderModel.value = ollamaModelOptions.value[0].name;
     }
     const count = ollamaModelOptions.value.length;
@@ -10717,6 +10713,7 @@ function installE2eAppHooks() {
       store.mode = mode as typeof store.mode;
       await nextTick();
     },
+    setAiInline: async (enabled: boolean) => { store.ai = { ...store.ai, inline: enabled }; await nextTick(); },
     openAiPaste: async () => {
       openAiPaste();
       await nextTick();
@@ -14327,6 +14324,7 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
       },
     }),
     trackedRanges,
+    inlineAiBarExtension,
     docRevision,
   ];
 }
