@@ -67,6 +67,7 @@ CREATE TABLE asset_vectors(file_hash TEXT NOT NULL, path TEXT NOT NULL, caption 
   6. No overlap between chunks. The indexed and embedded text is prefixed with `title > heading_path`, and `chunk_hash = sha256(prefix + "\n" + text)` in hex.
 - **Tests:** `#[cfg(test)]` in `chunk.rs`: no headings; deep nesting; `#` inside a fence is not a heading; redacted and `ai-source` text absent; line numbers correct after front matter
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked ai::index::chunk` passes
+- **Done:** 2026-12-11
 
 ### G02.2 Split oversize blocks and merge small units
 - **Milestone:** M5
