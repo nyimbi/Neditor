@@ -222,7 +222,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | I01.1 | Define run types and the run reducer (done) | F02 |
 | I01.2 | Add the AI run store and default scope (done) | I01.1, F04 |
 | I02.1 | Estimate tokens and truncate on boundaries (done) | F02 |
-| I04.1 | Compute hunks and plan a safe apply | I01.1, F04 |
+| I04.1 | Compute hunks and plan a safe apply (done) | I01.1, F04 |
 | I06.1 | Append run records in Rust | R01 |
 | Q01.1 | Sanitise preview HTML and pin the image policy | F02 |
 | Q02.1 | Define the case format and deterministic checks | F02 |

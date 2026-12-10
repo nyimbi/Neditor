@@ -220,6 +220,7 @@ Parts never overlap: `before` and `after` are cut from the section text and `sec
   3. `planApply(input: { doc: Text; proposal: Proposal; ids: string[]; lookup: (hunkId: string) => { from: number; to: number; touched: boolean } | null }): { changes: { from: number; to: number; insert: string }[]; conflicted: string[]; snapshotFirst: boolean }`. A hunk is applicable only when `lookup` finds it, it is not `touched`, and `doc.sliceString(from, to) === before`; otherwise its id goes to `conflicted`. Touched hunks never block untouched ones. `snapshotFirst` is true when the replaced characters total more than 2,000.
 - **Tests:** `tests/ai-hunks.test.ts`: merge rule both sides of 12; property test with a seeded generator over random documents, proposals and concurrent edits asserting apply changes exactly the intended slices or nothing
 - **Accept:** `pnpm run test:unit` passes. This property test is the "wrong text: 0" criterion
+- **Done:** 2026-12-10
 
 ### I04.2 Run, stream, cancel and apply
 - **Milestone:** M3
