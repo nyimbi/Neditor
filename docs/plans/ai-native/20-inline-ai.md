@@ -352,6 +352,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
   5. On apply, when front matter has `aiProvenance: true`, add the line produced by `serializeAiAssistedMarker` (`src/lib/provenanceReview.ts`) above the changed block in the same transaction, with `status=unreviewed`, `source=<provider>/<model>` and `promptSummary=<intent>`.
 - **Tests:** `tests/ai-run-record.test.ts`: record contains no substring of the document or instruction; each outcome
 - **Accept:** `pnpm run test:unit` and `pnpm run check` pass
+- **Done:** 2026-12-10
 
 ## I07 Milestone wiring
 
