@@ -67,6 +67,7 @@ pub struct ApiKey(String);               // Debug prints ***; no Serialize
   4. `src/lib/ipc/ai.ts` holds the TypeScript twins. The fixture holds one request using every `UserBlock` and `Turn` variant, and one of each `StreamEvent`.
 - **Tests:** `tests/ipc-ai.test.ts`: fixture satisfies the TypeScript types and event discriminants. `#[cfg(test)]` in `types.rs`: fixture round-trips; unknown request field is rejected; `ApiKey` debug is `***`
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### R01.2 Decode SSE and NDJSON
 - **Milestone:** M2
