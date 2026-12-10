@@ -237,6 +237,7 @@ export function normalizeModelRoles(value: unknown): ModelRoles;
   3. Free space on the volume holding `OLLAMA_MODELS` (default `~/.ollama`) must exceed the first reported `total` plus 2 GB; otherwise cancel with `ai.disk`. A non-loopback server skips the check and says so.
 - **Tests:** `#[cfg(test)]` in `manage.rs`: progress parsed; cancel closes the connection; low space refused
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L05.2 Ship a recommended list
 - **Milestone:** M2
