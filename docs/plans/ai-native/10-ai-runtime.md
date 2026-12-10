@@ -393,3 +393,4 @@ export function normalizeAiSettings(value: unknown): AiSettings;
   3. `rg "fetch\(" src` shows only those Google calls and loopback calls in `src/lib/ollamaModels.ts`, which L05.3 removes.
 - **Tests:** `#[cfg(test)]` in `publish_send.rs`: `http` remote refused; redirect not followed
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10

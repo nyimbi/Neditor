@@ -208,7 +208,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | R04.4 | Move Agent Workspace to the gateway (done) | R04.3, R03.2, R02.4 |
 | R04.5 | Move deep research and Docs Live to the gateway (done) | R04.4 |
 | R04.6 | Delete the webview provider path (done) | R04.5 |
-| R04.7 | Move publishing to Rust and narrow the CSP | R04.6 |
+| R04.7 | Move publishing to Rust and narrow the CSP (done) | R04.6 |
 | L07.1 | Enforce Local only in Rust | R04.3, R04.7 |
 | L05.1 | Pull and delete over HTTP | L02.3, L07.1 |
 | L05.2 | Ship a recommended list | L05.1 |
