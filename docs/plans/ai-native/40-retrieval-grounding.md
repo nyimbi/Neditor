@@ -311,6 +311,7 @@ The mode is `AiSettings.grounding`, default `prefer`; I02.4 adds its selector to
   3. `captureCitations(text, events): { clean: string; cites: { sourceId: string; sentence: { from: number; to: number }; citedText: string | null }[] }`. Strip `[[S<n>]]` tags outside code, attaching each to the sentence it follows (`Intl.Segmenter`). For API citations the sentence is the one containing the text position at which the event arrived.
 - **Tests:** `tests/grounding-capture.test.ts`: tag after period and before period; two tags; tag inside a code fence untouched; API events
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### G06.2 Verify citations deterministically
 - **Milestone:** M5

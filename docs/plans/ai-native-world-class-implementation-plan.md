@@ -292,7 +292,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G05.1 | Model sources and select them for a run (done) | G04.1, I02.2 |
 | G05.2 | Build the sources panel | G05.1, G03.2, I06, C06.5 |
 | G05.3 | Save a web page as a source | G05.2 |
-| G06.1 | Capture citations from any provider | G05.1, R02, I03 |
+| G06.1 | Capture citations from any provider (done) | G05.1, R02, I03 |
 | G06.2 | Verify citations deterministically | G06.1 |
 | G06.3 | Render citations into Markdown | G06.1 |
 | G06.4 | Apply grounding modes to runs | G06.2, G06.3, G05.2, I04 |

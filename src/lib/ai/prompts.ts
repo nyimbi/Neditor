@@ -3,7 +3,7 @@ import type { ContextBundle } from "./context.js";
 import { estimateTokens } from "./tokens.js";
 import type { AiIntent } from "./runTypes.js";
 
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 /** Constant so provider prompt caching works. The word NONCE stays literal
  *  here; the real tag for a request is stated in the user message. */
@@ -93,6 +93,10 @@ export function makeNonce(
   return nonce;
 }
 
+/** Appended when the request carries sources, so the model can cite them. */
+export const CITATION_INSTRUCTION =
+  "After each sentence that relies on a source, write [[S1]]. Use only ids given to you.";
+
 export function buildPrompt(
   bundle: ContextBundle,
   instruction: string,
@@ -126,7 +130,10 @@ export function buildPrompt(
     Math.min(8192, Math.max(512, Math.ceil(targetTokens * upper * 1.5)));
 
   return {
-    system: SYSTEM_PROMPT,
+    system:
+      bundle.sources.length > 0
+        ? `${SYSTEM_PROMPT}\n${CITATION_INSTRUCTION}`
+        : SYSTEM_PROMPT,
     user: blocks,
     maxOutputTokens,
     effort: rule.effort,

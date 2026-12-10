@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { deepStrictEqual, strictEqual } from "node:assert";
-import { buildPrompt, makeNonce, PROMPT_VERSION, SYSTEM_PROMPT } from "../src/lib/ai/prompts.js";
+import { buildPrompt, CITATION_INSTRUCTION, makeNonce, PROMPT_VERSION, SYSTEM_PROMPT } from "../src/lib/ai/prompts.js";
 import type { ContextBundle, ContextPart, PartKind } from "../src/lib/ai/context.js";
 import type { AiIntent } from "../src/lib/ai/runTypes.js";
 
@@ -68,8 +68,8 @@ test("block order is sources, data block in fixed kind order, then the ask", () 
   for (const intent of intents) {
     const nonce = "abc12345";
     const prompt = buildPrompt(bundle(intent), "Make it clearer.", nonce);
-    strictEqual(prompt.system, SYSTEM_PROMPT);
-    strictEqual(PROMPT_VERSION, 1);
+    strictEqual(prompt.system, `${SYSTEM_PROMPT}\n${CITATION_INSTRUCTION}`);
+    strictEqual(PROMPT_VERSION, 2);
     strictEqual(prompt.effort, EXPECTED_EFFORT[intent], intent);
     deepStrictEqual(
       prompt.user.map((block) => block.type),
