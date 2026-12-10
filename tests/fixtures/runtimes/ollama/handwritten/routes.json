@@ -1,0 +1,58 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/version",
+    "status": 200,
+    "bodyFile": "version.json",
+    "chunked": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/tags",
+    "status": 200,
+    "bodyFile": "models.json",
+    "chunked": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/show",
+    "status": 200,
+    "bodyFile": "show.json",
+    "chunked": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/ps",
+    "status": 200,
+    "bodyFile": "ps.json",
+    "chunked": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/chat",
+    "status": 200,
+    "bodyFile": "stream.ndjson",
+    "chunked": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/embed",
+    "status": 200,
+    "bodyFile": "embeddings.json",
+    "chunked": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/error",
+    "status": 500,
+    "bodyFile": "error.json",
+    "chunked": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/unauthorized",
+    "status": 401,
+    "bodyFile": "unauthorized.json",
+    "chunked": false
+  }
+]

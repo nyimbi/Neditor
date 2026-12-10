@@ -1,0 +1,37 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/models/status",
+    "status": 200,
+    "bodyFile": "status.json",
+    "chunked": false
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "status": 200,
+    "bodyFile": "models.json",
+    "chunked": false
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "status": 200,
+    "bodyFile": "stream.sse",
+    "chunked": true
+  },
+  {
+    "method": "GET",
+    "path": "/v1/error",
+    "status": 500,
+    "bodyFile": "error.json",
+    "chunked": false
+  },
+  {
+    "method": "GET",
+    "path": "/v1/unauthorized",
+    "status": 401,
+    "bodyFile": "unauthorized.json",
+    "chunked": false
+  }
+]

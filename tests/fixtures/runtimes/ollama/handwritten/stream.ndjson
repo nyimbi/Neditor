@@ -1,0 +1,2 @@
+{"model":"llama-test","message":{"role":"assistant","content":"Hel"},"done":false}
+{"model":"llama-test","message":{"role":"assistant","content":"lo"},"done":true,"done_reason":"stop","prompt_eval_count":10,"eval_count":2}
