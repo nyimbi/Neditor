@@ -138,6 +138,30 @@
       </div>
     </div>
     </template>
+    <div v-if="recommended.length" class="recommended-models" aria-label="Recommended models">
+      <h4>Recommended models</h4>
+      <p class="sidebar-hint">Nothing downloads without a click. Sizes are approximate and licences are re-verified each release.</p>
+      <div v-for="entry in recommended" :key="entry.name" class="recommended-model-row">
+        <span>
+          {{ entry.name }} · {{ roleLabel(entry.role) }} · {{ formatSize(entry.sizeBytes) }} ·
+          {{ entry.licence }} · checked {{ entry.checkedOn }}
+        </span>
+        <button
+          type="button"
+          :disabled="activePull?.name === entry.name"
+          :aria-label="`Pull ${entry.name}`"
+          @click="pullRecommended(entry)"
+        >
+          Pull
+        </button>
+        <span v-if="pullProgress[entry.name]" class="local-model-pull-progress">
+          {{ pullProgress[entry.name].status }}
+          <template v-if="pullProgress[entry.name].completed !== null">
+            {{ pullProgress[entry.name].completed }}<template v-if="pullProgress[entry.name].total !== null">/{{ pullProgress[entry.name].total }}</template>
+          </template>
+        </span>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -161,6 +185,8 @@ const {
   isRuntimeEnabled,
   toggleRuntime,
   runtimeKindLabel,
+  recommended,
+  pullRecommended,
   pullProgress,
   activePull,
   roleNames,
@@ -232,6 +258,13 @@ watch(
 }
 .role-picker-error {
   margin-top: 0;
+}
+.recommended-model-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 0.35rem;
 }
 .detected-runtime-row {
   display: flex;

@@ -25,6 +25,7 @@ export async function installTauriMock(page: Page): Promise<void> {
     let trustedLocalUrls: string[] = [];
     let pullEvents: unknown[] = [];
     let aiDeleteCalls = 0;
+    let recommendedModels: unknown[] = [];
     let storeId = 1;
 
     function hash(text: string) {
@@ -186,6 +187,9 @@ export async function installTauriMock(page: Page): Promise<void> {
         }
         return null;
       }
+      if (cmd === "ai_recommended_models") {
+        return recommendedModels;
+      }
       if (cmd === "ai_delete_model") {
         aiDeleteCalls += 1;
         return null;
@@ -307,6 +311,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       aiDeleteCallCount() {
         return aiDeleteCalls;
+      },
+      queueRecommendedModels(models: unknown[]) {
+        recommendedModels = models;
       },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);

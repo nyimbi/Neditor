@@ -184,6 +184,29 @@ pub(crate) async fn ai_delete_model(
     Ok(())
 }
 
+/// One entry of the shipped recommended-model list. Only licences that
+/// allow commercial use are listed; entries are re-verified each release
+/// (see `checkedOn`).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RecommendedModel {
+    pub name: String,
+    pub role: crate::ai::types::Role,
+    pub size_bytes: u64,
+    pub licence: String,
+    pub checked_on: String,
+}
+
+const RECOMMENDED_MODELS: &[u8] = include_bytes!("../../../resources/recommended-models.json");
+
+/// The shipped recommended-model list. Listing never downloads anything;
+/// a pull starts only from an explicit UI action.
+#[tauri::command]
+pub(crate) fn ai_recommended_models() -> Result<Vec<RecommendedModel>, IpcError> {
+    serde_json::from_slice(RECOMMENDED_MODELS)
+        .map_err(|error| IpcError::new("ai.badResponse", error.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,6 +262,39 @@ mod tests {
         })
         .await;
         assert_eq!(result.expect_err("cancelled").code, "ai.cancelled");
+    }
+
+    #[test]
+    fn recommended_models_file_parses_with_valid_roles_and_dates() {
+        let entries = ai_recommended_models().expect("recommended models parse");
+        assert!(!entries.is_empty());
+        for entry in &entries {
+            // Role deserialisation already restricts to the Role enum; assert
+            // the wire names round-trip to the known set.
+            let role = serde_json::to_value(entry.role).expect("role serialises");
+            assert!(
+                [
+                    "writing",
+                    "fast",
+                    "ghost",
+                    "agent",
+                    "vision",
+                    "embedding",
+                    "assetEmbedding",
+                    "tracer"
+                ]
+                .contains(&role.as_str().unwrap_or_default()),
+                "unknown role {role}"
+            );
+            assert!(
+                chrono::NaiveDate::parse_from_str(&entry.checked_on, "%Y-%m-%d").is_ok(),
+                "checkedOn not an ISO date: {}",
+                entry.checked_on
+            );
+            assert!(!entry.licence.trim().is_empty());
+            assert!(entry.size_bytes > 0);
+            assert!(!entry.name.trim().is_empty());
+        }
     }
 
     fn serve_pull_fake() -> String {

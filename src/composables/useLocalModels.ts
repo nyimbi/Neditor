@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { LocalModel, LocalModelHealth, PullEvent, RuntimeInfo, RuntimeKind } from "../lib/ipc/localModels";
+import type { LocalModel, LocalModelHealth, PullEvent, RecommendedModel, RuntimeInfo, RuntimeKind } from "../lib/ipc/localModels";
 import { toIpcError } from "../lib/ipc/error";
 import {
   eligible,
@@ -51,12 +51,39 @@ export function useLocalModels() {
   const tracerProfile = ref<string>("");
   const roleErrors = ref<Partial<Record<Role, string>>>({});
   const runtimes = ref<RuntimeInfo[]>([]);
+  const recommended = ref<RecommendedModel[]>([]);
   const pullProgress = ref<Record<string, PullEvent>>({});
   const activePull = ref<{ name: string; runId: string } | null>(null);
   const trustedLocalUrls = ref<string[]>([]);
 
   function endpointFor(model?: LocalModel): string | null {
     return model?.runtimeId || store.aiProviderDefaults.endpoint || null;
+  }
+
+  async function loadRecommended() {
+    try {
+      recommended.value =
+        (await invoke<RecommendedModel[]>("ai_recommended_models")) ?? [];
+    } catch {
+      recommended.value = [];
+    }
+  }
+
+  async function pullRecommended(entry: RecommendedModel) {
+    const model: LocalModel = {
+      runtimeId: endpointFor() ?? "",
+      name: entry.name,
+      digest: "",
+      sizeBytes: entry.sizeBytes,
+      capabilities: [],
+      contextLength: null,
+      embeddingLength: null,
+      remoteHost: null,
+      loaded: false,
+      vramBytes: 0,
+      health: "untested",
+    };
+    await pullModel(model);
   }
 
   async function loadSystemMemory() {
@@ -144,6 +171,7 @@ export function useLocalModels() {
     loading.value = true;
     unavailable.value = false;
     void loadSystemMemory();
+    void loadRecommended();
     void loadTrustedLocalUrls();
     void detectRuntimes();
     try {
@@ -391,6 +419,8 @@ export function useLocalModels() {
     toggleRuntime,
     runtimeKindLabel,
     roleNames: ROLE_NAMES,
+    recommended,
+    pullRecommended,
     pullProgress,
     activePull,
     load,

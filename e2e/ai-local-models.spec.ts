@@ -187,6 +187,28 @@ test("Delete confirms with the model size before deleting", async ({ page }) => 
   expect(dialogs[0]).toContain("4.7 GB");
 });
 
+test("a recommended model lists its licence and pulls only on click", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.queueRecommendedModels([
+      {
+        name: "embeddinggemma-2:270m",
+        role: "embedding",
+        sizeBytes: 304000000,
+        licence: "Apache-2.0",
+        checkedOn: "2026-12-10",
+      },
+    ]);
+    window.__NEDITOR_E2E__.queuePullEvents([
+      { status: "success", total: 304000000, completed: 304000000 },
+    ]);
+  });
+  await openLocalModels(page);
+  await expect(page.getByText(/embeddinggemma-2:270m/)).toBeVisible();
+  await expect(page.getByText(/Apache-2\.0/)).toBeVisible();
+  await page.getByRole("button", { name: "Pull embeddinggemma-2:270m" }).click();
+  await expect(page.getByText(/success 304000000\/304000000/)).toBeVisible();
+});
+
 test("no server shows the optional empty state", async ({ page }) => {
   await page.evaluate(() => {
     window.__NEDITOR_E2E__.setLocalModelsAvailable(false);

@@ -1,3 +1,15 @@
+import type { Role } from "./ai.js";
+
+export type { Role };
+
+export interface RecommendedModel {
+  name: string;
+  role: Role;
+  sizeBytes: number;
+  licence: string;
+  checkedOn: string;
+}
+
 export type LocalModelCapability =
   | "completion"
   | "vision"

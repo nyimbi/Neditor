@@ -36,7 +36,8 @@
     "resources": {
       "../examples/showcase": "examples/showcase",
       "themes/preview": "themes/preview",
-      "resources/NEditor.sdef": "resources/NEditor.sdef"
+      "resources/NEditor.sdef": "resources/NEditor.sdef",
+      "resources/recommended-models.json": "recommended-models.json"
     },
     "externalBin": [
       "binaries/ned"

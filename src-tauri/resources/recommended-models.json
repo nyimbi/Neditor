@@ -1,0 +1,37 @@
+[
+  {
+    "name": "llama3.1:8b",
+    "role": "writing",
+    "sizeBytes": 4661224676,
+    "licence": "Llama 3.1 Community",
+    "checkedOn": "2026-12-10"
+  },
+  {
+    "name": "qwen2.5-coder:7b",
+    "role": "agent",
+    "sizeBytes": 4680000000,
+    "licence": "Apache-2.0",
+    "checkedOn": "2026-12-10"
+  },
+  {
+    "name": "qwen2.5-vl:7b",
+    "role": "vision",
+    "sizeBytes": 4700000000,
+    "licence": "Apache-2.0",
+    "checkedOn": "2026-12-10"
+  },
+  {
+    "name": "embeddinggemma-2:270m",
+    "role": "embedding",
+    "sizeBytes": 304000000,
+    "licence": "Apache-2.0",
+    "checkedOn": "2026-12-10"
+  },
+  {
+    "name": "embeddinggemma-2:440m",
+    "role": "assetEmbedding",
+    "sizeBytes": 880000000,
+    "licence": "Apache-2.0",
+    "checkedOn": "2026-12-10"
+  }
+]

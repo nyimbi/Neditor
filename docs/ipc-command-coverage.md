@@ -30,6 +30,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `ai_detect_runtimes` | `src-tauri/src/ai/local/detect.rs` | `ai::local::detect::tests::each_fingerprint_fixture_is_classified_without_a_key` |
 | `ai_pull_model` | `src-tauri/src/ai/local/manage.rs` | `ai::local::manage::tests::progress_is_parsed` |
 | `ai_delete_model` | `src-tauri/src/ai/local/manage.rs` | `ai::local::manage::tests::cancel_closes_the_connection` |
+| `ai_recommended_models` | `src-tauri/src/ai/local/manage.rs` | `ai::local::manage::tests::recommended_models_file_parses_with_valid_roles_and_dates` |
 | `publish_send` | `src-tauri/src/publish_send.rs` | `publish_send::tests::redirects_are_not_followed` |
 | `read_file` | `src-tauri/src/filesystem.rs` | `file_command_tests::stable_file_ipc_aliases_open_save_as_and_watch_paths`; `file_command_tests::file_duplicate_and_rename_commands_move_content` |
 | `save_file_as` | `src-tauri/src/filesystem.rs` | `file_command_tests::stable_file_ipc_aliases_open_save_as_and_watch_paths` |
