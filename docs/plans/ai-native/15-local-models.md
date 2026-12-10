@@ -332,6 +332,7 @@ A workspace setting `Local only` forces: no remote provider, no cloud model, no 
   2. Settings gets the `Local only` switch (`ai_set_local_only`).
 - **Tests:** `src-tauri/src/tests/ai_local_only_tests.rs`: remote provider, loopback cloud model and publishing each fail with zero connections; a local fake succeeds
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L07.2 Run the inline demo with Local only
 - **Milestone:** M3
