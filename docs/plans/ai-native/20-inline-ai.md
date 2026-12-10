@@ -267,6 +267,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
   8. In `src/App.vue`, `augmentSelectionOrContinueWriting` opens the bar when `AiSettings.inline` is on, else behaves as before. Mount `InlineAiHost` and add the extension inside `editorExtensions`.
 - **Tests:** `e2e/inline-ai.spec.ts`: open with `Mod-j`; run streams text; `Esc` cancels then closes; unconfigured copy and both buttons; setting off keeps the old behaviour
 - **Accept:** `pnpm run test:e2e` passes with `app-workflows` unchanged in outcome
+- **Done:** 2026-12-10
 
 ### I05.2 Review hunks inline
 - **Milestone:** M3
