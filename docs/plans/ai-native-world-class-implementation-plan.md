@@ -195,7 +195,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | L02.2 | Probe model health (done) | L02.1 |
 | L02.3 | Show the local models panel (done) | L02.2 |
 | L03.1 | Define roles and resolution (done) | L02.1 |
-| L03.2 | Add the role picker | L03.1, L02.3, L02.2 |
+| L03.2 | Add the role picker (done) | L03.1, L02.3, L02.2 |
 | L04.1 | Apply context, keep-alive and thinking rules | L02.2, R02.4, L03.1 |
 | L04.2 | Queue requests per host and repair structured output | L04.1, R03.2 |
 | L08.1 | Define LocalRuntime and wrap Ollama | L02.2, L04.1, R02.4 |

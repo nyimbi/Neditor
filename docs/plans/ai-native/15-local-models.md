@@ -177,6 +177,7 @@ export function normalizeModelRoles(value: unknown): ModelRoles;
   4. A tracer is accepted only if `DOMParser` parses the probe output from the first `<svg` to the last `</svg>` without a `parsererror`. The profile is a required select.
 - **Tests:** `e2e/ai-local-models.spec.ts`: disabled option shows a reason; memory warning; tracer with non-SVG output is refused
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ## L04 Request discipline
 
