@@ -50,7 +50,7 @@ pub fn classify_locality(
     url: &reqwest::Url,
     kind: RuntimeKind,
     facts: &ModelFacts,
-    _user_trusts_url: bool,
+    user_trusts_url: bool,
 ) -> Locality {
     if !is_loopback(url) {
         return remote(url.host_str().unwrap_or(""));
@@ -61,14 +61,35 @@ pub fn classify_locality(
     if let Some(model) = &facts.remote_model {
         return remote(model.clone());
     }
-    if kind == RuntimeKind::Ollama {
-        if !facts.shown {
-            return remote(url.host_str().unwrap_or(""));
+    let host = || url.host_str().unwrap_or("").to_string();
+    match kind {
+        RuntimeKind::Ollama => {
+            if facts.shown {
+                Locality::Local
+            } else {
+                remote(host())
+            }
         }
-        return Locality::Local;
+        RuntimeKind::Omlx => {
+            if facts.distributed {
+                remote(host())
+            } else {
+                Locality::Local
+            }
+        }
+        RuntimeKind::LlamaCpp | RuntimeKind::Vllm | RuntimeKind::Strata | RuntimeKind::Unsloth => {
+            Locality::Local
+        }
+        // A generic loopback endpoint can proxy a cloud service, so its
+        // address proves nothing; only the user's trust tick makes it local.
+        RuntimeKind::Generic | RuntimeKind::LmStudio => {
+            if user_trusts_url {
+                Locality::Local
+            } else {
+                remote(host())
+            }
+        }
     }
-    // Every other runtime stays remote until L10.1's table lands.
-    remote(url.host_str().unwrap_or(""))
 }
 
 #[cfg(test)]
@@ -160,15 +181,60 @@ mod tests {
     }
 
     #[test]
-    fn other_runtimes_are_remote_until_the_table() {
+    fn an_omlx_model_is_remote_only_when_distributed() {
+        let loopback = url("http://127.0.0.1:8080");
+        assert_eq!(
+            classify_locality(&loopback, RuntimeKind::Omlx, &facts(), false),
+            Locality::Local
+        );
+        let mut distributed = facts();
+        distributed.distributed = true;
         assert!(matches!(
-            classify_locality(
-                &url("http://127.0.0.1:1234"),
-                RuntimeKind::LmStudio,
-                &facts(),
-                true
-            ),
+            classify_locality(&loopback, RuntimeKind::Omlx, &distributed, false),
             Locality::Remote { .. }
         ));
+    }
+
+    #[test]
+    fn local_runtimes_on_loopback_are_local() {
+        let loopback = url("http://127.0.0.1:8080");
+        for kind in [
+            RuntimeKind::LlamaCpp,
+            RuntimeKind::Vllm,
+            RuntimeKind::Strata,
+            RuntimeKind::Unsloth,
+        ] {
+            assert_eq!(
+                classify_locality(&loopback, kind, &facts(), false),
+                Locality::Local,
+                "{kind:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn generic_and_lm_studio_need_the_trust_tick() {
+        let loopback = url("http://127.0.0.1:1234");
+        for kind in [RuntimeKind::Generic, RuntimeKind::LmStudio] {
+            assert!(matches!(
+                classify_locality(&loopback, kind, &facts(), false),
+                Locality::Remote { .. }
+            ));
+            assert_eq!(
+                classify_locality(&loopback, kind, &facts(), true),
+                Locality::Local
+            );
+        }
+    }
+
+    #[test]
+    fn trust_does_not_make_a_lan_url_local() {
+        let lan = url("http://192.168.1.5:1234");
+        for kind in [RuntimeKind::Generic, RuntimeKind::LmStudio] {
+            assert!(matches!(
+                classify_locality(&lan, kind, &facts(), true),
+                Locality::Remote { .. }
+            ));
+        }
     }
 }
