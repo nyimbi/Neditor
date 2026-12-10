@@ -360,6 +360,7 @@ export function normalizeAiSettings(value: unknown): AiSettings;
   2. Cancel stops the whole sequence.
 - **Tests:** `e2e/ai-provider.spec.ts`: the sequence runs on mocked responses; cancel stops later calls
 - **Accept:** `rg "executeDirectAiProviderPrompt" src/App.vue` prints nothing
+- **Done:** 2026-12-10
 
 ### R04.6 Delete the webview provider path
 - **Milestone:** M2
