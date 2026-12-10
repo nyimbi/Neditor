@@ -28,6 +28,7 @@ dependency.
 | `@codemirror/language` | `^6.12.3` | MIT | Language extension support | Bundled frontend | Required for Markdown tooling | Local document text only |
 | `@codemirror/lang-markdown` | `^6.5.0` | MIT | Markdown syntax support | Bundled frontend | Required by CodeMirror Markdown use | Local document text only |
 | `@codemirror/search` | `^6.7.0` | MIT | Find/search keymaps | Bundled frontend | In-house search possible but lower quality | Local document text only |
+| `@codemirror/merge` | `^6.13.0` | MIT | `presentableDiff` for computing AI proposal hunks | Bundled frontend | Hand-rolled diff alignment is error prone | Local document text only |
 | `katex` | `^0.17.0` | MIT | Math rendering in preview | Bundled frontend | Writing a TeX layout engine is out of scope | Renders local document math only |
 | `@types/katex` | `^0.16.8` | MIT | Type declarations for KaTeX | Types only, no runtime code | Hand-written declarations drift | None |
 | `@codemirror/autocomplete` | `^6.20.2` | MIT | Future snippets/completions | Bundled frontend | Could defer; useful for commands/snippets | Local document text only |
