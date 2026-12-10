@@ -79,6 +79,7 @@ CREATE TABLE asset_vectors(file_hash TEXT NOT NULL, path TEXT NOT NULL, caption 
   2. A unit under 80 tokens **[tunable]** merges forward into the next sibling or child unit of the same file; the merged chunk keeps the first unit's start line and the receiving unit's heading path. A final small unit with no successor stays as it is.
 - **Tests:** `#[cfg(test)]` in `chunk.rs`: one huge table; CJK paragraph; merge of three tiny units; over fixtures, concatenated chunk texts cover every non-blank source line exactly once, except repeated table headers
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked ai::index::chunk` passes
+- **Done:** 2026-12-11
 
 ## G03 Ingest and embeddings
 

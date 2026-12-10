@@ -284,7 +284,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | --- | --- | --- |
 | G01.1 | Open and migrate the index database (done) | F02, R01 |
 | G02.1 | Split Markdown into heading units and pack blocks (done) | G01.1, S01 |
-| G02.2 | Split oversize blocks and merge small units | G02.1 |
+| G02.2 | Split oversize blocks and merge small units (done) | G02.1 |
 | G03.1 | Ingest a workspace incrementally | G02.2 |
 | G03.2 | Run indexing in the background | G03.1 |
 | G03.3 | Watch the workspace | G03.2 |
