@@ -157,6 +157,7 @@ export function normalizeModelRoles(value: unknown): ModelRoles;
   3. Persist as `PersistedWorkspace.modelRoles`.
 - **Tests:** `tests/ai-model-roles.test.ts`: fast falls back; cloud model refused for embedding; unhealthy refused with reason; tracer keeps its profile
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ### L03.2 Add the role picker
 - **Milestone:** M2
