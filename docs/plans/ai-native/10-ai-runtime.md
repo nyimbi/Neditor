@@ -190,6 +190,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   2. Gemini: `POST {base}/v1beta/models/{model}:streamGenerateContent?alt=sse`, header `x-goog-api-key`; `systemInstruction`, `contents`, `generationConfig.maxOutputTokens`, `generationConfig.responseMimeType` and `responseSchema` when a schema is set. Parse `candidates[0].content.parts[].text` and `finishReason`.
 - **Tests:** `#[cfg(test)]` in each file: replay fixture; request body equality; unknown shape is `ai.badResponse`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R02.4 Add the Ollama adapter
 - **Milestone:** M2
