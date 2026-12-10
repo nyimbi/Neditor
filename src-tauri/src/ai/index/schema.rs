@@ -22,10 +22,15 @@ pub fn create(conn: &rusqlite::Connection) -> Result<(), IpcError> {
          CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(path UNINDEXED, content);
          CREATE TABLE IF NOT EXISTS vectors (
              chunk_hash TEXT NOT NULL,
-             model TEXT NOT NULL,
+             model_digest TEXT NOT NULL,
+             template_version INTEGER NOT NULL,
              dim INTEGER NOT NULL,
-             data BLOB,
-             PRIMARY KEY (chunk_hash, model)
+             data BLOB NOT NULL,
+             PRIMARY KEY (chunk_hash, model_digest, template_version, dim)
+         );
+         CREATE TABLE IF NOT EXISTS meta (
+             key TEXT PRIMARY KEY,
+             value TEXT NOT NULL
          );",
     )
     .map_err(|e| IpcError::new("index.open", e.to_string()))?;

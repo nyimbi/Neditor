@@ -1,4 +1,5 @@
 pub(crate) mod chunk;
+pub(crate) mod embed;
 pub(crate) mod ingest;
 pub(crate) mod schema;
 pub(crate) mod watch;
@@ -7,7 +8,7 @@ use std::path::Path;
 
 use crate::ipc_error::IpcError;
 
-pub(crate) const SCHEMA_VERSION: i32 = 2;
+pub(crate) const SCHEMA_VERSION: i32 = 3;
 
 pub(crate) struct Index {
     pub(crate) conn: rusqlite::Connection,
@@ -207,11 +208,58 @@ fn index_dir(app: &tauri::AppHandle, root: &str) -> Result<std::path::PathBuf, I
         .map_err(|e| IpcError::new("index.open", e.to_string()))
 }
 
+/// Pick a healthy local embedding model from the detected runtimes.
+async fn resolve_embedding_target(
+    detected: &[(String, crate::ai::local::locality::RuntimeKind)],
+    trusted_urls: &[String],
+) -> Option<(
+    Box<dyn crate::ai::local::runtime::LocalRuntime>,
+    String,
+    bool,
+)> {
+    use crate::ai::local::locality::{classify_locality, Locality, ModelFacts};
+    use crate::ai::local::registry::{Capability, LocalModelHealth};
+    use crate::ai::local::runtime::LocalRuntime;
+    for (base, kind) in detected {
+        let Ok(url) = reqwest::Url::parse(base) else {
+            continue;
+        };
+        let runtime: Box<dyn LocalRuntime> = match kind {
+            crate::ai::local::locality::RuntimeKind::Ollama => {
+                Box::new(crate::ai::local::ollama_runtime::OllamaRuntime::new(url))
+            }
+            crate::ai::local::locality::RuntimeKind::Omlx => {
+                Box::new(crate::ai::local::omlx_runtime::OmlxRuntime::new(url))
+            }
+            other => Box::new(crate::ai::local::openai_runtime::OpenAiRuntime::new(
+                *other, url,
+            )),
+        };
+        let trusted = trusted_urls.iter().any(|entry| entry == base);
+        let locality =
+            classify_locality(&runtime.info().base, *kind, &ModelFacts::default(), trusted);
+        if !matches!(locality, Locality::Local) {
+            continue;
+        }
+        let Ok(models) = runtime.models().await else {
+            continue;
+        };
+        if let Some(model) = models.into_iter().find(|model| {
+            model.capabilities.contains(&Capability::Embedding)
+                && !matches!(model.health, LocalModelHealth::Error(_))
+        }) {
+            return Some((runtime, model.name, trusted));
+        }
+    }
+    None
+}
+
 #[tauri::command]
 pub(crate) async fn index_open(
     workspace_root: String,
     on_progress: Channel<IndexProgress>,
     jobs: tauri::State<'_, std::sync::Arc<IndexJobs>>,
+    ai_state: tauri::State<'_, crate::ai::gateway::AiState>,
     app: tauri::AppHandle,
 ) -> Result<(), IpcError> {
     let shared = jobs.inner().clone();
@@ -236,6 +284,14 @@ pub(crate) async fn index_open(
     };
 
     let root = std::path::PathBuf::from(workspace_root.clone());
+    let detected: Vec<(String, crate::ai::local::locality::RuntimeKind)> = ai_state
+        .detected
+        .lock()
+        .map(|map| map.iter().map(|(k, v)| (k.clone(), *v)).collect())
+        .unwrap_or_default();
+    let trusted_urls: Vec<String> = crate::ai::policy::app_policy(&app)
+        .trusted_local_urls
+        .clone();
     let app_for_job = app.clone();
     let shared_for_job = shared.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -256,6 +312,28 @@ pub(crate) async fn index_open(
                     total,
                 });
             })?;
+            // Embedding is optional and local only. With no healthy local
+            // embedding model the phase is skipped and retrieval stays lexical.
+            let target =
+                tauri::async_runtime::block_on(resolve_embedding_target(&detected, &trusted_urls));
+            if let Some((runtime, model, trusted)) = target {
+                let _ = on_progress.send(IndexProgress {
+                    phase: "embed".into(),
+                    done: 0,
+                    total: 0,
+                });
+                match tauri::async_runtime::block_on(embed::embed_pending(
+                    &index,
+                    runtime.as_ref(),
+                    &model,
+                    trusted,
+                    &token,
+                )) {
+                    Ok(_) => {}
+                    Err(error) => shared_for_job.set_error(&workspace_root, error.message),
+                }
+            }
+
             let _ = on_progress.send(IndexProgress {
                 phase: "done".into(),
                 done: last_total,

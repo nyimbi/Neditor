@@ -155,6 +155,7 @@ CREATE TABLE asset_vectors(file_hash TEXT NOT NULL, path TEXT NOT NULL, caption 
   4. With no healthy embedding model, skip the phase: retrieval is lexical only and `IndexStatus.embeddingModel` is `None`.
 - **Tests:** `index_tests.rs` against a local `tiny_http` embedding stub: embeds only new hashes; a model change keeps the old set active until complete; remote runtime is refused with no request sent
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked index_tests` passes
+- **Done:** 2026-12-11
 
 ## G04 Search
 
