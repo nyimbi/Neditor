@@ -316,6 +316,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
 - **Tests:** `tests/ai-document-issues.test.ts`: unknown section dropped; invalid JSON; grouping by section keeps document order
 - **Accept:** `pnpm run test:unit` and `pnpm run check` pass
 - **Done:** 2026-12-10
+- **Done:** 2026-12-10
 
 ## I06 Run ledger and context drawer
 
