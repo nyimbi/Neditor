@@ -234,7 +234,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | I04.2 | Run, stream, cancel and apply (done) | I01.2, I03.2, I04.1, R01, R02, R03, R04, L01, L02, L03, L04, L10 |
 | I05.1 | Add the inline AI bar (done) | I04.2, F06 |
 | I05.2 | Review hunks inline (done) | I05.1 |
-| I05.3 | Review section and document rewrites in a scratch editor | I05.2 |
+| I05.3 | Review section and document rewrites in a scratch editor (done) | I05.2 |
 | I05.4 | Run document scope in two stages | I05.3 |
 | I06.2 | Record runs, show context used, mark provenance | I06.1, I05.2 |
 | I07.1 | Register AI commands | I05.1, F06 |

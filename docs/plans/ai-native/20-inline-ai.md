@@ -298,6 +298,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
   3. Buttons `Apply` and `Discard`. `Apply` recomputes hunks between the live target text and the scratch text, replaces the run's proposal with them, and goes through `accept` of I04.2. If the live target was touched since the run started, show the conflict copy and offer `Regenerate`.
 - **Tests:** `e2e/inline-ai.spec.ts`: section rewrite opens the review; live document unchanged before `Apply`; `Apply` after a concurrent edit writes nothing
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-10
 
 ### I05.4 Run document scope in two stages
 - **Milestone:** M3
