@@ -469,6 +469,7 @@ Capability comes from this table and the probe, never from a model's name. Unsup
   1. Implement both rows. Strata adds `response_format` when a schema is set and offers no embeddings.
 - **Tests:** `#[cfg(test)]` in each file: the recorded body contains none of the forbidden fields; 401 is `ai.auth`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ## L10 Locality for every runtime
 
