@@ -335,6 +335,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
 - **Tests:** `#[cfg(test)]` in `ledger.rs`: both caps; override by `runId`; corrupt line skipped; fixture round-trips; unknown field rejected
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
 - **Done:** 2026-12-10
+- **Done:** 2026-12-10
 
 ### I06.2 Record runs, show context used, mark provenance
 - **Milestone:** M3
@@ -412,6 +413,7 @@ Off by default (`AiSettings.ghostText`). The model is chosen by the user from th
   3. Apply the same consent and locality checks as `ai_generate`.
 - **Tests:** `#[cfg(test)]` in `complete.rs` against a local `tiny_http` server: request shape per route; stops at newline; remote blocked without consent
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 - **Done:** 2026-12-10
 
 ### I08.3 Show and accept ghost text
