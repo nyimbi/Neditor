@@ -1,0 +1,41 @@
+[
+  {
+    "runtimeId": "http://127.0.0.1:11434",
+    "name": "embeddinggemma:270m",
+    "digest": "sha256:bbb",
+    "sizeBytes": 304000000,
+    "capabilities": ["embedding"],
+    "contextLength": 8192,
+    "embeddingLength": 768,
+    "remoteHost": null,
+    "loaded": false,
+    "vramBytes": 0,
+    "health": "untested"
+  },
+  {
+    "runtimeId": "http://127.0.0.1:11434",
+    "name": "gpt-oss:120b-cloud",
+    "digest": "sha256:ccc",
+    "sizeBytes": 0,
+    "capabilities": ["completion", "vision"],
+    "remoteHost": "ollama.com",
+    "contextLength": null,
+    "embeddingLength": null,
+    "loaded": false,
+    "vramBytes": 0,
+    "health": { "error": "HTTP 404: model not found" }
+  },
+  {
+    "runtimeId": "http://127.0.0.1:11434",
+    "name": "llama3.1:8b",
+    "digest": "sha256:aaa",
+    "sizeBytes": 4661224676,
+    "capabilities": ["completion", "tools", "thinking"],
+    "contextLength": 131072,
+    "embeddingLength": 4096,
+    "remoteHost": null,
+    "loaded": true,
+    "vramBytes": 5200000000,
+    "health": "untested"
+  }
+]
