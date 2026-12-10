@@ -107,7 +107,7 @@ mod example_fixture_tests;
 mod export_conformance_tests;
 mod export_option_tests;
 mod external_transform_tests;
-mod fake_runtime;
+pub(crate) mod fake_runtime;
 mod trust_store_tests;
 mod validation_tests;
 

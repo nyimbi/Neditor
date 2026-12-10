@@ -21,6 +21,7 @@ export async function installTauriMock(page: Page): Promise<void> {
     let localModelsAvailable = true;
     let localProbeHealth: unknown = { ok: true, error: null, output: null };
     let systemMemoryBytes = 64_000_000_000;
+    let detectedRuntimes: unknown[] = [];
     let storeId = 1;
 
     function hash(text: string) {
@@ -163,6 +164,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "ai_system_memory") {
         return systemMemoryBytes;
       }
+      if (cmd === "ai_detect_runtimes") {
+        return detectedRuntimes;
+      }
       if (cmd === "ai_request_remote_consent") {
         aiConsentRequests += 1;
         aiRemoteConsented = true;
@@ -258,6 +262,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       queueSystemMemory(bytes: number) {
         systemMemoryBytes = bytes;
+      },
+      queueDetectedRuntimes(runtimes: unknown[]) {
+        detectedRuntimes = runtimes;
       },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);

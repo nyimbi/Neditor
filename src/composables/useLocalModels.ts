@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import type { LocalModel, LocalModelHealth } from "../lib/ipc/localModels";
+import type { LocalModel, LocalModelHealth, RuntimeInfo, RuntimeKind } from "../lib/ipc/localModels";
 import { toIpcError } from "../lib/ipc/error";
 import {
   eligible,
@@ -50,6 +50,7 @@ export function useLocalModels() {
   const systemMemory = ref<number | null>(null);
   const tracerProfile = ref<string>("");
   const roleErrors = ref<Partial<Record<Role, string>>>({});
+  const runtimes = ref<RuntimeInfo[]>([]);
 
   function endpointFor(model?: LocalModel): string | null {
     return model?.runtimeId || store.aiProviderDefaults.endpoint || null;
@@ -63,10 +64,48 @@ export function useLocalModels() {
     }
   }
 
+  async function detectRuntimes() {
+    try {
+      const userUrls = [store.aiProviderDefaults.endpoint].filter(
+        (endpoint): endpoint is string => Boolean(endpoint),
+      );
+      runtimes.value =
+        (await invoke<RuntimeInfo[]>("ai_detect_runtimes", {
+          userUrls,
+          workspaceRoot: store.workspaceRoot || null,
+        })) ?? [];
+    } catch {
+      runtimes.value = [];
+    }
+  }
+
+  function isRuntimeEnabled(info: RuntimeInfo): boolean {
+    return !store.disabledRuntimeIds.includes(info.id);
+  }
+
+  function toggleRuntime(info: RuntimeInfo, enabled: boolean) {
+    store.setRuntimeDisabled(info.id, !enabled);
+  }
+
+  function runtimeKindLabel(kind: RuntimeKind): string {
+    const labels: Record<RuntimeKind, string> = {
+      ollama: "Ollama",
+      omlx: "oMLX",
+      unsloth: "Unsloth Studio",
+      strata: "Strata",
+      llamaCpp: "llama.cpp",
+      vllm: "vLLM",
+      lmStudio: "LM Studio",
+      generic: "Generic",
+    };
+    return labels[kind];
+  }
+
   async function load() {
     loading.value = true;
     unavailable.value = false;
     void loadSystemMemory();
+    void detectRuntimes();
     try {
       const result = await invoke<LocalModel[]>("ai_local_models", {
         endpoint: endpointFor(),
@@ -248,6 +287,11 @@ export function useLocalModels() {
     systemMemory,
     tracerProfile,
     roleErrors,
+    runtimes,
+    detectRuntimes,
+    isRuntimeEnabled,
+    toggleRuntime,
+    runtimeKindLabel,
     roleNames: ROLE_NAMES,
     load,
     probe,

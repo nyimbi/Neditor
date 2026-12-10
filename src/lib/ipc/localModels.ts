@@ -8,6 +8,24 @@ export type LocalModelCapability =
 
 export type LocalModelHealth = "untested" | "ok" | { error: string };
 
+export type RuntimeKind =
+  | "ollama"
+  | "omlx"
+  | "unsloth"
+  | "strata"
+  | "llamaCpp"
+  | "vllm"
+  | "lmStudio"
+  | "generic";
+
+export interface RuntimeInfo {
+  id: string;
+  kind: RuntimeKind;
+  base: string;
+  version: string | null;
+  enabled: boolean;
+}
+
 export interface LocalModel {
   runtimeId: string;
   name: string;

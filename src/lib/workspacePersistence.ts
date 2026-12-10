@@ -463,6 +463,7 @@ export interface PersistedWorkspace {
   aiProviderDefaults?: Partial<AiProviderDefaults>;
   modelRoles?: ModelRoles;
   modelUsageSamples?: Record<string, number[]>;
+  disabledRuntimeIds?: string[];
   googleIntegration?: Partial<GoogleIntegrationPreferences>;
   ttsPreferences?: Partial<TtsPreferences>;
   exportProfiles?: Partial<ExportProfile>[];
@@ -1407,6 +1408,8 @@ function normalizeWorkspaceRecord(raw: Record<string, unknown>): PersistedWorksp
   migrated.aiProviderDefaults = normalizeAiProviderDefaults(raw.aiProviderDefaults);
   migrated.modelRoles = normalizeModelRoles(raw.modelRoles);
   migrated.modelUsageSamples = normalizeModelUsageSamples(raw.modelUsageSamples);
+  const disabledRuntimeIds = stringArray(raw.disabledRuntimeIds, 50);
+  if (disabledRuntimeIds) migrated.disabledRuntimeIds = disabledRuntimeIds;
   migrated.googleIntegration = normalizeGoogleIntegrationPreferences(raw.googleIntegration);
   migrated.ttsPreferences = normalizeTtsPreferences(raw.ttsPreferences);
   const exportProfiles = normalizeExportProfiles(raw.exportProfiles);

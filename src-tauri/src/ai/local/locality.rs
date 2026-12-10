@@ -1,7 +1,10 @@
 use std::net::IpAddr;
 
+use serde::Serialize;
+
 /// The local runtime a request is aimed at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum RuntimeKind {
     Ollama,
     Omlx,

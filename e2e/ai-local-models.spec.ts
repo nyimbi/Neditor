@@ -91,6 +91,26 @@ test("a tracer choice without SVG output is refused", async ({ page }) => {
   expect(await page.getByLabel("Tracer model").inputValue()).toBe("");
 });
 
+test("a detected runtime shows its Enable switch", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.queueDetectedRuntimes([
+      {
+        id: "http://127.0.0.1:11434",
+        kind: "ollama",
+        base: "http://127.0.0.1:11434",
+        version: "0.9.0",
+        enabled: true,
+      },
+    ]);
+  });
+  await openLocalModels(page);
+  await expect(page.getByText(/Ollama http:\/\/127\.0\.0\.1:11434/)).toBeVisible();
+  const toggle = page.getByLabel("Enable http://127.0.0.1:11434");
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await expect(toggle).not.toBeChecked();
+});
+
 test("no server shows the optional empty state", async ({ page }) => {
   await page.evaluate(() => {
     window.__NEDITOR_E2E__.setLocalModelsAvailable(false);

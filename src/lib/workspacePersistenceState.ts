@@ -70,6 +70,7 @@ export interface WorkspacePersistenceStateInput {
   aiProviderDefaults: RequiredPersistedValue<"aiProviderDefaults">;
   modelRoles?: RequiredPersistedValue<"modelRoles">;
   modelUsageSamples?: RequiredPersistedValue<"modelUsageSamples">;
+  disabledRuntimeIds?: RequiredPersistedValue<"disabledRuntimeIds">;
   googleIntegration: RequiredPersistedValue<"googleIntegration">;
   ttsPreferences: RequiredPersistedValue<"ttsPreferences">;
   exportProfiles: RequiredPersistedValue<"exportProfiles">;
@@ -189,6 +190,7 @@ export function applyPersistedWorkspacePreferenceState(
     aiProviderDefaults: normalizeAiProviderDefaults(persisted.aiProviderDefaults),
     modelRoles: normalizeModelRoles(persisted.modelRoles),
     modelUsageSamples: persisted.modelUsageSamples ?? {},
+    disabledRuntimeIds: persisted.disabledRuntimeIds ?? [],
     googleIntegration: normalizeGoogleIntegrationPreferences(persisted.googleIntegration),
     ttsPreferences: normalizeTtsPreferences(persisted.ttsPreferences),
     agentRunHistory: normalizeAgentRunHistory(persisted.agentRunHistory),
@@ -287,6 +289,7 @@ export function buildPersistedWorkspaceState(state: WorkspacePersistenceStateInp
     aiProviderDefaults: state.aiProviderDefaults,
     modelRoles: state.modelRoles ?? {},
     modelUsageSamples: state.modelUsageSamples ?? {},
+    disabledRuntimeIds: state.disabledRuntimeIds ?? [],
     googleIntegration: state.googleIntegration,
     ttsPreferences: state.ttsPreferences,
     exportProfiles: state.exportProfiles,

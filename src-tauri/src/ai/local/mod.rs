@@ -1,4 +1,5 @@
 pub(crate) mod client;
+pub(crate) mod detect;
 pub(crate) mod health;
 pub(crate) mod jobs;
 pub(crate) mod locality;

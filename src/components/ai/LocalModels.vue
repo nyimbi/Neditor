@@ -5,8 +5,25 @@
         <strong>Local models</strong>
         <span>Installed Ollama models from the local registry. A model is selectable only after a successful probe.</span>
       </div>
-      <button type="button" :disabled="loading" @click="load">{{ loading ? "Loading models..." : "Refresh" }}</button>
+      <button type="button" :disabled="loading" @click="load">{{ loading ? "Scanning..." : "Rescan" }}</button>
     </header>
+    <div v-if="runtimes.length" class="detected-runtimes" aria-label="Detected runtimes">
+      <div v-for="runtime in runtimes" :key="runtime.id" class="detected-runtime-row">
+        <span>
+          {{ runtimeKindLabel(runtime.kind) }} {{ runtime.base }}
+          <span v-if="runtime.version">({{ runtime.version }})</span>
+        </span>
+        <label>
+          <input
+            type="checkbox"
+            :checked="isRuntimeEnabled(runtime)"
+            :aria-label="`Enable ${runtime.base}`"
+            @change="toggleRuntime(runtime, ($event.target as HTMLInputElement).checked)"
+          />
+          Enabled
+        </label>
+      </div>
+    </div>
     <p class="sidebar-hint local-models-cloud-help">
       To turn Ollama cloud features off, set <code>OLLAMA_NO_CLOUD=1</code> for the Ollama server, or set
       <code>disable_ollama_cloud</code> in <code>~/.ollama/server.json</code>. NEditor does not write either setting.
@@ -112,6 +129,10 @@ const {
   probingName,
   tracerProfile,
   roleErrors,
+  runtimes,
+  isRuntimeEnabled,
+  toggleRuntime,
+  runtimeKindLabel,
   roleNames,
   load,
   probe,
@@ -179,5 +200,11 @@ watch(
 }
 .role-picker-error {
   margin-top: 0;
+}
+.detected-runtime-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.35rem;
 }
 </style>

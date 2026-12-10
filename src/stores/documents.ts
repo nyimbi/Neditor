@@ -423,6 +423,7 @@ export const useDocumentsStore = defineStore("documents", {
     aiProviderDefaults: normalizeAiProviderDefaults({}) as AiProviderDefaults,
     modelRoles: normalizeModelRoles({}) as ModelRoles,
     modelUsageSamples: {} as Record<string, number[]>,
+    disabledRuntimeIds: [] as string[],
     googleIntegration: normalizeGoogleIntegrationPreferences({}) as GoogleIntegrationPreferences,
     ttsPreferences: normalizeTtsPreferences({}) as TtsPreferences,
     exportProfiles: [] as ExportProfile[],
@@ -683,6 +684,14 @@ export const useDocumentsStore = defineStore("documents", {
       if (!Number.isFinite(tokensPerSecond) || tokensPerSecond <= 0) return;
       const samples = [...(this.modelUsageSamples[key] ?? []), Math.round(tokensPerSecond * 10) / 10].slice(-20);
       this.modelUsageSamples = { ...this.modelUsageSamples, [key]: samples };
+      void this.persistWorkspace();
+    },
+    setRuntimeDisabled(id: string, disabled: boolean) {
+      const next = disabled
+        ? [...new Set([...this.disabledRuntimeIds, id])]
+        : this.disabledRuntimeIds.filter((existing) => existing !== id);
+      if (next.length === this.disabledRuntimeIds.length && next.every((value, index) => value === this.disabledRuntimeIds[index])) return;
+      this.disabledRuntimeIds = next;
       void this.persistWorkspace();
     },
     /**
