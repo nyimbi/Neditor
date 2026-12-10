@@ -271,6 +271,7 @@ export function normalizeModelRoles(value: unknown): ModelRoles;
   2. Remove tests of the deleted functions.
 - **Tests:** `pnpm run gate`
 - **Accept:** `rg "ollama_model|ollamaModels|OLLAMA_MODEL_CATALOG" src src-tauri/src` prints nothing
+- **Done:** 2026-12-10
 
 ## L06 Embeddings
 
