@@ -6,6 +6,7 @@ use crate::{
     ipc_error::IpcError,
 };
 
+pub(crate) mod anthropic;
 pub(crate) mod openai_compat;
 
 pub(crate) trait ProviderAdapter: Send {
@@ -24,6 +25,7 @@ pub(crate) trait ProviderAdapter: Send {
 
 pub(crate) fn adapter_for(kind: ProviderKind) -> Result<Box<dyn ProviderAdapter>, IpcError> {
     match kind {
+        ProviderKind::Anthropic => Ok(Box::new(anthropic::AnthropicAdapter::new())),
         ProviderKind::OpenAiCompatible => Ok(Box::new(openai_compat::OpenAiCompatAdapter::new())),
         other => Err(IpcError::new(
             "ai.request",
