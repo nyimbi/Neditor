@@ -456,6 +456,7 @@ Capability comes from this table and the probe, never from a model's name. Unsup
   1. Implement the oMLX row; set `ModelFacts.distributed` when the status has `distributed: true` or a `cluster`.
 - **Tests:** `#[cfg(test)]` in `omlx_runtime.rs`: status mapping; rerank order; distributed model is remote; forbidden paths never requested
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L09.3 Add the Unsloth and Strata runtimes
 - **Milestone:** M2
