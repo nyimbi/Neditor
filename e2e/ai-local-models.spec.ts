@@ -125,6 +125,7 @@ test("an unticked LM Studio runtime shows remote until trusted local", async ({ 
     window.__NEDITOR_E2E__.queueTrustedLocalUrls([]);
   });
   await openLocalModels(page);
+  await expect(page.getByText("community tested")).toBeVisible();
   await expect(page.getByText("Remote", { exact: true })).toBeVisible();
   const tick = page.getByLabel(/keeps data on this device/);
   await expect(tick).not.toBeChecked();

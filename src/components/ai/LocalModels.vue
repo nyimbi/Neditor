@@ -12,6 +12,7 @@
         <span>
           {{ runtimeKindLabel(runtime.kind) }} {{ runtime.base }}
           <span v-if="runtime.version">({{ runtime.version }})</span>
+          <span v-if="runtime.kind !== 'ollama'" class="runtime-tested-label">community tested</span>
           <span v-if="needsTrustTick(runtime)">{{ isTrustedLocal(runtime) ? "Local" : "Remote" }}</span>
         </span>
         <label v-if="needsTrustTick(runtime)">
