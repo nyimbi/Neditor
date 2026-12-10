@@ -32,6 +32,7 @@ pub fn classify_locality(url: &reqwest::Url, kind: RuntimeKind, facts: &ModelFac
   3. `is_loopback` accepts `127.0.0.0/8`, `::1` and the literal `localhost`; no DNS lookup.
 - **Tests:** `#[cfg(test)]` in `locality.rs`: loopback cloud model is remote; unshowable is remote; LAN is remote; `localhost.example.com` is not loopback
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L01.2 Fetch and cache Ollama model facts
 - **Milestone:** M2
