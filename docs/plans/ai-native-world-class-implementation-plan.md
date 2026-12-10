@@ -183,7 +183,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | R01.3 | Run and cancel streams (done) | R01.2, R02.1 |
 | L12.1 | Add the fake runtime server | R01.3 |
 | L12.2 | Record fixtures from real servers | L12.1 |
-| R02.2 | Add the Anthropic adapter | R02.1 |
+| R02.2 | Add the Anthropic adapter (done) | R02.1 |
 | R02.3 | Add the OpenAI Responses and Gemini adapters | R02.1 |
 | R02.4 | Add the Ollama adapter | R02.1 |
 | R03.1 | Classify errors | R01.3 |

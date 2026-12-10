@@ -174,6 +174,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   4. Parse `content_block_delta` (`text_delta`; `citations_delta` with `search_result_location.source`, stripping `ne:`; `input_json_delta` for tool use), ignore thinking deltas, read `stop_reason` from `message_delta`. `refusal` is `Done { stop: Refusal }`; the caller discards partial text. An `error` event ends the run.
 - **Tests:** `#[cfg(test)]` in `anthropic.rs`: replay with citations; schema request carries no citations; body has no sampling keys; refusal
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R02.3 Add the OpenAI Responses and Gemini adapters
 - **Milestone:** M2
