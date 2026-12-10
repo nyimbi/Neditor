@@ -315,6 +315,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
   4. Stage two starts one `section` rewrite per affected section, one at a time, with the chosen summaries as the instruction. Each opens in `SectionReview`; `Discard` moves to the next.
 - **Tests:** `tests/ai-document-issues.test.ts`: unknown section dropped; invalid JSON; grouping by section keeps document order
 - **Accept:** `pnpm run test:unit` and `pnpm run check` pass
+- **Done:** 2026-12-10
 
 ## I06 Run ledger and context drawer
 
