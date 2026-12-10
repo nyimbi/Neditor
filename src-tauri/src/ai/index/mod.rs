@@ -109,3 +109,236 @@ fn delete_db_files(db: &Path) {
     let _ = std::fs::remove_file(format!("{}-wal", db.display()));
     let _ = std::fs::remove_file(format!("{}-shm", db.display()));
 }
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use tauri::ipc::Channel;
+use tokio_util::sync::CancellationToken;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct IndexProgress {
+    pub phase: String,
+    pub done: u32,
+    pub total: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct IndexStatus {
+    pub files: u32,
+    pub chunks: u32,
+    pub embedded: u32,
+    pub embedding_model: Option<String>,
+    pub running: bool,
+    pub last_error: Option<String>,
+}
+
+impl IndexStatus {
+    fn empty(running: bool, last_error: Option<String>) -> Self {
+        Self {
+            files: 0,
+            chunks: 0,
+            embedded: 0,
+            embedding_model: None,
+            running,
+            last_error,
+        }
+    }
+}
+
+struct JobEntry {
+    cancel: CancellationToken,
+    running: bool,
+    last_error: Option<String>,
+}
+
+/// One indexing job per workspace root.
+#[derive(Default)]
+pub(crate) struct IndexJobs(Mutex<HashMap<String, JobEntry>>);
+
+impl IndexJobs {
+    fn is_running(&self, root: &str) -> bool {
+        self.0
+            .lock()
+            .ok()
+            .and_then(|jobs| jobs.get(root).map(|j| j.running))
+            .unwrap_or(false)
+    }
+
+    fn last_error(&self, root: &str) -> Option<String> {
+        self.0
+            .lock()
+            .ok()
+            .and_then(|jobs| jobs.get(root).and_then(|j| j.last_error.clone()))
+    }
+
+    fn finish(&self, root: &str, error: Option<String>) {
+        if let Ok(mut jobs) = self.0.lock() {
+            if let Some(job) = jobs.get_mut(root) {
+                job.running = false;
+                job.last_error = error;
+            }
+        }
+    }
+}
+
+fn index_dir(app: &tauri::AppHandle, root: &str) -> Result<std::path::PathBuf, IpcError> {
+    use tauri::Manager;
+    let key = crate::ai::policy::workspace_key(Some(root));
+    let safe: String = key
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect();
+    app.path()
+        .app_data_dir()
+        .map(|d| d.join("ai").join("index").join(safe))
+        .map_err(|e| IpcError::new("index.open", e.to_string()))
+}
+
+#[tauri::command]
+pub(crate) async fn index_open(
+    workspace_root: String,
+    on_progress: Channel<IndexProgress>,
+    jobs: tauri::State<'_, std::sync::Arc<IndexJobs>>,
+    app: tauri::AppHandle,
+) -> Result<(), IpcError> {
+    let shared = jobs.inner().clone();
+    let token = {
+        let mut map = shared
+            .0
+            .lock()
+            .map_err(|_| IpcError::new("index.busy", "index state is unavailable"))?;
+        if map.get(&workspace_root).map(|j| j.running).unwrap_or(false) {
+            return Ok(());
+        }
+        let token = CancellationToken::new();
+        map.insert(
+            workspace_root.clone(),
+            JobEntry {
+                cancel: token.clone(),
+                running: true,
+                last_error: None,
+            },
+        );
+        token
+    };
+
+    let root = std::path::PathBuf::from(workspace_root.clone());
+    let app_for_job = app.clone();
+    let shared_for_job = shared.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let result = (|| -> Result<(), IpcError> {
+            let dir = index_dir(&app_for_job, &workspace_root)?;
+            let index = Index::open(&dir, &root)?;
+            let _ = on_progress.send(IndexProgress {
+                phase: "scan".into(),
+                done: 0,
+                total: 0,
+            });
+            let mut last_total = 0u32;
+            ingest::reconcile(&index, &root, &token, &mut |done, total| {
+                last_total = total;
+                let _ = on_progress.send(IndexProgress {
+                    phase: "chunk".into(),
+                    done,
+                    total,
+                });
+            })?;
+            let _ = on_progress.send(IndexProgress {
+                phase: "done".into(),
+                done: last_total,
+                total: last_total,
+            });
+            Ok(())
+        })();
+        shared_for_job.finish(&workspace_root, result.err().map(|e| e.message));
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub(crate) async fn index_status(
+    workspace_root: String,
+    jobs: tauri::State<'_, std::sync::Arc<IndexJobs>>,
+    app: tauri::AppHandle,
+) -> Result<IndexStatus, IpcError> {
+    let running = jobs.is_running(&workspace_root);
+    let last_error = jobs.last_error(&workspace_root);
+    let dir = index_dir(&app, &workspace_root)?;
+    if !dir.join("index.db").exists() {
+        return Ok(IndexStatus::empty(running, last_error));
+    }
+    let root = std::path::PathBuf::from(&workspace_root);
+    let index = Index::open(&dir, &root)?;
+    let files: i64 = index
+        .conn
+        .query_row("SELECT count(*) FROM files", [], |r| r.get(0))
+        .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+    let chunks: i64 = index
+        .conn
+        .query_row("SELECT count(*) FROM chunks", [], |r| r.get(0))
+        .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+    let embedded: i64 = index
+        .conn
+        .query_row("SELECT count(DISTINCT chunk_hash) FROM vectors", [], |r| {
+            r.get(0)
+        })
+        .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+    Ok(IndexStatus {
+        files: files as u32,
+        chunks: chunks as u32,
+        embedded: embedded as u32,
+        embedding_model: None,
+        running,
+        last_error,
+    })
+}
+
+#[tauri::command]
+pub(crate) fn index_cancel(
+    workspace_root: String,
+    jobs: tauri::State<'_, std::sync::Arc<IndexJobs>>,
+) {
+    if let Ok(mut map) = jobs.0.lock() {
+        if let Some(job) = map.get_mut(&workspace_root) {
+            job.cancel.cancel();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        progress: IndexProgress,
+        status: IndexStatus,
+    }
+
+    #[test]
+    fn fixture_parses() {
+        let fixture: Fixture =
+            serde_json::from_str(include_str!("../../../../tests/fixtures/ipc/index.json"))
+                .expect("fixture parses");
+        assert_eq!(fixture.progress.phase, "chunk");
+        assert_eq!(fixture.progress.done, 2);
+        assert_eq!(fixture.progress.total, 5);
+        assert_eq!(fixture.status.files, 3);
+        assert_eq!(fixture.status.chunks, 7);
+        assert_eq!(fixture.status.embedded, 4);
+        assert_eq!(fixture.status.embedding_model, None);
+        assert!(!fixture.status.running);
+        assert_eq!(fixture.status.last_error, None);
+    }
+
+    #[test]
+    fn serialises_as_camel_case() {
+        let value = serde_json::to_value(IndexStatus::empty(false, None)).unwrap();
+        assert!(value.get("embeddingModel").is_some());
+        assert!(value.get("lastError").is_some());
+    }
+}

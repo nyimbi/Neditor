@@ -151,3 +151,31 @@ fn update_paths_ingests_one_file() {
     let (files, _, _) = counts(&index);
     assert_eq!(files, 1);
 }
+
+#[test]
+fn cancel_stops_between_files_and_a_second_run_completes() {
+    let (dir, index) = setup();
+    for i in 0..3 {
+        write(dir.path(), &format!("f{i}.md"), &format!("file {i}"));
+    }
+    let cancel = CancellationToken::new();
+    let mut seen = 0u32;
+    reconcile(&index, dir.path(), &cancel, &mut |_, _| {
+        seen += 1;
+        cancel.cancel();
+    })
+    .expect("first reconcile");
+    assert_eq!(seen, 1);
+    let files: i64 = index
+        .conn
+        .query_row("SELECT count(*) FROM files", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(files, 1);
+
+    run(&index, dir.path());
+    let files: i64 = index
+        .conn
+        .query_row("SELECT count(*) FROM files", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(files, 3);
+}

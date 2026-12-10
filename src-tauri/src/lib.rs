@@ -86,6 +86,7 @@ mod workspace_files;
 use ai::complete::ai_complete;
 use ai::gateway::{ai_cancel, ai_generate, AiState};
 use ai::image_gen::ai_generate_image;
+use ai::index::{index_cancel, index_open, index_status};
 use ai::keys::{ai_delete_key, ai_has_key, ai_set_key};
 use ai::ledger::{ai_list_runs, ai_record_run};
 use ai::local::detect::ai_detect_runtimes;
@@ -237,6 +238,7 @@ pub fn run() {
         .manage(NativeTtsState::default())
         .manage(PreviewThemeWatcherState::default())
         .manage(AiState::default())
+        .manage(std::sync::Arc::new(ai::index::IndexJobs::default()))
         .manage(menubar_helper::MenubarHelperState::new())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -260,6 +262,9 @@ pub fn run() {
             open_file,
             ai_generate,
             ai_complete,
+            index_open,
+            index_status,
+            index_cancel,
             ai_generate_image,
             ai_cancel,
             ai_set_key,

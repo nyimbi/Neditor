@@ -16,6 +16,9 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `ai_generate` | `src-tauri/src/ai/gateway.rs` | `ai_gateway_tests::a_full_stream_reaches_the_sink` |
 | `ai_complete` | `src-tauri/src/ai/complete.rs` | `ai::complete::tests::stops_at_newline` |
 | `ai_generate_image` | `src-tauri/src/ai/image_gen.rs` | `ai::image_gen::tests::path_escape_refused` |
+| `index_open` | `src-tauri/src/ai/index/mod.rs` | `tests::index_tests::cancel_stops_between_files_and_a_second_run_completes` |
+| `index_status` | `src-tauri/src/ai/index/mod.rs` | `ai::index::tests::fixture_parses` |
+| `index_cancel` | `src-tauri/src/ai/index/mod.rs` | `tests::index_tests::cancel_stops_between_files_and_a_second_run_completes` |
 | `ai_cancel` | `src-tauri/src/ai/gateway.rs` | `ai_gateway_tests::no_run_entry_remains_after_the_handle_drops` |
 | `ai_set_key` | `src-tauri/src/ai/keys.rs` | `ai::keys::tests::a_key_is_scoped_to_its_host_and_port` |
 | `ai_delete_key` | `src-tauri/src/ai/keys.rs` | `ai::keys::tests::a_key_is_scoped_to_its_host_and_port` |

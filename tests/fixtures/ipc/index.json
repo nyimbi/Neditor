@@ -1,0 +1,11 @@
+{
+  "progress": { "phase": "chunk", "done": 2, "total": 5 },
+  "status": {
+    "files": 3,
+    "chunks": 7,
+    "embedded": 4,
+    "embeddingModel": null,
+    "running": false,
+    "lastError": null
+  }
+}

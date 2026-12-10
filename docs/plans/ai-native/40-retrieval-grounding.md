@@ -125,6 +125,7 @@ CREATE TABLE asset_vectors(file_hash TEXT NOT NULL, path TEXT NOT NULL, caption 
   3. The composable calls `index_open` when a workspace opens and exposes `status`.
 - **Tests:** `index_tests.rs`: cancel stops between files and a second open completes; both sides parse `index.json`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked index_tests` and `pnpm run test:unit` pass
+- **Done:** 2026-12-11
 
 ### G03.3 Watch the workspace
 - **Milestone:** M5
