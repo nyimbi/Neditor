@@ -257,6 +257,7 @@ Hit { id: i64, path: String, title: String, headingPath: String, startLine: u32,
   4. Pins and exclusions persist per document in the store's local storage.
 - **Tests:** `tests/grounding-sources.test.ts`: pinned first; excluded never returns; budget; ids sequential
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### G05.2 Build the sources panel
 - **Milestone:** M5
