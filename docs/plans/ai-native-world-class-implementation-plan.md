@@ -193,7 +193,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | R04.3 | Enforce locality and consent in the gateway (done) | R04.2, L01.2, L10.1 |
 | L02.1 | List Ollama models (done) | L01.2, R04.3 |
 | L02.2 | Probe model health (done) | L02.1 |
-| L02.3 | Show the local models panel | L02.2 |
+| L02.3 | Show the local models panel (done) | L02.2 |
 | L03.1 | Define roles and resolution | L02.1 |
 | L03.2 | Add the role picker | L03.1, L02.3, L02.2 |
 | L04.1 | Apply context, keep-alive and thinking rules | L02.2, R02.4, L03.1 |

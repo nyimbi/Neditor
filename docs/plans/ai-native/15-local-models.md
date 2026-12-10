@@ -114,6 +114,7 @@ export interface LocalModel {
   3. No server: one line stating that local models are optional, with a link to `docs/local-ai.md` (written in L12.3).
 - **Tests:** `e2e/ai-local-models.spec.ts`: cloud model shows its host; failed probe shows the error; empty state
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-10
 
 ## L03 Roles
 
