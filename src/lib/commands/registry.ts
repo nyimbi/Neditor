@@ -11,6 +11,13 @@ export interface Command {
   keywords: string[];
   /** Optional palette subtitle. */
   description?: string;
+  /** Present when the command also appears in the slash insert picker. */
+  slash?: {
+    name: string;
+    description: string;
+    icon: string;
+    markdown?: string | null;
+  };
   /** CodeMirror key notation, for example `Mod-Shift-a`. */
   keys?: string;
   enabled(ctx: CommandContext): boolean;

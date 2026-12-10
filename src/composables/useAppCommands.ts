@@ -173,6 +173,8 @@ export interface AppCommandDependencies {
   allVersionedBusinessClauses: () => ReadonlyArray<VersionedBusinessClause>;
   figureCropPositions: ReadonlyArray<FigureCropPosition>;
   insertRfpSubmissionChecklist: () => void;
+  insertMarkdownAtCursor: (markdown: string) => void;
+  openTransformPicker: () => void;
 }
 
 function defineCommand(command: Omit<Command, "enabled">): Command {
@@ -182,6 +184,24 @@ function defineCommand(command: Omit<Command, "enabled">): Command {
 /** Register the File and Edit commands that migrated from App.vue's palette list. */
 export function useAppCommands(deps: AppCommandDependencies): void {
   const store = useDocumentsStore();
+  const slashCommands: Array<{ id: string; name: string; description: string; icon: string; markdown: string | null; run?: () => void }> = [
+    { id: 'table', name: 'Table', description: 'Insert a Markdown table', icon: '⊞', markdown: '\n| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n' },
+    { id: 'callout', name: 'Callout', description: 'Note, warning, tip, or danger block', icon: '📢', markdown: '\n::: note Title\n\nYour note here.\n:::' },
+    { id: 'code', name: 'Code block', description: 'Fenced code or executable transform', icon: '⚙', markdown: '\n```python exec\n# code here\n```' },
+    { id: 'figure', name: 'Figure', description: 'Image with caption and ID', icon: '🖼', markdown: '\n![Caption](image.png){#fig:id}' },
+    { id: 'toc', name: 'Table of contents', description: 'Auto-generated TOC marker', icon: '📋', markdown: '\n{{ toc }}\n' },
+    { id: 'pagebreak', name: 'Page break', description: 'Section or page break directive', icon: '⧉', markdown: '\n{{ section-break }}\n' },
+    { id: 'cite', name: 'Citation', description: 'Inline citation reference', icon: '📖', markdown: '[@key]' },
+    { id: 'equation', name: 'Equation', description: 'LaTeX display equation', icon: '∑', markdown: '\n$$\nE = mc^2\n$$\n' },
+    { id: 'include', name: 'Include', description: 'Embed another Markdown file', icon: '📎', markdown: '\n{{ include: path/to/file.md }}\n' },
+    { id: 'ai', name: 'AI Draft', description: 'Open Docs Live AI drafting assistant', icon: '✦', markdown: null, run: () => deps.openDocsLive() },
+    { id: 'ai-continue', name: 'AI Continue / Augment', description: 'Augment selection or continue writing from cursor', icon: '✎', markdown: null, run: () => deps.augmentSelectionOrContinueWriting() },
+    { id: 'review', name: 'Review comment', description: 'Insert a review annotation', icon: '💬', markdown: '\n<!-- comment: unresolved | author: local | at: TODO | Review note. -->\n' },
+    { id: 'change', name: 'Change note', description: 'Document an inline change', icon: '📝', markdown: '\n<!-- change-note: | author: local | at: TODO | Changed because... -->\n' },
+    { id: 'variable', name: 'Variable', description: 'Reference a workspace variable', icon: '{}', markdown: '{{variableName}}' },
+    { id: 'hr', name: 'Divider', description: 'Horizontal rule', icon: '—', markdown: '\n---\n' },
+    { id: 'transforms', name: 'Transform palette', description: 'Open the full transform picker', icon: '⊞', markdown: null, run: () => deps.openTransformPicker() },
+  ];
   const unregisters = [
     registerCommand(
       defineCommand({
@@ -1809,6 +1829,18 @@ export function useAppCommands(deps: AppCommandDependencies): void {
           description: template.summary,
           keywords: [template.id, template.docsLiveType, ...template.bestFor],
           run: () => deps.startBusinessDocumentWizard(template),
+        }),
+      ),
+    ),
+    ...slashCommands.map((entry) =>
+      registerCommand(
+        defineCommand({
+          id: `slash.${entry.id}`,
+          title: entry.name,
+          category: "Insert",
+          keywords: [entry.description],
+          slash: { name: entry.name, description: entry.description, icon: entry.icon, markdown: entry.markdown },
+          run: entry.run ?? (() => deps.insertMarkdownAtCursor(entry.markdown ?? "")),
         }),
       ),
     ),

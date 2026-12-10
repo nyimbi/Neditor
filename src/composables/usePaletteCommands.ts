@@ -46,7 +46,7 @@ export interface PaletteCommandDependencies {
 export function usePaletteCommands(deps: PaletteCommandDependencies): ComputedRef<CommandPaletteCommand[]> {
   const store = useDocumentsStore();
   return computed<CommandPaletteCommand[]>(() => [
-    ...listCommands().map((command) => ({
+    ...listCommands().filter((command) => !command.slash).map((command) => ({
       name: command.title,
       group: command.category,
       description: command.description,
