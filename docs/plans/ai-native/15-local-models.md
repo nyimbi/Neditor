@@ -479,6 +479,7 @@ A generic loopback endpoint can be a proxy to a cloud service, so its address pr
   1. Replace the L01.1 fallback with the table. `user_trusts_url` affects only `Generic` and `LmStudio`, and never a non-loopback URL.
 - **Tests:** `#[cfg(test)]` in `locality.rs`: one case per row; trust does not make a LAN URL local
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L10.2 Add the trust tick
 - **Milestone:** M2
