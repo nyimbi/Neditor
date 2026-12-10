@@ -16,6 +16,7 @@ export function useAiCommands(options: {
 
   function openBar() {
     options.session.apply({ changes: [], userEvent: "input.ai" });
+    store.statusMessage = "Opened AI bar";
   }
 
   function startIntent(intent: AiIntent) {
