@@ -251,6 +251,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   2. The message is the provider's error string, cut to 500 characters, with any substring equal to the key replaced by `***`.
 - **Tests:** `#[cfg(test)]` in `errors.rs`: one case per table row; key echoed by a server is masked
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R03.2 Retry only before output starts
 - **Milestone:** M2
