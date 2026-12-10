@@ -14,6 +14,8 @@ export interface GenerateTextInput {
   profileId?: string;
   endpoint?: string | null;
   model?: string;
+  /** Aborting this cancels the in-flight gateway run and fails the next call. */
+  signal?: AbortSignal;
 }
 
 export interface GenerateTextResult {
@@ -84,7 +86,15 @@ export function useAiProvider() {
     const start = async () => {
       text = "";
       outcome.stop = "end";
-      await aiStream(request, collect).done;
+      if (input.signal?.aborted) throw toIpcError({ code: "ai.cancelled", message: "The run was cancelled.", retriable: false });
+      const handle = aiStream(request, collect);
+      const onAbort = () => void handle.cancel();
+      input.signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        await handle.done;
+      } finally {
+        input.signal?.removeEventListener("abort", onAbort);
+      }
     };
     try {
       await start();

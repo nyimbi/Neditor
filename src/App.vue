@@ -1739,7 +1739,6 @@ import {
   aiProviderProfiles,
   buildAiProviderRequestPackage,
   buildAiProviderResponseReviewMarkdown,
-  executeDirectAiProviderPrompt,
   formatAiProviderSourcePack,
   isLocalAgentCliProfile,
   localAgentCliProfileById,
@@ -8828,8 +8827,6 @@ async function runDeepResearchDocumentCreation() {
   }
   lastAiRunFn.value = () => void runDeepResearchDocumentCreation();
   const controller = store.startAiRun("Deep Research");
-  const timeoutMs = store.aiProviderDefaults.aiTimeoutSeconds * 1000;
-  const runtimeOpts = { signal: controller.signal, timeoutMs, label: "Deep Research" };
   deepResearchBusy.value = true;
   deepResearchDraft.value = "";
   deepResearchIterations.value = [];
@@ -8860,24 +8857,21 @@ async function runDeepResearchDocumentCreation() {
       let summary = results.map((result) => `- ${result.title}: ${result.snippet || result.url}`).join("\n");
       let gaps = ["Download and inspect the most relevant source documents before approval."];
       try {
-        const reflection = await executeDirectAiProviderPrompt(
-          {
-            profileId: settings.providerProfileId,
-            endpoint: settings.endpoint,
-            model: settings.model,
-            keyEnv: settings.keyEnv,
-            systemPrompt: "You summarize search results and identify knowledge gaps for a sourced document draft.",
-            userPrompt: deepResearchReflectionPrompt(settings, query, results, deepResearchIterations.value),
-          },
-          agentProviderApiKey.value,
-          undefined,
-          runtimeOpts,
-        );
-        const parsed = parseReflection(reflection.markdown);
+        const reflection = await useAiProvider().generateText({
+                             system: "You summarize search results and identify knowledge gaps for a sourced document draft.",
+                             prompt: deepResearchReflectionPrompt(settings, query, results, deepResearchIterations.value),
+                             maxOutputTokens: 2048,
+                             profileId: settings.providerProfileId,
+                             endpoint: settings.endpoint,
+                             model: settings.model,
+                             signal: controller.signal,
+                           });
+        const parsed = parseReflection(reflection.text);
         summary = parsed.summary || summary;
         gaps = parsed.gaps.length ? parsed.gaps : gaps;
       } catch (innerErr) {
-        if (innerErr instanceof ProviderFetchError && (innerErr.providerError.kind === "aborted" || innerErr.providerError.kind === "timeout")) throw innerErr;
+        const code = toIpcError(innerErr).code;
+        if (code === "ai.cancelled" || code === "ai.timeout") throw innerErr;
         summary = summary || "No usable search results were returned.";
       }
       deepResearchIterations.value = [
@@ -8887,20 +8881,16 @@ async function runDeepResearchDocumentCreation() {
     }
     deepResearchStatus.value = "Writing deep research draft";
     try {
-      const draft = await executeDirectAiProviderPrompt(
-        {
-          profileId: settings.providerProfileId,
-          endpoint: settings.endpoint,
-          model: settings.model,
-          keyEnv: settings.keyEnv,
-          systemPrompt: "You create sourced Markdown documents from research logs. Return only Markdown.",
-          userPrompt: deepResearchDraftPrompt(settings, deepResearchIterations.value, citationSourceLibrary.value),
-        },
-        agentProviderApiKey.value,
-        undefined,
-        runtimeOpts,
-      );
-      deepResearchDraft.value = draft.markdown;
+      const draft = await useAiProvider().generateText({
+                      system: "You create sourced Markdown documents from research logs. Return only Markdown.",
+                      prompt: deepResearchDraftPrompt(settings, deepResearchIterations.value, citationSourceLibrary.value),
+                      maxOutputTokens: 2048,
+                      profileId: settings.providerProfileId,
+                      endpoint: settings.endpoint,
+                      model: settings.model,
+                      signal: controller.signal,
+                    });
+      deepResearchDraft.value = draft.text;
     } catch (innerErr) {
       if (innerErr instanceof ProviderFetchError && (innerErr.providerError.kind === "aborted" || innerErr.providerError.kind === "timeout")) throw innerErr;
       deepResearchDraft.value = fallbackResearchDraft(settings, deepResearchIterations.value, citationSourceLibrary.value);
@@ -8913,28 +8903,16 @@ async function runDeepResearchDocumentCreation() {
       deepResearchStatus.value =
         `Expanding ${currentPages}/${settings.targetPages} pages; ${remainingPages} page${remainingPages === 1 ? "" : "s"} remaining (pass ${pass}/${maxExpansionPasses})`;
       try {
-        const expanded = await executeDirectAiProviderPrompt(
-          {
-            profileId: settings.providerProfileId,
-            endpoint: settings.endpoint,
-            model: settings.model,
-            keyEnv: settings.keyEnv,
-            systemPrompt: "You expand sourced Markdown documents with substantive analysis. Return the full document only.",
-            userPrompt: deepResearchExpansionPrompt(
-              settings,
-              deepResearchDraft.value,
-              deepResearchIterations.value,
-              currentPages,
-              pass,
-              maxExpansionPasses,
-              citationSourceLibrary.value,
-            ),
-          },
-          agentProviderApiKey.value,
-          undefined,
-          runtimeOpts,
-        );
-        const nextDraft = expanded.markdown.trim();
+        const expanded = await useAiProvider().generateText({
+          system: "You expand sourced Markdown documents with substantive analysis. Return the full document only.",
+          prompt: deepResearchExpansionPrompt(settings, deepResearchDraft.value, deepResearchIterations.value, currentPages, pass, maxExpansionPasses, citationSourceLibrary.value),
+          maxOutputTokens: 2048,
+          profileId: settings.providerProfileId,
+          endpoint: settings.endpoint,
+          model: settings.model,
+          signal: controller.signal,
+        });
+        const nextDraft = expanded.text.trim();
         if (!nextDraft) break;
         deepResearchDraft.value = nextDraft;
         const nextPages = estimateMarkdownPages(deepResearchDraft.value);
@@ -8951,26 +8929,16 @@ async function runDeepResearchDocumentCreation() {
     deepResearchStatus.value = "Running quality assurance and humanization review";
     const pagesBeforeQa = estimateMarkdownPages(deepResearchDraft.value);
     try {
-      const reviewed = await executeDirectAiProviderPrompt(
-        {
-          profileId: settings.providerProfileId,
-          endpoint: settings.endpoint,
-          model: settings.model,
-          keyEnv: settings.keyEnv,
-          systemPrompt: "You are a document QA editor. Return a complete, source-grounded, human-review-ready Markdown document.",
-          userPrompt: deepResearchQualityPrompt(
-            settings,
-            deepResearchDraft.value,
-            deepResearchIterations.value,
-            pagesBeforeQa,
-            citationSourceLibrary.value,
-          ),
-        },
-        agentProviderApiKey.value,
-        undefined,
-        runtimeOpts,
-      );
-      const reviewedMarkdown = reviewed.markdown.trim();
+      const reviewed = await useAiProvider().generateText({
+        system: "You are a document QA editor. Return a complete, source-grounded, human-review-ready Markdown document.",
+        prompt: deepResearchQualityPrompt(settings, deepResearchDraft.value, deepResearchIterations.value, pagesBeforeQa, citationSourceLibrary.value),
+        maxOutputTokens: 2048,
+        profileId: settings.providerProfileId,
+        endpoint: settings.endpoint,
+        model: settings.model,
+        signal: controller.signal,
+      });
+      const reviewedMarkdown = reviewed.text.trim();
       const reviewedPages = estimateMarkdownPages(reviewedMarkdown);
       if (reviewedMarkdown && (reviewedPages >= pagesBeforeQa || reviewedPages >= settings.targetPages)) {
         deepResearchDraft.value = ensureDeepResearchQualityAudit(settings, reviewedMarkdown, deepResearchIterations.value);
