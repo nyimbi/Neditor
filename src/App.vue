@@ -1719,8 +1719,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { EditorSelection, EditorState, RangeSetBuilder, Transaction } from "@codemirror/state";
 import { Decoration, EditorView, keymap, lineNumbers, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import {
-  addCursorAbove,
-  addCursorBelow,
   cursorLineEnd,
   cursorLineStart,
   defaultKeymap,
@@ -1734,7 +1732,7 @@ import { codeFolding, foldAll, foldGutter, foldKeymap, unfoldAll } from "@codemi
 import { markdown } from "@codemirror/lang-markdown";
 import { blockInsertion } from "./lib/blockInsertion";
 import { buildCodeLanguages } from "./lib/languageMapping";
-import { findNext, findPrevious, openSearchPanel, searchKeymap, selectNextOccurrence } from "@codemirror/search";
+import { findNext, findPrevious, openSearchPanel, searchKeymap } from "@codemirror/search";
 import { closeBrackets, closeBracketsKeymap, insertBracket } from "@codemirror/autocomplete";
 import { forceLinting, linter, lintGutter, type Diagnostic as CodeMirrorDiagnostic } from "@codemirror/lint";
 import {
@@ -1872,6 +1870,7 @@ import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
 import { useAppCommands } from "./composables/useAppCommands";
 import { usePaletteCommands } from "./composables/usePaletteCommands";
+import { listCommands, runCommand as runRegisteredCommand, type Command } from "./lib/commands/registry";
 import {
   blankDatabaseProfile,
   databaseProfilePreviewRows,
@@ -2241,6 +2240,14 @@ interface AppMenu {
   id: string;
   label: string;
   groups: AppMenuGroup[];
+}
+
+/** Menu items for the registry commands of one category. */
+function registryMenuItems(category: Command["category"]): AppMenuItem[] {
+  const context = { docId: active.value.id, hasSelection: Boolean(editorView && !editorView.state.selection.main.empty), workspaceOpen: Boolean(store.workspaceRoot) };
+  return listCommands()
+    .filter((command) => command.category === category)
+    .map((command) => ({ id: command.id, label: command.title, help: command.description || "", run: () => void runRegisteredCommand(command.id, context) }));
 }
 type WindowTitleTarget = {
   setTitle(title: string): Promise<void>;
@@ -7226,10 +7233,6 @@ const appMenus = computed<AppMenu[]>(() => [
         id: "document",
         label: "Document",
         items: [
-          { id: "new", label: "New Document", help: "Create a blank Markdown document.", run: () => store.newDocument() },
-          { id: "open", label: "Open Document", help: "Open a Markdown file from disk.", run: () => openDocument() },
-          { id: "save", label: "Save", help: "Save the active document.", run: () => saveDocument() },
-          { id: "save-as", label: "Save As", help: "Save the active document to a new path.", run: () => saveDocumentAs() },
           { id: "close", label: "Close Document", help: "Close the active tab.", run: () => closeDocument(active.value.id) },
         ],
       },
@@ -7237,15 +7240,14 @@ const appMenus = computed<AppMenu[]>(() => [
         id: "manage",
         label: "Manage",
         items: [
-          { id: "open-folder", label: "Open Folder", help: "Browse a folder as a writing workspace.", run: () => openFolder() },
-          { id: "save-workspace", label: "Save Workspace", help: "Persist open tabs, groups, and view state.", run: () => saveWorkspace() },
-          { id: "deploy-cli", label: "Deploy CLI Globally", help: "Install the packaged ned command into a user-level command directory so terminal windows can run it.", disabled: cliDeployBusy.value, run: () => deployCliGlobally() },
-          { id: "rename", label: "Rename", help: "Rename the active document.", run: () => renameDocument() },
-          { id: "duplicate", label: "Duplicate", help: "Duplicate the active document.", run: () => duplicateDocument() },
           { id: "reveal", label: "Reveal", help: "Reveal the active file in the file manager.", run: () => store.revealActive() },
-          { id: "revert", label: "Revert", help: "Reload the active document from its saved state.", run: () => store.revertActive() },
           { id: "snapshot", label: "Create Snapshot", help: "Capture a recovery or release snapshot.", run: () => snapshotActive() },
         ],
+      },
+      {
+        id: "registry",
+        label: "Commands",
+        items: registryMenuItems("File"),
       },
     ],
   },
@@ -7254,18 +7256,9 @@ const appMenus = computed<AppMenu[]>(() => [
     label: "Edit",
     groups: [
       {
-        id: "search",
-        label: "Search and Selection",
-        items: [
-          { id: "find", label: "Find and Replace", help: "Open editor search and replace.", run: () => runEditorCommand(openSearchPanel) },
-          { id: "find-next", label: "Find Next", help: "Move to the next match.", run: () => runEditorCommand(findNext) },
-          { id: "find-prev", label: "Find Previous", help: "Move to the previous match.", run: () => runEditorCommand(findPrevious) },
-          { id: "multi-next", label: "Select Next Occurrence", help: "Add the next matching occurrence to the selection.", run: () => runEditorCommand(selectNextOccurrence) },
-          { id: "multi-all", label: "Select All Occurrences", help: "Select every exact match of the selected text or current word.", run: () => selectAllEditorOccurrences() },
-          { id: "split-line-cursors", label: "Split Selection Into Lines", help: "Create one cursor or selection on every selected line.", run: () => splitEditorSelectionIntoLineCursors() },
-          { id: "cursor-above", label: "Add Cursor Above", help: "Create a multi-cursor above.", run: () => runEditorCommand(addCursorAbove) },
-          { id: "cursor-below", label: "Add Cursor Below", help: "Create a multi-cursor below.", run: () => runEditorCommand(addCursorBelow) },
-        ],
+        id: "registry",
+        label: "Commands",
+        items: registryMenuItems("Edit"),
       },
       {
         id: "markdown",

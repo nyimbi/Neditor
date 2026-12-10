@@ -1904,8 +1904,8 @@ test("boots the workbench and switches core view modes", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Application menus" })).toBeVisible();
 
   await page.getByRole("button", { name: "File menu" }).click();
-  await expect(page.getByRole("menu", { name: "File menu" })).toContainText("New Document");
-  await expect(page.getByRole("menu", { name: "File menu" })).toContainText("Save As");
+  await expect(page.getByRole("menu", { name: "File menu" })).toContainText("New document");
+  await expect(page.getByRole("menu", { name: "File menu" })).toContainText("Save as");
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Writing Tools menu" }).click();
