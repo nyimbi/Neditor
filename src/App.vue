@@ -1740,7 +1740,6 @@ import {
   buildAiProviderRequestPackage,
   buildAiProviderResponseReviewMarkdown,
   executeDirectAiProviderPrompt,
-  executeAiProviderRequestPackage,
   formatAiProviderSourcePack,
   isLocalAgentCliProfile,
   localAgentCliProfileById,
@@ -1869,6 +1868,7 @@ import { trackedRanges } from "./lib/editor/trackedRanges";
 import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
 import { useAppCommands } from "./composables/useAppCommands";
+import { providerKindForProfile, useAiProvider } from "./composables/useAiProvider";
 import { usePaletteCommands } from "./composables/usePaletteCommands";
 import { listCommands, runCommand as runRegisteredCommand, type Command } from "./lib/commands/registry";
 import {
@@ -3204,15 +3204,11 @@ async function generateInlineVariations(): Promise<void> {
   inlineVariationCandidates.value = [];
 
   try {
-    const { executeStreamingOllamaPrompt } = await import('./lib/ollamaModels.js');
-    const systemPrompt = 'You are a writing assistant. Produce exactly 3 rewrite variations of the given text. Return a JSON array of 3 strings only — no other text. Each variation must preserve the meaning but differ in style, tone, or length.';
+    const systemPrompt = 'You are a writing assistant. Produce exactly 3 rewrite variations of the given text. Return a JSON array of 3 strings only, no other text. Each variation must preserve the meaning but differ in style, tone, or length.';
     let buffer = '';
-    await executeStreamingOllamaPrompt(
-      store.aiProviderDefaults?.endpoint || 'http://localhost:11434',
-      store.aiProviderDefaults?.model || 'qwen2.5:7b',
-      systemPrompt,
-      `Rewrite this text in 3 distinct variations:\n\n${selectedText}`,
-      (token: string) => { buffer += token; },
+    await useAiProvider().generateText(
+      { system: systemPrompt, prompt: `Rewrite this text in 3 distinct variations:\n\n${selectedText}`, maxOutputTokens: 1024 },
+      (delta) => { buffer += delta; },
     );
     try {
       const start = buffer.indexOf('[');
@@ -9669,16 +9665,28 @@ async function importLocalAgentResponse() {
 async function runAgentProviderRequest() {
   if (!agentProviderPackage.value || agentProviderBusy.value) return;
   lastAiRunFn.value = () => void runAgentProviderRequest();
-  const controller = store.startAiRun("Agent Workspace");
+  store.startAiRun("Agent Workspace");
   agentProviderBusy.value = true;
   agentProviderResult.value = null;
   try {
-    agentProviderResult.value = await executeAiProviderRequestPackage(
-      agentProviderPackage.value,
-      agentProviderApiKey.value,
-      undefined,
-      { signal: controller.signal, timeoutMs: store.aiProviderDefaults.aiTimeoutSeconds * 1000, label: "Agent Workspace" },
-    );
+    const provider = providerKindForProfile(store.aiProviderDefaults.profileId);
+    const sessionKey = agentProviderApiKey.value.trim();
+    if (provider && sessionKey) {
+      await invoke("ai_set_key", { provider, endpoint: store.aiProviderDefaults.endpoint || null, key: sessionKey, remember: false });
+      agentProviderApiKey.value = "";
+    }
+    const generated = await useAiProvider().generateText({
+      system: agentProviderPackage.value.systemPrompt,
+      prompt: agentProviderPackage.value.userPrompt,
+      maxOutputTokens: 2048,
+    });
+    agentProviderResult.value = {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      markdown: generated.text,
+      rawText: generated.text,
+    };
     store.statusMessage = `Provider returned ${agentProviderResult.value.markdown.length} Markdown characters for review`;
   } catch (error) {
     if (error instanceof ProviderFetchError) store.aiLastError = error.providerError;

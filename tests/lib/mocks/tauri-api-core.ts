@@ -85,3 +85,12 @@ export function convertFileSrc(path: string): string {
 export function transformCallback(_callback: (response: unknown) => void, _once?: boolean): number {
   return 0;
 }
+
+/** Streaming channel mock: records the handler and exposes no transport. */
+export class Channel<T> {
+  onmessage: ((message: T) => void) | null = null;
+
+  toJSON(): string {
+    return "__CHANNEL__";
+  }
+}

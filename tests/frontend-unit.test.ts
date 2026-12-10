@@ -10124,7 +10124,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes("agentPacketPreview"));
   ok(app.includes('recordAgentRunHistory(agentRun.value, "provider-applied"'));
   ok(app.includes("Session API key"));
-  ok(app.includes("executeAiProviderRequestPackage"));
+  ok(app.includes("useAiProvider().generateText"));
   ok(app.includes('aria-label="AI provider response"'));
   ok(app.includes('aria-label="AI provider handoff"'));
   ok(app.includes("buildAiProviderRequestPackage"));
