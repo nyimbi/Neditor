@@ -415,6 +415,7 @@ pub trait LocalRuntime: Send + Sync {
   3. Each runtime has an `Enable` switch; only enabled ones receive keys or requests beyond detection.
 - **Tests:** `#[cfg(test)]` in `detect.rs`: each fingerprint fixture is classified; no `Authorization` header is sent
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ## L09 Adapters
 
