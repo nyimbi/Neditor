@@ -81,6 +81,7 @@ pub struct ApiKey(String);               // Debug prints ***; no Serialize
   3. Decode UTF-8 only on a complete frame, so a character split across chunks survives. Invalid UTF-8, or a buffer over 4 MiB, is `ai.badResponse`.
 - **Tests:** `#[cfg(test)]` in `sse.rs`: fed one byte at a time with CJK and emoji; CRLF; multi-line data; comment; oversize buffer
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R01.3 Run and cancel streams
 - **Milestone:** M2
