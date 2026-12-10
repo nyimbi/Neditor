@@ -98,6 +98,7 @@ export interface LocalModel {
   4. Embed the two PNGs with `include_bytes!` and encode them with the `base64` crate, added here.
 - **Tests:** `#[cfg(test)]` in `health.rs`: load error surfaces verbatim; NaN vector fails; cache hit sends nothing
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### L02.3 Show the local models panel
 - **Milestone:** M2
