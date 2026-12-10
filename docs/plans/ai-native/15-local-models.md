@@ -78,6 +78,7 @@ export interface LocalModel {
   2. `contextLength` and `embeddingLength` come from `model_info` keys ending `.context_length` and `.embedding_length`. `runtimeId` is the base URL. Feature gating uses `capabilities`, never name patterns.
 - **Tests:** `tests/ipc-local-models.test.ts`: fixture matches the type. `#[cfg(test)]` in `registry.rs`: three responses join into the fixture
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
 
 ### L02.2 Probe model health
 - **Milestone:** M2
