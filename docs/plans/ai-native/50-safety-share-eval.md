@@ -24,6 +24,7 @@ Redaction protects derived outputs only. The Markdown source, snapshots and git 
   6. `cases.json`: `[{ name, input, remove, mask }]`, read by both sides.
 - **Tests:** `tests/redaction-core.test.ts` and `#[cfg(test)]` in `redaction.rs`, both over `cases.json`: inline, whole lines, nested, unmatched start, unmatched end, inside a fence, table row, multibyte text
 - **Accept:** `pnpm run test:unit` and `cargo test --manifest-path src-tauri/Cargo.toml --locked` pass
+- **Done:** 2026-12-10
 
 ### S01.2 Redact every Rust output path
 - **Milestone:** M3

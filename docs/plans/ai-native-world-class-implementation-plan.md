@@ -227,7 +227,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | Q01.1 | Sanitise preview HTML and pin the image policy | F02 |
 | Q02.1 | Define the case format and deterministic checks | F02 |
 | Q02.2 | Add the ned ai-generate command | R01, R02, R04, L10 |
-| S01.1 | Implement redact() in TypeScript and Rust | F02 |
+| S01.1 | Implement redact() in TypeScript and Rust (done) | F02 |
 | I02.2 | Build the context bundle | I02.1, I01.1, S01.1, F04 |
 | I03.1 | Build prompts | I02.2 |
 | I03.2 | Validate and neutralise model output | I03.1 |
