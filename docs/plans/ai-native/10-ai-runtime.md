@@ -141,6 +141,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   4. No JSON schema in the base adapter; the caller validates the text.
 - **Tests:** `#[cfg(test)]` in `openai_compat.rs`: replay fixture; request body equality; unknown shape is `ai.badResponse`; truncated stream fails in `finish`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R02.2 Add the Anthropic adapter
 - **Milestone:** M2
