@@ -329,10 +329,9 @@ test("snapshot: AI progress pill active", async () => {
 test("snapshot: AI error card visible", async () => {
   const { element, unmount, docStore } = await mountWithState({});
   (docStore as Record<string, unknown>)["aiLastError"] = {
-    kind: "network",
+    code: "ai.network",
     message: "Connection refused",
-    provider: "openai",
-    statusCode: null,
+    retriable: true,
   };
   await flushPromises();
   await domSnapshot("13-ai-error-card", html(element));

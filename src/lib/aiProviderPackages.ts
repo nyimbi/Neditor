@@ -1,7 +1,4 @@
 import type { AgenticWorkflowRun } from "./agenticWorkflows.js";
-import { providerFetch, ProviderFetchError, type ProviderFetchOpts } from "./providerRuntime.js";
-export type { ProviderError, ProviderFetchResult } from "./providerRuntime.js";
-export { ProviderFetchError };
 
 export type AiProviderProfileId =
   | "manual-review"
@@ -66,11 +63,6 @@ export interface AiProviderExecutionResult {
   rawText: string;
 }
 
-export interface DirectAiProviderPromptOptions extends AiProviderRequestPackageOptions {
-  systemPrompt: string;
-  userPrompt: string;
-}
-
 export interface LocalAgentCliProfile {
   id: Extract<AiProviderProfileId, "claude-code-cli" | "codex-cli" | "opencode-cli" | "google-antigravity-cli">;
   command: string;
@@ -84,13 +76,6 @@ export interface AiProviderResponseReviewOptions {
   runId?: string;
   generatedAt?: string;
 }
-
-export type AiProviderFetch = (input: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{
-  ok: boolean;
-  status: number;
-  statusText: string;
-  text(): Promise<string>;
-}>;
 
 export const aiProviderProfiles: AiProviderProfile[] = [
   {
@@ -282,153 +267,6 @@ export function buildAiProviderRequestPackage(
     checklist,
     markdown,
   };
-}
-
-/** Runtime options for cancellation, timeout, and progress. Ignored when a custom fetcher is supplied. */
-export interface AiProviderRuntimeOpts {
-  signal?: AbortSignal;
-  timeoutMs?: number;
-  label?: string;
-}
-
-export async function executeAiProviderRequestPackage(
-  requestPackage: AiProviderRequestPackage,
-  apiKey = "",
-  /** Supply a mock fetcher in tests; omit or pass null to use providerFetch (recommended for production). */
-  fetcher?: AiProviderFetch | null,
-  runtimeOpts?: AiProviderRuntimeOpts,
-): Promise<AiProviderExecutionResult> {
-  if (!requestPackage.profile.endpoint) {
-    throw new Error("This provider profile is a manual handoff and does not define an endpoint.");
-  }
-  const headers = concreteHeaders(requestPackage.redactedHeaders, apiKey);
-  const endpoint = requestPackage.profile.endpoint.replace("{model}", encodeURIComponent(requestPackage.profile.model));
-  const body = JSON.stringify(requestPackage.requestBody);
-
-  if (fetcher) {
-    // Legacy / test path: use caller-supplied fetcher with no timeout/abort plumbing.
-    const response = await fetcher(endpoint, { method: "POST", headers, body });
-    const rawText = await response.text();
-    const markdown = extractProviderMarkdown(rawText, requestPackage.profile.bodyStyle);
-    if (!response.ok) {
-      throw new Error(`Provider request failed: ${response.status} ${response.statusText}${rawText ? ` - ${rawText.slice(0, 240)}` : ""}`);
-    }
-    if (!markdown.trim()) {
-      throw new Error("Provider response did not contain usable Markdown text.");
-    }
-    return { ok: response.ok, status: response.status, statusText: response.statusText, markdown, rawText };
-  }
-
-  // Production path: providerFetch with timeout, abort, and progress.
-  const opts: ProviderFetchOpts = {
-    label: runtimeOpts?.label ?? "Agent Workspace",
-    timeoutMs: runtimeOpts?.timeoutMs,
-    signal: runtimeOpts?.signal,
-  };
-  const result = await providerFetch<string>(endpoint, { method: "POST", headers, body }, opts);
-  if (!result.ok) throw new ProviderFetchError(result.error);
-  const rawText = result.data;
-  const markdown = extractProviderMarkdown(rawText, requestPackage.profile.bodyStyle);
-  if (!markdown.trim()) {
-    throw new Error("Provider response did not contain usable Markdown text.");
-  }
-  return { ok: true, status: 200, statusText: "OK", markdown, rawText };
-}
-
-export async function executeDirectAiProviderPrompt(
-  options: DirectAiProviderPromptOptions,
-  apiKey = "",
-  /** Supply a mock fetcher in tests; omit or pass null to use providerFetch (recommended for production). */
-  fetcher?: AiProviderFetch | null,
-  runtimeOpts?: AiProviderRuntimeOpts,
-): Promise<AiProviderExecutionResult> {
-  const baseProfile = providerProfileById(options.profileId);
-  const profile: AiProviderProfile = {
-    ...baseProfile,
-    endpoint: normalizeEndpoint(options.endpoint) || baseProfile.endpoint,
-    model: normalizeField(options.model, 120) || baseProfile.model,
-  };
-  if (!profile.endpoint) {
-    throw new Error("This provider profile is a manual handoff and does not define an endpoint.");
-  }
-  const keyEnv = normalizeEnvName(options.keyEnv) || "NEDITOR_AI_API_KEY";
-  const headers = concreteHeaders(buildHeaders(profile, keyEnv), apiKey);
-  const requestBody = buildRequestBody(profile, options.systemPrompt, options.userPrompt);
-  const endpoint = profile.endpoint.replace("{model}", encodeURIComponent(profile.model));
-  const body = JSON.stringify(requestBody);
-
-  if (fetcher) {
-    // Legacy / test path: use caller-supplied fetcher with no timeout/abort plumbing.
-    const response = await fetcher(endpoint, { method: "POST", headers, body });
-    const rawText = await response.text();
-    const markdown = extractProviderMarkdown(rawText, profile.bodyStyle);
-    if (!response.ok) {
-      throw new Error(`Provider request failed: ${response.status} ${response.statusText}${rawText ? ` - ${rawText.slice(0, 240)}` : ""}`);
-    }
-    if (!markdown.trim()) {
-      throw new Error("Provider response did not contain usable Markdown text.");
-    }
-    return { ok: response.ok, status: response.status, statusText: response.statusText, markdown, rawText };
-  }
-
-  // Production path: providerFetch with timeout, abort, and progress.
-  const opts: ProviderFetchOpts = {
-    label: runtimeOpts?.label ?? "AI request",
-    timeoutMs: runtimeOpts?.timeoutMs,
-    signal: runtimeOpts?.signal,
-  };
-  const result = await providerFetch<string>(endpoint, { method: "POST", headers, body }, opts);
-  if (!result.ok) throw new ProviderFetchError(result.error);
-  const rawText = result.data;
-  const markdown = extractProviderMarkdown(rawText, profile.bodyStyle);
-  if (!markdown.trim()) {
-    throw new Error("Provider response did not contain usable Markdown text.");
-  }
-  return { ok: true, status: 200, statusText: "OK", markdown, rawText };
-}
-
-/**
- * Execute an Ollama prompt with optional streaming.
- * When onToken is provided and the profile is ollama-chat, tokens stream as they arrive.
- * For non-Ollama profiles, falls back to standard execution.
- */
-export async function executeOllamaWithStreaming(
-  options: DirectAiProviderPromptOptions & { numCtx?: number; onToken?: (chunk: string, total: string) => void },
-  apiKey = "",
-  fetcher?: AiProviderFetch | null,
-  runtimeOpts?: AiProviderRuntimeOpts,
-): Promise<AiProviderExecutionResult> {
-  const baseProfile = providerProfileById(options.profileId);
-  const profile: AiProviderProfile = {
-    ...baseProfile,
-    endpoint: normalizeEndpoint(options.endpoint) || baseProfile.endpoint,
-    model: normalizeField(options.model, 120) || baseProfile.model,
-  };
-  if (!profile.endpoint) {
-    throw new Error("This provider profile is a manual handoff and does not define an endpoint.");
-  }
-  if (profile.bodyStyle !== "ollama-chat" || !options.onToken) {
-    return executeDirectAiProviderPrompt(options, apiKey, fetcher ?? null, runtimeOpts);
-  }
-  const { executeStreamingOllamaPrompt } = await import("./ollamaModels.js");
-  try {
-    const result = await executeStreamingOllamaPrompt(
-      profile.endpoint,
-      profile.model,
-      options.systemPrompt,
-      options.userPrompt,
-      options.onToken,
-      undefined,
-      { numCtx: options.numCtx ?? 32768 },
-    );
-    const markdown = result.totalText.trim();
-    if (!markdown) throw new Error("Ollama streaming response did not contain usable text.");
-    return { ok: true, status: 200, statusText: "OK", markdown, rawText: result.totalText };
-  } catch (streamError) {
-    // Fallback to non-streaming on error
-    console.warn("Streaming failed, falling back to non-streaming:", streamError);
-    return executeDirectAiProviderPrompt(options, apiKey, fetcher);
-  }
 }
 
 export function buildAiProviderResponseReviewMarkdown(markdown: string, options: AiProviderResponseReviewOptions = {}) {
@@ -623,70 +461,6 @@ function displayHeaders(headers: Record<string, string>, keyEnv: string): Record
   return result;
 }
 
-function concreteHeaders(headers: Record<string, string>, apiKey: string) {
-  const concrete: Record<string, string> = {};
-  for (const [key, value] of Object.entries(headers)) {
-    if (value === NEDITOR_API_KEY_PLACEHOLDER || value === NEDITOR_API_KEY_BEARER_PLACEHOLDER) {
-      if (!apiKey.trim()) throw new Error(`Provider request needs a session API key for ${key}.`);
-      concrete[key] = value === NEDITOR_API_KEY_BEARER_PLACEHOLDER ? `Bearer ${apiKey.trim()}` : apiKey.trim();
-    } else {
-      concrete[key] = value;
-    }
-  }
-  return concrete;
-}
-
-function extractProviderMarkdown(rawText: string, bodyStyle: AiProviderBodyStyle) {
-  const parsed = parseJson(rawText);
-  if (!parsed) return rawText.trim();
-  if (bodyStyle === "messages") {
-    const choices = arrayValue(parsed.choices);
-    const first = recordValue(choices[0]);
-    const message = recordValue(first?.message);
-    return stringValue(message?.content) || stringValue(parsed.message) || stringValue(first?.text) || rawText.trim();
-  }
-  if (bodyStyle === "ollama-chat") {
-    const message = recordValue(parsed.message);
-    let text = stringValue(message?.content) || stringValue(parsed.response) || stringValue(parsed.output) || rawText.trim();
-    // Strip DeepSeek R1-style <think>...</think> reasoning blocks
-    text = text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-    return text;
-  }
-  if (bodyStyle === "system-and-messages") {
-    const content = arrayValue(parsed.content);
-    return content.map((item) => stringValue(recordValue(item)?.text)).filter(Boolean).join("\n\n") || stringValue(parsed.completion) || rawText.trim();
-  }
-  if (bodyStyle === "contents") {
-    const candidates = arrayValue(parsed.candidates);
-    const candidate = recordValue(candidates[0]);
-    const content = recordValue(candidate?.content);
-    const parts = arrayValue(content?.parts);
-    return parts.map((item) => stringValue(recordValue(item)?.text)).filter(Boolean).join("\n\n") || rawText.trim();
-  }
-  return stringValue(parsed.response) || stringValue(parsed.output) || stringValue(parsed.text) || rawText.trim();
-}
-
-function parseJson(value: string): Record<string, unknown> | null {
-  try {
-    const parsed = JSON.parse(value);
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function recordValue(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
-}
-
-function arrayValue(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
-function stringValue(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function buildRequestBody(profile: AiProviderProfile, systemPrompt: string, userPrompt: string): Record<string, unknown> {
   if (profile.bodyStyle === "system-and-messages") {
     return {
@@ -742,9 +516,8 @@ function buildHeaders(profile: AiProviderProfile, _keyEnv: string) {
     "Content-Type": "application/json",
   };
   if (profile.authHeader) {
-    // Use dedicated sentinels so concreteHeaders can detect them with strict equality.
-    // The keyEnv name is interpolated into the redacted display value only (curl/markdown),
-    // never used for substitution logic.
+    // Use dedicated sentinels for the redacted display value only. The keyEnv
+    // name is interpolated into curl/markdown for the operator to supply.
     headers[profile.authHeader] =
       profile.authHeader.toLowerCase() === "authorization"
         ? NEDITOR_API_KEY_BEARER_PLACEHOLDER

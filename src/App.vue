@@ -688,9 +688,9 @@
       aria-atomic="true"
       aria-label="AI provider error"
     >
-      <span class="ai-error-kind-badge" :data-kind="store.aiLastError.kind">{{ aiErrorKindLabel(store.aiLastError.kind) }}</span>
+      <span class="ai-error-kind-badge" :data-kind="store.aiLastError.code">{{ aiErrorKindLabel(store.aiLastError.code) }}</span>
       <p class="ai-error-message">{{ store.aiLastError.message }}</p>
-      <p v-if="store.aiLastError.hint" class="ai-error-hint">{{ store.aiLastError.hint }}</p>
+      <p class="ai-error-hint">{{ store.aiLastError.code }}</p>
       <div class="ai-error-actions">
         <button type="button" @click="copyAiErrorDetails">Copy details</button>
         <button v-if="store.aiLastError.retriable && lastAiRunFn" type="button" @click="retryLastAiRun">Retry</button>
@@ -1744,7 +1744,6 @@ import {
   localAgentCliProfileById,
   localAgentCliProfiles,
   providerProfileById,
-  ProviderFetchError,
   type AiProviderExecutionResult,
   type AiProviderProfileId,
   type AiProviderRequestPackage,
@@ -8963,7 +8962,7 @@ async function runDeepResearchDocumentCreation() {
     store.statusMessage = `${readyMessage}${savedSourceSuffix}`;
     deepResearchStatus.value = `${readyMessage}${savedSourceSuffix}`;
   } catch (error) {
-    if (error instanceof ProviderFetchError) store.aiLastError = error.providerError;
+    store.aiLastError = toIpcError(error);
     store.lastError = appErrorText(error);
     deepResearchStatus.value = "Deep research failed";
   } finally {
@@ -9658,7 +9657,7 @@ async function runAgentProviderRequest() {
     };
     store.statusMessage = `Provider returned ${agentProviderResult.value.markdown.length} Markdown characters for review`;
   } catch (error) {
-    if (error instanceof ProviderFetchError) store.aiLastError = error.providerError;
+    store.aiLastError = toIpcError(error);
     store.lastError = error instanceof Error ? error.message : String(error);
     store.statusMessage = "Provider request failed";
   } finally {

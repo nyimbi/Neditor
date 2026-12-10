@@ -27,7 +27,7 @@ import {
   saveTtsPreferencesState,
 } from "../lib/configurationProfiles";
 import { normalizeGoogleIntegrationPreferences } from "../lib/googleAuth";
-import { toIpcError } from "../lib/ipc/error";
+import { toIpcError, type IpcError } from "../lib/ipc/error";
 import {
   acceptExternalRootConflictState,
   applyExternalRootReloadState,
@@ -441,7 +441,7 @@ export const useDocumentsStore = defineStore("documents", {
      */
     aiRun: null as { id: string; label: string; startedAt: number; controller: AbortController } | null,
     /** Structured error from the most recent AI run. Cleared on next startAiRun. */
-    aiLastError: null as import("../lib/providerRuntime").ProviderError | null,
+    aiLastError: null as IpcError | null,
     externalHash: "",
     externalConflict: null as ExternalConflictState | null,
     ignoredConflictHashes: {} as Record<string, string>,
@@ -673,8 +673,8 @@ export const useDocumentsStore = defineStore("documents", {
       void this.persistWorkspace();
     },
     /**
-     * Begin an AI provider run. Returns the AbortController for the run so
-     * callers can pass its signal to providerFetch / executeAiProvider*.
+     * Begin an AI gateway run. Returns the AbortController for the run so
+     * callers can pass its signal to the gateway client.
      * Aborts any previous in-flight run before starting the new one.
      */
     startAiRun(label: string): AbortController {

@@ -14,15 +14,11 @@ import {
   aiProviderProfiles,
   buildAiProviderRequestPackage,
   buildAiProviderResponseReviewMarkdown,
-  executeDirectAiProviderPrompt,
-  executeAiProviderRequestPackage,
   formatAiProviderSourcePack,
   isLocalAgentCliProfile,
   localAgentCliProfileById,
   localAgentCliProfiles,
-  ProviderFetchError,
 } from "../src/lib/aiProviderPackages.js";
-import { providerFetch } from "../src/lib/providerRuntime.js";
 import {
   assessDeepResearchSource,
   detectDeepResearchEvidenceConflicts,
@@ -7007,27 +7003,6 @@ test("Ollama provider profiles support direct AI workflows and deep research siz
   ok(citationIndex.includes("Market \\| data."));
   equal(estimateMarkdownPages("word ".repeat(1001)), 3);
 
-  const response = await executeDirectAiProviderPrompt(
-    {
-      profileId: "ollama-local",
-      systemPrompt: "Return Markdown.",
-      userPrompt: "Draft.",
-    },
-    "",
-    async (_input, init) => {
-      ok(init.body.includes("\"stream\":false"));
-      ok(init.body.includes("\"messages\""));
-      return {
-        ok: true,
-        status: 200,
-        statusText: "OK",
-        async text() {
-          return JSON.stringify({ message: { content: "# Draft\n\nReady." } });
-        },
-      };
-    },
-  );
-  equal(response.markdown, "# Draft\n\nReady.");
 });
 
 test("Deep Research ranks stronger citation source candidates first", () => {
@@ -7643,7 +7618,7 @@ test("Google OAuth helpers normalize setup without exposing stored tokens", () =
   equal(googleDriveExportTextUrl("abc/123"), "https://www.googleapis.com/drive/v3/files/abc%2F123/export?mimeType=text/plain");
 });
 
-test("AI provider execution extracts Markdown without persisting secrets", async () => {
+test("AI provider package builder keeps secrets out of the handoff", () => {
   const run = buildAgenticWorkflowRun({
     instruction: "Revise the summary for the board. audience: board owner: Strategy deadline: June 1 evidence: board pack",
     documentTitle: "Board Summary",
@@ -7655,23 +7630,13 @@ test("AI provider execution extracts Markdown without persisting secrets", async
     model: "approved-doc-model",
     keyEnv: "NEDITOR_SECRET",
   });
-  const calls: Array<{ input: string; init: { headers: Record<string, string>; body: string } }> = [];
-  const result = await executeAiProviderRequestPackage(providerPackage, "session-secret", async (input, init) => {
-    calls.push({ input, init });
-    return {
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      async text() {
-        return JSON.stringify({ choices: [{ message: { content: "# Provider Draft\n\nReview-ready content." } }] });
-      },
-    };
-  });
 
-  equal(result.markdown, "# Provider Draft\n\nReview-ready content.");
-  equal(calls[0].init.headers.Authorization, "Bearer session-secret");
+  equal(providerPackage.requestBody.model, "approved-doc-model");
+  ok(providerPackage.redactedHeaders.Authorization.includes("__NEDITOR_API_KEY_PLACEHOLDER__"));
+  ok(providerPackage.markdown.includes('Bearer ${NEDITOR_SECRET}'));
+  ok(providerPackage.markdown.includes("approved-doc-model"));
   ok(!providerPackage.markdown.includes("session-secret"));
-  ok(calls[0].init.body.includes("approved-doc-model"));
+  ok(!providerPackage.curl.includes("session-secret"));
 });
 
 test("AI provider responses are wrapped as governed review drafts", () => {
@@ -12466,256 +12431,6 @@ test("native menu is macOS-only in lib.rs", () => {
   ok(guardIdx < menuIdx, "#[cfg(target_os = \"macos\")] guard must precede .menu(build_neditor_menu)");
 });
 
-// ── providerFetch & AI run plumbing ───────────────────────────────────────
-
-/** Build a minimal mock fetch function for providerFetch tests.
- *  Critically: respects the `signal` from RequestInit so AbortController-based
- *  timeouts and cancellations work correctly without the test hanging.
- */
-function mockFetch(opts: {
-  status?: number;
-  statusText?: string;
-  body?: string;
-  /** When true the fetch promise waits for the signal to abort (simulates hung provider). */
-  hang?: boolean;
-  /** When true the fetch rejects with a network error. */
-  networkError?: boolean;
-}): typeof globalThis.fetch {
-  return async (_url: string | URL | Request, init?: RequestInit) => {
-    if (opts.networkError) throw new TypeError("Failed to fetch");
-    if (opts.hang) {
-      // Resolve only when the signal fires (or reject with AbortError).
-      return new Promise<Response>((_resolve, reject) => {
-        const signal = init?.signal;
-        if (signal?.aborted) {
-          const err = Object.assign(new Error("The operation was aborted."), { name: "AbortError" });
-          reject(err);
-          return;
-        }
-        if (signal) {
-          signal.addEventListener("abort", () => {
-            const err = Object.assign(new Error("The operation was aborted."), { name: "AbortError" });
-            reject(err);
-          }, { once: true });
-        }
-        // Without a signal this would hang forever; callers must always pass a signal when hang:true.
-      });
-    }
-    const body = opts.body ?? "{}";
-    return {
-      ok: (opts.status ?? 200) < 400,
-      status: opts.status ?? 200,
-      statusText: opts.statusText ?? "OK",
-      text: async () => body,
-    } as Response;
-  };
-}
-
-test("providerFetch resolves ok:true when fetch succeeds inside timeout", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ status: 200, body: '{"message":"hi"}' });
-  try {
-    const result = await providerFetch("https://example.com/v1", { method: "POST" }, { label: "Test" });
-    ok(result.ok, "expected ok:true");
-    if (!result.ok) throw new Error("unreachable");
-    equal(result.data, '{"message":"hi"}');
-    ok(typeof result.ms === "number" && result.ms >= 0);
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("providerFetch resolves ok:false kind:timeout when fetch hangs past timeoutMs", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ hang: true });
-  try {
-    const result = await providerFetch(
-      "https://example.com/v1",
-      { method: "POST" },
-      { label: "Slow call", timeoutMs: 50 },
-    );
-    ok(!result.ok, "expected ok:false");
-    if (result.ok) throw new Error("unreachable");
-    equal(result.error.kind, "timeout");
-    ok(result.error.retriable, "timeout should be retriable");
-    ok(result.error.hint?.includes("Settings"), "hint should mention Settings");
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("providerFetch resolves ok:false kind:aborted when caller signal fires before timeout", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ hang: true });
-  const controller = new AbortController();
-  setTimeout(() => controller.abort(), 30);
-  try {
-    const result = await providerFetch(
-      "https://example.com/v1",
-      { method: "POST" },
-      { label: "Cancelled call", timeoutMs: 10_000, signal: controller.signal },
-    );
-    ok(!result.ok, "expected ok:false");
-    if (result.ok) throw new Error("unreachable");
-    equal(result.error.kind, "aborted");
-    equal(result.error.retriable, false);
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("providerFetch categorizes 401 as kind:http retriable:false with API key hint", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ status: 401, statusText: "Unauthorized", body: '{"error":"invalid key"}' });
-  try {
-    const result = await providerFetch("https://example.com/v1", { method: "POST" }, { label: "Auth test" });
-    ok(!result.ok, "expected ok:false for 401");
-    if (result.ok) throw new Error("unreachable");
-    equal(result.error.kind, "http");
-    equal(result.error.status, 401);
-    equal(result.error.retriable, false);
-    ok(result.error.hint?.toLowerCase().includes("api key"), "hint should mention API key");
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("providerFetch categorizes network error as kind:network retriable:true", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ networkError: true });
-  try {
-    const result = await providerFetch("https://example.com/v1", { method: "POST" }, { label: "Net fail" });
-    ok(!result.ok, "expected ok:false for network error");
-    if (result.ok) throw new Error("unreachable");
-    equal(result.error.kind, "network");
-    ok(result.error.retriable, "network error should be retriable");
-    ok(result.error.hint?.includes("endpoint"), "hint should mention endpoint");
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("providerFetch clears timeout timer after successful fetch (no leak)", async () => {
-  // Verifiable indirectly: if timer leaked, the test process would stay alive.
-  // Here we confirm the call completes promptly and the result is ok.
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ status: 200, body: "pong" });
-  try {
-    const result = await providerFetch("https://example.com/v1", { method: "POST" }, { label: "No leak", timeoutMs: 5000 });
-    ok(result.ok, "should succeed and clean up timer");
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("providerFetch emits onProgress phases connect → stream → done on success", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ status: 200, body: "ok" });
-  const phases: string[] = [];
-  try {
-    const result = await providerFetch(
-      "https://example.com/v1",
-      { method: "POST" },
-      { label: "Progress", onProgress: (p) => phases.push(p) },
-    );
-    ok(result.ok);
-    deepEqual(phases, ["connect", "stream", "done"]);
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("ProviderFetchError carries structured providerError and is instanceof Error", () => {
-  const err = new ProviderFetchError({ kind: "timeout", message: "timed out", retriable: true, hint: "Check settings" });
-  ok(err instanceof Error);
-  ok(err instanceof ProviderFetchError);
-  equal(err.providerError.kind, "timeout");
-  equal(err.providerError.retriable, true);
-  equal(err.name, "ProviderFetchError");
-});
-
-test("executeAiProviderRequestPackage: mock fetcher path returns AiProviderExecutionResult", async () => {
-  // Use a hand-crafted AiProviderRequestPackage to avoid the complex AgenticWorkflowRun fixture.
-  const { providerProfileById: ppById } = await import("../src/lib/aiProviderPackages.js");
-  const profile = ppById("openai-compatible");
-  const pkg = {
-    profile,
-    systemPrompt: "You help.",
-    userPrompt: "Draft something.",
-    sourcePack: { contextSources: [], userSources: [], claimReview: [], cleanupBlockers: [], governanceBlockers: [], distributionBlockers: [], releaseEvidence: [] },
-    requestBody: { model: profile.model, messages: [{ role: "user", content: "Draft." }] },
-    redactedHeaders: { "Content-Type": "application/json", "Authorization": "__NEDITOR_API_KEY_PLACEHOLDER__" },
-    curl: "",
-    checklist: [],
-    markdown: "# Package\n",
-  };
-  const result = await executeAiProviderRequestPackage(
-    pkg as Parameters<typeof executeAiProviderRequestPackage>[0],
-    "session-key",
-    async (_url, _init) => ({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      text: async () => JSON.stringify({ choices: [{ message: { content: "# Improved\n\nGood content." } }] }),
-    }),
-  );
-  equal(result.ok, true);
-  ok(result.markdown.includes("Improved"));
-});
-
-test("executeDirectAiProviderPrompt works with mock fetcher (test path)", async () => {
-  // Use ollama-local (no auth header) to avoid needing an API key in tests.
-  const result = await executeDirectAiProviderPrompt(
-    {
-      profileId: "ollama-local",
-      systemPrompt: "You help.",
-      userPrompt: "Draft something.",
-    },
-    "",
-    async (_input, init) => {
-      ok(typeof init.body === "string" && init.body.includes("messages"));
-      return {
-        ok: true,
-        status: 200,
-        statusText: "OK",
-        text: async () => JSON.stringify({ message: { content: "# Result\n\nDone." } }),
-      };
-    },
-  );
-  ok(result.markdown.includes("Result"));
-});
-
-test("providerFetch 500 response is retriable with server error hint", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ status: 500, statusText: "Internal Server Error", body: "boom" });
-  try {
-    const result = await providerFetch("https://example.com/v1", { method: "POST" }, { label: "500 test" });
-    ok(!result.ok);
-    if (result.ok) throw new Error("unreachable");
-    equal(result.error.kind, "http");
-    equal(result.error.status, 500);
-    ok(result.error.retriable, "5xx should be retriable");
-    ok(result.error.hint?.includes("server error"));
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
-test("providerFetch 429 is retriable with rate-limit hint", async () => {
-  const orig = globalThis.fetch;
-  globalThis.fetch = mockFetch({ status: 429, statusText: "Too Many Requests", body: "slow down" });
-  try {
-    const result = await providerFetch("https://example.com/v1", { method: "POST" }, { label: "429 test" });
-    ok(!result.ok);
-    if (result.ok) throw new Error("unreachable");
-    equal(result.error.kind, "http");
-    ok(result.error.retriable, "429 should be retriable");
-    ok(result.error.hint?.toLowerCase().includes("rate limit"));
-  } finally {
-    globalThis.fetch = orig;
-  }
-});
-
 test("App.vue: cancelAiRun handler is wired in the AI progress pill Cancel button", () => {
   const app = readFileSync("src/App.vue", "utf8");
   const statusBar = readFileSync("src/components/StatusBar.vue", "utf8");
@@ -12725,12 +12440,12 @@ test("App.vue: cancelAiRun handler is wired in the AI progress pill Cancel butto
   ok(src.includes("ai-run-cancel"), "src must include a cancel button in the AI pill");
 });
 
-test("App.vue: AI error toast renders kind badge, message, hint, and Dismiss button", () => {
+test("App.vue: AI error toast renders kind badge, message, code, and Dismiss button", () => {
   const app = readFileSync("src/App.vue", "utf8");
   ok(app.includes("ai-error-toast"), "App.vue must include the ai-error-toast aside");
   ok(app.includes("ai-error-kind-badge"), "App.vue must render a kind badge");
   ok(app.includes("ai-error-message"), "App.vue must render the error message");
-  ok(app.includes("ai-error-hint"), "App.vue must render the hint");
+  ok(app.includes("{{ store.aiLastError.code }}"), "App.vue must render the gateway error code");
   ok(app.includes("store.aiLastError = null"), "Dismiss button must clear aiLastError");
 });
 
