@@ -285,6 +285,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   4. A keyring failure keeps the key for the session and returns `ai.keyring` with the platform message. Never log headers or bodies.
 - **Tests:** `#[cfg(test)]` in `keys.rs` with the keyring mock store: account format; key for host A is absent for host B and for another port
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ### R04.2 Add the egress policy and AiSettings
 - **Milestone:** M2
