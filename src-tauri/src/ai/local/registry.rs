@@ -241,7 +241,7 @@ pub(crate) fn join_local_models(
     Ok(rows)
 }
 
-fn normalize_base(endpoint: Option<&str>) -> Result<String, IpcError> {
+pub(crate) fn normalize_base(endpoint: Option<&str>) -> Result<String, IpcError> {
     let raw = endpoint
         .map(str::trim)
         .filter(|value| !value.is_empty())
@@ -289,7 +289,7 @@ fn normalize_base(endpoint: Option<&str>) -> Result<String, IpcError> {
     Ok(format!("{authority}{path}"))
 }
 
-fn enforce_registry_egress(
+pub(crate) fn enforce_registry_egress(
     base: &str,
     workspace_root: Option<&str>,
     app: &tauri::AppHandle,

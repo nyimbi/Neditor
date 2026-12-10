@@ -2610,6 +2610,7 @@ name = "neditor"
 version = "0.2.0"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "chrono",
  "dirs 5.0.1",
  "futures-util",
