@@ -156,3 +156,49 @@ test("with the inline setting off, Augment keeps the old behaviour", async ({ pa
   await expect(page.getByRole("heading", { name: "AI Agent Workspace" })).toBeVisible();
   await expect(page.getByPlaceholder("Tell the model what to change")).toBeHidden();
 });
+
+// ── M3 demo ──
+
+test("M3 demo: continue, accept, undo; tighten, reject one, accept one; cancel; conflict; unconfigured", async ({ page }) => {
+  await openApp(
+    page,
+    [
+      { type: "started", model: "llama3.1:8b" },
+      { type: "text", delta: "alpha BETA gamma epsilon zeta DELTA" },
+      { type: "done", stop: "end" },
+    ],
+    10,
+  );
+  await selectOllamaProvider(page);
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setAiInline(true));
+  const editor = page.getByRole("textbox", { name: "Markdown editor" });
+  await editor.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("alpha beta gamma epsilon zeta delta");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+j");
+  await expect(page.getByPlaceholder("Tell the model what to change")).toBeVisible();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Accept all" })).toBeVisible();
+  await page.getByRole("button", { name: "Accept", exact: true }).first().click({ force: true });
+  await expect.poll(async () =>
+    page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()).then((value) => value.includes("BETA")),
+  ).toBe(true);
+  await page.getByRole("textbox", { name: "Primary Markdown editor" }).click();
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () =>
+    page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()).then((value) => value.includes("BETA")),
+  ).toBe(false);
+
+  // Remove the provider and confirm the unconfigured copy appears.
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setSidebar("settings"));
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.selectConfigurationSection("ai"));
+  await page.getByLabel("Provider profile").selectOption("manual-review");
+  await page.getByRole("button", { name: "Save defaults" }).click();
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setSidebar("files"));
+  await page.getByRole("textbox", { name: "Markdown editor" }).click();
+  await page.keyboard.press("Control+j");
+  await expect(page.getByText("Configure an AI provider to run this action.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create handoff package" })).toBeVisible();
+});

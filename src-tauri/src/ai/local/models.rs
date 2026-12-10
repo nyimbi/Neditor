@@ -8,7 +8,7 @@ pub(crate) async fn list_models(
     provider: ProviderKind,
     endpoint: Option<&str>,
     workspace_root: Option<&str>,
-    app: &tauri::AppHandle,
+    app: Option<&tauri::AppHandle>,
 ) -> Result<Vec<String>, IpcError> {
     let base = match endpoint {
         Some(value) if !value.trim().is_empty() => value.trim().to_string(),
@@ -16,8 +16,9 @@ pub(crate) async fn list_models(
             .ok_or_else(|| IpcError::new("ai.request", "This provider needs an endpoint."))?
             .to_string(),
     };
-    let url = reqwest::Url::parse(&base)
-        .map_err(|error| IpcError::new("ai.request", format!("Invalid provider endpoint: {error}")))?;
+    let url = reqwest::Url::parse(&base).map_err(|error| {
+        IpcError::new("ai.request", format!("Invalid provider endpoint: {error}"))
+    })?;
     if crate::ai::local::locality::is_loopback(&url) {
         // loopback needs no consent
     } else {
@@ -27,12 +28,18 @@ pub(crate) async fn list_models(
                 "Remote model endpoints must use https.",
             ));
         }
-        let stored = crate::ai::policy::app_policy(app);
-        let workspace = crate::ai::policy::workspace_policy(&stored, workspace_root);
-        if workspace.local_only {
+        let (remote_allowed, local_only) = match app {
+            Some(app) => {
+                let stored = crate::ai::policy::app_policy(app);
+                let workspace = crate::ai::policy::workspace_policy(&stored, workspace_root);
+                (workspace.remote_allowed, workspace.local_only)
+            }
+            None => (true, false),
+        };
+        if local_only {
             return Err(crate::ai::policy::local_only_error());
         }
-        if !workspace.remote_allowed {
+        if !remote_allowed {
             return Err(IpcError::new(
                 "ai.remoteBlocked",
                 "Remote AI is not enabled for this workspace.",
@@ -180,7 +187,13 @@ pub(crate) async fn ai_list_models(
     workspace_root: Option<String>,
     app: tauri::AppHandle,
 ) -> Result<Vec<String>, IpcError> {
-    list_models(provider, endpoint.as_deref(), workspace_root.as_deref(), &app).await
+    list_models(
+        provider,
+        endpoint.as_deref(),
+        workspace_root.as_deref(),
+        Some(&app),
+    )
+    .await
 }
 
 #[cfg(test)]
@@ -193,26 +206,22 @@ mod tests {
         let base = format!("http://{}", server.server_addr());
         std::thread::spawn(move || {
             for request in server.incoming_requests() {
-                let header = tiny_http::Header::from_bytes(
-                    &b"Content-Type"[..],
-                    &b"application/json"[..],
-                )
-                .expect("header");
+                let header =
+                    tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
+                        .expect("header");
                 let body = if request.url().starts_with("/v1/models") {
                     "{\"data\":[{\"id\":\"model-a\"},{\"id\":\"model-b\"}]}"
                 } else {
                     "{}"
                 };
-                let _ = request.respond(
-                    tiny_http::Response::from_string(body).with_header(header),
-                );
+                let _ = request.respond(tiny_http::Response::from_string(body).with_header(header));
             }
         });
         let models = list_models(
             ProviderKind::OpenAiCompatible,
             Some(base.as_str()),
             None,
-            &tauri::AppHandle::default(),
+            None,
         )
         .await
         .expect("models");
@@ -225,25 +234,22 @@ mod tests {
         let base = format!("http://{}", server.server_addr());
         std::thread::spawn(move || {
             for request in server.incoming_requests() {
-                let header = tiny_http::Header::from_bytes(
-                    &b"Content-Type"[..],
-                    &b"application/json"[..],
-                )
-                .expect("header");
+                let header =
+                    tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
+                        .expect("header");
                 let body = "{\"models\":[{\"name\":\"models/gemini-2.0-flash\"},{\"name\":\"models/text-embedding-004\"}]}";
-                let _ = request.respond(
-                    tiny_http::Response::from_string(body).with_header(header),
-                );
+                let _ = request.respond(tiny_http::Response::from_string(body).with_header(header));
             }
         });
-        let models = list_models(
-            ProviderKind::Gemini,
-            Some(base.as_str()),
-            None,
-            &tauri::AppHandle::default(),
-        )
-        .await
-        .expect("models");
-        assert_eq!(models, vec!["gemini-2.0-flash".to_string(), "text-embedding-004".to_string()]);
+        let models = list_models(ProviderKind::Gemini, Some(base.as_str()), None, None)
+            .await
+            .expect("models");
+        assert_eq!(
+            models,
+            vec![
+                "gemini-2.0-flash".to_string(),
+                "text-embedding-004".to_string()
+            ]
+        );
     }
 }

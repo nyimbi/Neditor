@@ -4,7 +4,7 @@ import { defaultAiSettings, normalizeAiSettings } from "../src/lib/ai/settings.j
 
 test("the defaults match the plan", () => {
   deepStrictEqual(defaultAiSettings, {
-    inline: false,
+    inline: true,
     remoteAllowed: false,
     grounding: "free",
     ghostText: false,
@@ -16,7 +16,7 @@ test("the defaults match the plan", () => {
 test("invalid values fall back to the defaults", () => {
   strictEqual(normalizeAiSettings(undefined).grounding, "free");
   strictEqual(normalizeAiSettings({ grounding: "loud" }).grounding, "free");
-  strictEqual(normalizeAiSettings({ inline: "yes" }).inline, false);
+  strictEqual(normalizeAiSettings({ inline: "yes" }).inline, true);
   strictEqual(normalizeAiSettings({ keepRunHistory: 0 }).keepRunHistory, true);
   strictEqual(normalizeAiSettings({ remoteAllowed: null }).remoteAllowed, false);
 });

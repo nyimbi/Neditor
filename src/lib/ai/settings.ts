@@ -8,7 +8,7 @@ export interface AiSettings {
 }
 
 export const defaultAiSettings: AiSettings = {
-  inline: false,
+  inline: true,
   remoteAllowed: false,
   grounding: "free",
   ghostText: false,
