@@ -370,6 +370,7 @@ Announcements go through one `aria-live="polite"` region, never per token: `AI r
   2. `enabled` is true when a document is open and `AiSettings.inline` is on. All but `ai.openBar` start the run at once with the default scope.
 - **Tests:** `e2e/inline-ai.spec.ts`: each command appears in the palette; `ai.tighten` starts a run
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-10
 
 ### I07.2 Run the M3 demo and turn inline AI on
 - **Milestone:** M3
