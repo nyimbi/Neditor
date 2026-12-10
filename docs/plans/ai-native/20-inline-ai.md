@@ -88,6 +88,7 @@ Parts never overlap: `before` and `after` are cut from the section text and `sec
   2. `truncateToTokens(text: string, max: number, keep: "start" | "end"): { text: string; truncated: boolean }`. Split into blocks on blank lines, keeping a fenced code block whole. Take whole blocks from the kept side while they fit. If the first block alone does not fit, split it with `Intl.Segmenter` (`granularity: "sentence"`) and take whole sentences. If one sentence does not fit, return the empty string with `truncated: true`.
 - **Tests:** `tests/ai-tokens.test.ts`: ASCII and CJK estimates; block boundary; sentence boundary; `keep: "end"` keeps the tail; fence is not split
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ### I02.2 Build the context bundle
 - **Milestone:** M3
