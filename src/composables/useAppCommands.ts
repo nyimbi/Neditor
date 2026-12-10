@@ -39,6 +39,25 @@ export interface AppCommandDependencies {
   applyReleaseMetadataScaffold: () => void;
   insertReleaseReadinessAudit: () => void;
   insertReleaseEvidenceDashboard: () => void;
+  openAgentWorkspace: () => void;
+  captureAgentMemoryFromCurrentDocument: () => void;
+  insertAgentDocumentMemoryPack: () => void;
+  startAiDocumentCreation: () => void;
+  openDocumentWizardHub: () => void;
+  openDocsLiveFromOutline: () => void;
+  openDeepResearch: (topic: string) => void;
+  insertDeepResearchConflictReview: () => void;
+  insertDeepResearchSourceQualityReview: () => void;
+  insertDeepResearchAuditPacket: () => void;
+  openAiPaste: () => Promise<void>;
+  openDocsLive: () => void;
+  augmentSelectionOrContinueWriting: () => void;
+  openDocsLiveHistory: () => void;
+  appendLatestDocsLiveDraft: () => void;
+  copyLatestDocsLiveDraft: () => Promise<void>;
+  insertLatestDocsLiveReviewPacket: () => void;
+  copyLatestDocsLiveReviewPacket: () => Promise<void>;
+  commandQuery: () => string;
 }
 
 function defineCommand(command: Omit<Command, "enabled">): Command {
@@ -532,6 +551,194 @@ export function useAppCommands(deps: AppCommandDependencies): void {
         description: "Insert complete, blocked, manual, credentialed, cross-platform, stale, and ready-to-send release evidence lanes.",
         keywords: ["release evidence", "release dashboard", "homebrew", "signing", "notarization", "cross platform", "ready to send"],
         run: () => deps.insertReleaseEvidenceDashboard(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.openAgentWorkspace",
+        title: "Open AI agent workspace",
+        category: "AI",
+        keywords: ["agent", "workspace"],
+        run: () => deps.openAgentWorkspace(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.openDocumentMemory",
+        title: "Open document memory manager",
+        category: "AI",
+        description: "Capture reusable terminology, style, accepted decisions, rejected directions, reviewer preferences, and distribution preferences.",
+        keywords: ["document memory", "terminology", "style", "review preferences", "accepted decisions", "rejected directions"],
+        run: () => deps.openAgentWorkspace(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.captureDocumentMemory",
+        title: "Capture document memory",
+        category: "AI",
+        description: "Derive reusable document memory from current document and agent context signals.",
+        keywords: ["document memory", "capture memory", "terminology", "style", "decisions"],
+        run: () => deps.captureAgentMemoryFromCurrentDocument(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.insertDocumentMemoryPack",
+        title: "Insert document memory pack",
+        category: "AI",
+        description: "Insert reusable document memory as a reviewable Markdown pack.",
+        keywords: ["document memory", "memory pack", "insert memory"],
+        run: () => deps.insertAgentDocumentMemoryPack(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.createDocument",
+        title: "AI: Create document",
+        category: "AI",
+        keywords: ["create", "document"],
+        run: () => deps.startAiDocumentCreation(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.documentCreationWizard",
+        title: "AI: Document creation wizard",
+        category: "AI",
+        keywords: ["wizard", "create"],
+        run: () => deps.openDocumentWizardHub(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.composeFromOutline",
+        title: "AI: Compose from outline",
+        category: "AI",
+        keywords: ["compose", "outline"],
+        run: () => deps.openDocsLiveFromOutline(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.deepResearchReport",
+        title: "AI: Create deep research report",
+        category: "AI",
+        description: "Open source search, report length, and iterative sourced drafting controls.",
+        keywords: ["deep research", "research report", "sources", "local source library", "duckduckgo", "searxng", "tavily", "ollama", "200 pages"],
+        run: () => deps.openDeepResearch(deps.commandQuery()),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.insertDeepResearchConflictReview",
+        title: "AI: Insert deep research conflict review",
+        category: "AI",
+        description: "Insert a review table for source snippets that appear to disagree.",
+        keywords: ["deep research", "evidence conflict", "source disagreement", "citation review"],
+        run: () => deps.insertDeepResearchConflictReview(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.insertDeepResearchSourceQualityReview",
+        title: "AI: Insert deep research source quality review",
+        category: "AI",
+        description: "Insert fit scores, source-quality reasons, and citation review actions for every Deep Research source candidate.",
+        keywords: ["deep research", "source quality", "fit score", "citation quality", "evidence strength"],
+        run: () => deps.insertDeepResearchSourceQualityReview(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.insertDeepResearchAuditPacket",
+        title: "AI: Insert deep research audit packet",
+        category: "AI",
+        description: "Insert search queries, source quality, conflicts, bibliography state, and saved-source audit for reviewers.",
+        keywords: ["deep research", "audit packet", "source audit", "research evidence", "bibliography"],
+        run: () => deps.insertDeepResearchAuditPacket(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.reviewPastedText",
+        title: "AI: Review and clean pasted text",
+        category: "AI",
+        keywords: ["paste", "clean", "review"],
+        run: () => void deps.openAiPaste(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.openDocsLive",
+        title: "Open Docs Live",
+        category: "AI",
+        keywords: ["docs live", "draft"],
+        run: () => deps.openDocsLive(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.augmentOrContinue",
+        title: "Augment selection / Continue writing",
+        category: "AI",
+        description: "One-click: use the current selection (or cursor context) to augment or continue the document in Agent Workspace.",
+        keywords: ["augment", "continue", "selection", "agent"],
+        run: () => deps.augmentSelectionOrContinueWriting(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.docsLiveHistory",
+        title: "Open Docs Live draft history",
+        category: "AI",
+        keywords: ["docs live", "history"],
+        run: () => deps.openDocsLiveHistory(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.appendLatestDocsLiveDraft",
+        title: "Append latest Docs Live draft",
+        category: "AI",
+        keywords: ["docs live", "draft", "append"],
+        run: () => deps.appendLatestDocsLiveDraft(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.copyLatestDocsLiveDraft",
+        title: "Copy latest Docs Live draft",
+        category: "AI",
+        keywords: ["docs live", "draft", "copy"],
+        run: () => void deps.copyLatestDocsLiveDraft(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.insertLatestDocsLiveReviewPacket",
+        title: "Insert latest Docs Live review packet",
+        category: "AI",
+        keywords: ["docs live", "review", "packet"],
+        run: () => deps.insertLatestDocsLiveReviewPacket(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.copyLatestDocsLiveReviewPacket",
+        title: "Copy latest Docs Live review packet",
+        category: "AI",
+        keywords: ["docs live", "review", "packet", "copy"],
+        run: () => void deps.copyLatestDocsLiveReviewPacket(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "ai.pasteFromChat",
+        title: "Paste from AI chat",
+        category: "AI",
+        keywords: ["paste", "chat"],
+        run: () => void deps.openAiPaste(),
       }),
     ),
   ];

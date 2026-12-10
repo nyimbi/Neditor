@@ -7214,7 +7214,7 @@ const commandToolbarDefinitions = [
 ];
 const toolbarCollapseRowDefinitions = [...commandToolbarDefinitions.map((row) => ({ id: row.id, label: row.label })), { id: "view", label: "View" }];
 const toolbarCollapseRowIds = toolbarCollapseRowDefinitions.map((row) => row.id);
-useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard });
+useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard, openAgentWorkspace, captureAgentMemoryFromCurrentDocument, insertAgentDocumentMemoryPack, startAiDocumentCreation, openDocumentWizardHub, openDocsLiveFromOutline, openDeepResearch, insertDeepResearchConflictReview, insertDeepResearchSourceQualityReview, insertDeepResearchAuditPacket, openAiPaste, openDocsLive, augmentSelectionOrContinueWriting, openDocsLiveHistory, appendLatestDocsLiveDraft, copyLatestDocsLiveDraft, insertLatestDocsLiveReviewPacket, copyLatestDocsLiveReviewPacket, commandQuery: () => commandQuery.value });
 const commandToolbarRows = computed<CommandToolbarRow[]>(() => {
   const byId = new Map(commandBarGroups.value.map((group) => [group.id, group]));
   return commandToolbarDefinitions.map((row) => ({
@@ -10504,28 +10504,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
   { name: "Refresh Git diff", group: "Versioning", run: () => void store.refreshGitDiff() },
   { name: "Commit document", group: "Versioning", run: () => void store.commitActive() },
   { name: "Tag release", group: "Versioning", run: () => void store.tagActiveRelease() },
-  { name: "Open AI agent workspace", group: "AI", run: () => openAgentWorkspace() },
-  {
-    name: "Open document memory manager",
-    group: "AI",
-    description: "Capture reusable terminology, style, accepted decisions, rejected directions, reviewer preferences, and distribution preferences.",
-    keywords: ["document memory", "terminology", "style", "review preferences", "accepted decisions", "rejected directions"],
-    run: () => openAgentWorkspace(),
-  },
-  {
-    name: "Capture document memory",
-    group: "AI",
-    description: "Derive reusable document memory from current document and agent context signals.",
-    keywords: ["document memory", "capture memory", "terminology", "style", "decisions"],
-    run: () => captureAgentMemoryFromCurrentDocument(),
-  },
-  {
-    name: "Insert document memory pack",
-    group: "AI",
-    description: "Insert reusable document memory as a reviewable Markdown pack.",
-    keywords: ["document memory", "memory pack", "insert memory"],
-    run: () => insertAgentDocumentMemoryPack(),
-  },
   { name: "Read selected text aloud", group: "Writing Tools", keywords: ["tts", "speech", "supertonic", "macos say", "voice"], run: () => readSelectionAloud() },
   { name: "Read document aloud", group: "Writing Tools", keywords: ["tts", "speech", "full document", "supertonic", "macos say"], run: () => readDocumentAloud() },
   { name: "Check text to speech runtime", group: "Writing Tools", keywords: ["tts", "speech", "supertonic", "macos say", "setup"], run: () => checkTtsRuntime() },
@@ -10550,46 +10528,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     keywords: ["accessibility", "screen reader", "voiceover", "keyboard", "contrast", "reduced motion", "a11y"],
     run: () => openAccessibilityQaPanel(),
   },
-  { name: "AI: Create document", group: "AI", run: () => startAiDocumentCreation() },
-  { name: "AI: Document creation wizard", group: "AI", run: () => openDocumentWizardHub() },
-  { name: "AI: Compose from outline", group: "AI", run: () => openDocsLiveFromOutline() },
-  {
-    name: "AI: Create deep research report",
-    group: "AI",
-    description: "Open source search, report length, and iterative sourced drafting controls.",
-    keywords: ["deep research", "research report", "sources", "local source library", "duckduckgo", "searxng", "tavily", "ollama", "200 pages"],
-    run: () => openDeepResearch(commandQuery.value),
-  },
-  {
-    name: "AI: Insert deep research conflict review",
-    group: "AI",
-    description: "Insert a review table for source snippets that appear to disagree.",
-    keywords: ["deep research", "evidence conflict", "source disagreement", "citation review"],
-    run: () => insertDeepResearchConflictReview(),
-  },
-  {
-    name: "AI: Insert deep research source quality review",
-    group: "AI",
-    description: "Insert fit scores, source-quality reasons, and citation review actions for every Deep Research source candidate.",
-    keywords: ["deep research", "source quality", "fit score", "citation quality", "evidence strength"],
-    run: () => insertDeepResearchSourceQualityReview(),
-  },
-  {
-    name: "AI: Insert deep research audit packet",
-    group: "AI",
-    description: "Insert search queries, source quality, conflicts, bibliography state, and saved-source audit for reviewers.",
-    keywords: ["deep research", "audit packet", "source audit", "research evidence", "bibliography"],
-    run: () => insertDeepResearchAuditPacket(),
-  },
-  { name: "AI: Review and clean pasted text", group: "AI", run: () => openAiPaste() },
-  { name: "Open Docs Live", group: "AI", run: () => openDocsLive() },
-  { name: "Augment selection / Continue writing", group: "AI", description: "One-click: use the current selection (or cursor context) to augment or continue the document in Agent Workspace.", keywords: ["augment", "continue writing", "improve selection", "ai", "rewrite", "extend"], run: () => augmentSelectionOrContinueWriting() },
-  { name: "Open Docs Live draft history", group: "AI", run: () => openDocsLiveHistory() },
-  { name: "Append latest Docs Live draft", group: "AI", run: () => appendLatestDocsLiveDraft() },
-  { name: "Copy latest Docs Live draft", group: "AI", run: () => void copyLatestDocsLiveDraft() },
-  { name: "Insert latest Docs Live review packet", group: "AI", run: () => insertLatestDocsLiveReviewPacket() },
-  { name: "Copy latest Docs Live review packet", group: "AI", run: () => void copyLatestDocsLiveReviewPacket() },
-  { name: "Paste from AI chat", group: "AI", run: () => openAiPaste() },
   { name: "Open Start Workspace", group: "Help", description: "Open setup, identity, wizards, Docs Live, templates, export, and CLI launch controls.", keywords: ["start", "onboarding", "setup", "launch"], run: () => openStartWorkspace() },
   { name: "Insert Start Workspace checklist", group: "Help", description: "Insert the current onboarding and readiness checklist into the document.", keywords: ["start", "checklist", "readiness", "handoff"], run: () => insertStartWorkspaceChecklist() },
   { name: "Open Help Center", group: "Help", run: () => openHelp() },
