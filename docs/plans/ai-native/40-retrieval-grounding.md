@@ -198,6 +198,7 @@ Hit { id: i64, path: String, title: String, headingPath: String, startLine: u32,
   3. Both lists join the same fusion.
 - **Tests:** `#[cfg(test)]` in `search.rs` with hand-made vectors: semantic-only hit appears; linked file is boosted; no active set gives lexical mode
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked ai::index::search` passes
+- **Done:** 2026-12-11
 
 ### G04.3 Add the optional reranker
 - **Milestone:** M5

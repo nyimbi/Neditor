@@ -1,8 +1,15 @@
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tokio_util::sync::CancellationToken;
 
+use crate::ai::index::embed::active_set;
 use crate::ai::index::Index;
+use crate::ai::local::embed::{embed_all, EmbedInput};
+use crate::ai::local::runtime::LocalRuntime;
 use crate::ipc_error::IpcError;
 
 const DEFAULT_LIMIT: u32 = 8;
@@ -119,19 +126,30 @@ pub(crate) fn fts_expression(query: &str) -> Option<String> {
     Some(quoted.join(" OR "))
 }
 
-fn lexical_list(index: &Index, query: &str) -> Result<Vec<i64>, IpcError> {
+fn lexical_list(
+    index: &Index,
+    query: &str,
+    only_paths: Option<&[String]>,
+) -> Result<Vec<i64>, IpcError> {
     let Some(expression) = fts_expression(query) else {
         return Ok(Vec::new());
     };
+    let mut sql = String::from("SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?1");
+    if let Some(paths) = only_paths {
+        if paths.is_empty() {
+            return Ok(Vec::new());
+        }
+        let placeholders = vec!["?"; paths.len()].join(", ");
+        sql.push_str(&format!(" AND path IN ({placeholders})"));
+    }
+    sql.push_str(" ORDER BY bm25(chunks_fts, 4.0, 2.0, 1.0) LIMIT 50");
     let mut stmt = index
         .conn
-        .prepare(
-            "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?1
-             ORDER BY bm25(chunks_fts, 4.0, 2.0, 1.0) LIMIT 50",
-        )
+        .prepare(&sql)
         .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+    let params = std::iter::once(expression).chain(only_paths.unwrap_or(&[]).iter().cloned());
     let rows = stmt
-        .query_map([expression], |r| r.get::<_, i64>(0))
+        .query_map(rusqlite::params_from_iter(params), |r| r.get::<_, i64>(0))
         .map_err(|e| IpcError::new("index.query", e.to_string()))?;
     Ok(rows.filter_map(Result::ok).collect())
 }
@@ -192,9 +210,159 @@ fn limit_of(query: &SearchQuery) -> usize {
     query.limit.unwrap_or(DEFAULT_LIMIT).min(MAX_LIMIT) as usize
 }
 
-pub(crate) fn search(index: &Index, query: &SearchQuery) -> Result<SearchResponse, IpcError> {
-    let lexical = lexical_list(index, &query.query)?;
-    let fused = fuse(&[(ListKind::Lexical, lexical)]);
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
+}
+
+/// Rank chunk ids by cosine (vectors are normalised), top 50, ties by id.
+fn rank_vector(query: &[f32], matrix: &[(i64, Vec<f32>)]) -> Vec<i64> {
+    let mut scored: Vec<(f32, i64)> = matrix
+        .iter()
+        .map(|(id, vector)| (dot(query, vector), *id))
+        .collect();
+    scored.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.1.cmp(&b.1))
+    });
+    scored.into_iter().take(50).map(|(_, id)| id).collect()
+}
+
+struct CachedMatrix {
+    key: (PathBuf, i64, String, u32, u32),
+    matrix: Vec<(i64, Vec<f32>)>,
+}
+
+/// The vector matrix for the active set, cached until the next index write.
+static MATRIX_CACHE: Mutex<Option<CachedMatrix>> = Mutex::new(None);
+
+fn vector_matrix(
+    index: &Index,
+    digest: &str,
+    version: u32,
+    dim: u32,
+) -> Result<Vec<(i64, Vec<f32>)>, IpcError> {
+    let key = (
+        index.path.clone(),
+        index.revision(),
+        digest.to_string(),
+        version,
+        dim,
+    );
+    if let Ok(cache) = MATRIX_CACHE.lock() {
+        if let Some(cached) = cache.as_ref() {
+            if cached.key == key {
+                return Ok(cached.matrix.clone());
+            }
+        }
+    }
+    let mut stmt = index
+        .conn
+        .prepare(
+            "SELECT c.id, v.data FROM vectors v JOIN chunks c ON c.chunk_hash = v.chunk_hash
+             WHERE v.model_digest = ?1 AND v.template_version = ?2 AND v.dim = ?3",
+        )
+        .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+    let rows = stmt
+        .query_map(rusqlite::params![digest, version, dim], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?))
+        })
+        .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+    let mut matrix = Vec::new();
+    for row in rows.filter_map(Result::ok) {
+        let (id, bytes) = row;
+        let vector: Vec<f32> = bytes
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        matrix.push((id, vector));
+    }
+    if let Ok(mut cache) = MATRIX_CACHE.lock() {
+        *cache = Some(CachedMatrix {
+            key,
+            matrix: matrix.clone(),
+        });
+    }
+    Ok(matrix)
+}
+
+async fn vector_list(
+    index: &Index,
+    query: &SearchQuery,
+    embedder: Option<(&dyn LocalRuntime, &str)>,
+) -> Result<Option<Vec<i64>>, IpcError> {
+    let Some((digest, version, dim)) = active_set(index) else {
+        return Ok(None);
+    };
+    let Some((runtime, model)) = embedder else {
+        return Ok(None);
+    };
+    let matrix = vector_matrix(index, &digest, version, dim)?;
+    if matrix.is_empty() {
+        return Ok(None);
+    }
+    let token = CancellationToken::new();
+    let embedded = tokio::time::timeout(
+        Duration::from_secs(2),
+        embed_all(runtime, model, &[EmbedInput::Query(&query.query)], &token),
+    )
+    .await;
+    let Ok(Ok(mut vectors)) = embedded else {
+        return Ok(None);
+    };
+    if vectors.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(rank_vector(&vectors.remove(0), &matrix)))
+}
+
+fn link_list(index: &Index, query: &SearchQuery) -> Result<Vec<i64>, IpcError> {
+    if query.linked_paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    let root = Path::new(&query.workspace_root);
+    let Ok(root_canonical) = std::fs::canonicalize(root) else {
+        return Ok(Vec::new());
+    };
+    let allowed: Vec<String> = query
+        .linked_paths
+        .iter()
+        .filter_map(|path| {
+            let path = PathBuf::from(path);
+            let path = if path.is_absolute() {
+                path
+            } else {
+                root.join(path)
+            };
+            let canonical = std::fs::canonicalize(path).ok()?;
+            if !canonical.starts_with(&root_canonical) {
+                return None;
+            }
+            canonical
+                .strip_prefix(&root_canonical)
+                .ok()
+                .map(|rel| rel.to_string_lossy().replace('\\', "/"))
+        })
+        .collect();
+    lexical_list(index, &query.query, Some(&allowed))
+}
+
+pub(crate) async fn search(
+    index: &Index,
+    query: &SearchQuery,
+    embedder: Option<(&dyn LocalRuntime, &str)>,
+) -> Result<SearchResponse, IpcError> {
+    let mut lists = vec![(ListKind::Lexical, lexical_list(index, &query.query, None)?)];
+    let mut mode = "lexical";
+    if let Some(vector) = vector_list(index, query, embedder).await? {
+        lists.push((ListKind::Vector, vector));
+        mode = "hybrid";
+    }
+    let link = link_list(index, query)?;
+    if !link.is_empty() {
+        lists.push((ListKind::Link, link));
+    }
+    let fused = fuse(&lists);
     let limit = limit_of(query);
     let mut hits = Vec::new();
     let mut per_file: HashMap<String, usize> = HashMap::new();
@@ -312,8 +480,8 @@ mod tests {
         }
     }
 
-    #[test]
-    fn title_match_outranks_body_match() {
+    #[tokio::test]
+    async fn title_match_outranks_body_match() {
         let (_dir, index) = setup();
         let title_hit = add(&index, "a.md", "A", "Widget design", "nothing here");
         add(
@@ -323,12 +491,12 @@ mod tests {
             "Other",
             "the widget appears in the body only",
         );
-        let response = search(&index, &query("widget")).unwrap();
+        let response = search(&index, &query("widget"), None).await.unwrap();
         assert_eq!(response.hits[0].id, title_hit);
     }
 
-    #[test]
-    fn quotes_and_operators_cannot_break_fts() {
+    #[tokio::test]
+    async fn quotes_and_operators_cannot_break_fts() {
         let (_dir, index) = setup();
         add(&index, "a.md", "A", "A", "alpha beta");
         for text in [
@@ -339,32 +507,34 @@ mod tests {
             "alpha AND",
             "^beta",
         ] {
-            let response = search(&index, &query(text)).expect("query does not error");
+            let response = search(&index, &query(text), None)
+                .await
+                .expect("query does not error");
             let _ = response;
         }
     }
 
-    #[test]
-    fn per_file_cap() {
+    #[tokio::test]
+    async fn per_file_cap() {
         let (_dir, index) = setup();
         for i in 0..5 {
             add(&index, "a.md", &format!("H{i}"), "T", "shared word");
         }
         add(&index, "b.md", "B", "T", "shared word");
-        let response = search(&index, &query("shared")).unwrap();
+        let response = search(&index, &query("shared"), None).await.unwrap();
         let from_a = response.hits.iter().filter(|h| h.path == "a.md").count();
         assert_eq!(from_a, 3);
     }
 
-    #[test]
-    fn current_section_skipped() {
+    #[tokio::test]
+    async fn current_section_skipped() {
         let (_dir, index) = setup();
         add(&index, "a.md", "Intro", "T", "target word");
         add(&index, "a.md", "Next", "T", "target word");
         let mut q = query("target");
         q.current_path = Some("a.md".into());
         q.heading_path = Some("Intro".into());
-        let response = search(&index, &q).unwrap();
+        let response = search(&index, &q, None).await.unwrap();
         assert!(response.hits.iter().all(|h| h.heading_path != "Intro"));
         assert!(response.hits.iter().any(|h| h.heading_path == "Next"));
     }
@@ -387,5 +557,84 @@ mod tests {
     #[test]
     fn cjk_run_is_one_term() {
         assert_eq!(terms("中文 测试 and more"), vec!["中文", "测试", "more"]);
+    }
+
+    fn add_vector(index: &Index, id: i64, hash: &str, vector: &[f32]) {
+        let bytes: Vec<u8> = vector.iter().flat_map(|v| v.to_le_bytes()).collect();
+        index
+            .conn
+            .execute(
+                "INSERT OR REPLACE INTO vectors (chunk_hash, model_digest, template_version, dim, data)
+                 VALUES (?1, 'model', 1, ?2, ?3)",
+                rusqlite::params![hash, vector.len() as u32, bytes],
+            )
+            .unwrap();
+        let _ = id;
+    }
+
+    #[tokio::test]
+    async fn semantic_only_hit_appears() {
+        let (_dir, index) = setup();
+        let a = add(&index, "a.md", "A", "A", "apples and oranges");
+        let b = add(&index, "b.md", "B", "B", "completely unrelated words");
+        // Hand-made vectors: query [1, 0] matches b only.
+        index
+            .conn
+            .execute("UPDATE chunks SET chunk_hash = 'ha' WHERE id = ?1", [a])
+            .unwrap();
+        index
+            .conn
+            .execute("UPDATE chunks SET chunk_hash = 'hb' WHERE id = ?1", [b])
+            .unwrap();
+        add_vector(&index, a, "ha", &[0.0, 1.0]);
+        add_vector(&index, b, "hb", &[1.0, 0.0]);
+        let matrix = vector_matrix(&index, "model", 1, 2).unwrap();
+        let ranked = rank_vector(&[1.0, 0.0], &matrix);
+        assert_eq!(ranked[0], b, "the semantic-only chunk ranks first");
+    }
+
+    #[tokio::test]
+    async fn linked_file_is_boosted() {
+        let (dir, index) = setup();
+        let root = dir.path().join("ws");
+        std::fs::create_dir_all(&root).unwrap();
+        for name in ["a.md", "b.md", "c.md"] {
+            std::fs::write(root.join(name), "shared word").unwrap();
+        }
+        std::fs::write(dir.path().join("outside.md"), "shared word").unwrap();
+        add(&index, "a.md", "A", "A", "shared word");
+        add(&index, "b.md", "B", "B", "shared word");
+        add(&index, "c.md", "C", "C", "shared word");
+        let mut q = query("shared");
+        q.workspace_root = root.to_string_lossy().to_string();
+        q.linked_paths = vec!["b.md".into()];
+        let response = search(&index, &q, None).await.unwrap();
+        let b = response
+            .hits
+            .iter()
+            .find(|h| h.path == "b.md")
+            .expect("b hit");
+        assert_eq!(b.ranks.link, Some(1));
+        let position = response.hits.iter().position(|h| h.path == "b.md").unwrap();
+        assert!(
+            position < response.hits.len() - 1,
+            "linked file ranks above the last"
+        );
+
+        let mut outside = query("shared");
+        outside.workspace_root = root.to_string_lossy().to_string();
+        outside.linked_paths = vec!["../outside.md".into()];
+        let plain = search(&index, &outside, None).await.unwrap();
+        assert!(plain.hits.iter().all(|h| h.ranks.link.is_none()));
+    }
+
+    #[tokio::test]
+    async fn no_active_set_gives_lexical_mode() {
+        let (_dir, index) = setup();
+        add(&index, "a.md", "A", "A", "alpha");
+        let response = search(&index, &query("alpha"), None).await.unwrap();
+        assert_eq!(response.mode, "lexical");
+        let empty = search(&index, &query("zzz"), None).await.unwrap();
+        assert_eq!(empty.mode, "lexical");
     }
 }

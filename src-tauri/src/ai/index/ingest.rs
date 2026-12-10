@@ -185,6 +185,7 @@ fn update_one(index: &Index, root: &Path, path: &Path) -> Result<(), IpcError> {
             )
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
     }
+    index.bump_revision()?;
     tx.commit()
         .map_err(|e| IpcError::new("index.query", e.to_string()))?;
     Ok(())

@@ -13,6 +13,8 @@ pub(crate) const SCHEMA_VERSION: i32 = 4;
 
 pub(crate) struct Index {
     pub(crate) conn: rusqlite::Connection,
+    /// The database file, part of the in-memory cache key in search.
+    pub(crate) path: std::path::PathBuf,
 }
 
 impl Index {
@@ -67,7 +69,31 @@ impl Index {
             conn
         };
 
-        Ok(Self { conn })
+        Ok(Self { conn, path: db })
+    }
+
+    /// Monotonic revision bumped by every index write; search caches on it.
+    pub(crate) fn revision(&self) -> i64 {
+        self.conn
+            .query_row(
+                "SELECT value FROM meta WHERE key = 'indexRevision'",
+                [],
+                |r| r.get::<_, String>(0),
+            )
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    }
+
+    pub(crate) fn bump_revision(&self) -> Result<(), IpcError> {
+        self.conn
+            .execute(
+                "INSERT INTO meta (key, value) VALUES ('indexRevision', '1')
+                 ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1",
+                [],
+            )
+            .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+        Ok(())
     }
 
     pub fn delete_file(&self, path: &str) -> Result<(), IpcError> {
@@ -90,6 +116,7 @@ impl Index {
         self.conn
             .execute("DELETE FROM files WHERE path = ?1", [path])
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+        self.bump_revision()?;
         tx.commit()
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
         Ok(())
@@ -421,19 +448,41 @@ pub(crate) async fn index_status(
 #[tauri::command]
 pub(crate) async fn ai_search(
     query: search::SearchQuery,
+    ai_state: tauri::State<'_, crate::ai::gateway::AiState>,
     app: tauri::AppHandle,
 ) -> Result<search::SearchResponse, IpcError> {
-    let dir = index_dir(&app, &query.workspace_root)?;
-    if !dir.join("index.db").exists() {
-        return Ok(search::SearchResponse {
-            hits: Vec::new(),
-            mode: "lexical".to_string(),
-            reranked: false,
+    let detected: Vec<(String, crate::ai::local::locality::RuntimeKind)> = ai_state
+        .detected
+        .lock()
+        .map(|map| map.iter().map(|(k, v)| (k.clone(), *v)).collect())
+        .unwrap_or_default();
+    let trusted_urls: Vec<String> = crate::ai::policy::app_policy(&app)
+        .trusted_local_urls
+        .clone();
+    let app_for_job = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = index_dir(&app_for_job, &query.workspace_root)?;
+        if !dir.join("index.db").exists() {
+            return Ok(search::SearchResponse {
+                hits: Vec::new(),
+                mode: "lexical".to_string(),
+                reranked: false,
+            });
+        }
+        let root = std::path::PathBuf::from(&query.workspace_root);
+        let index = Index::open(&dir, &root)?;
+        let target =
+            tauri::async_runtime::block_on(resolve_embedding_target(&detected, &trusted_urls));
+        let embedder = target.as_ref().map(|(runtime, model, _)| {
+            (
+                runtime.as_ref() as &dyn crate::ai::local::runtime::LocalRuntime,
+                model.as_str(),
+            )
         });
-    }
-    let root = std::path::PathBuf::from(&query.workspace_root);
-    let index = Index::open(&dir, &root)?;
-    search::search(&index, &query)
+        tauri::async_runtime::block_on(search::search(&index, &query, embedder))
+    })
+    .await
+    .map_err(|e| IpcError::new("index.query", e.to_string()))?
 }
 
 #[tauri::command]

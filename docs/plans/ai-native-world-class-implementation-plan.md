@@ -305,7 +305,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | I02.4 | Add the grounding selector to the inline bar | I05.1, G06.4 |
 | L06.1 | Embed text with per-model templates (done) | L08.2, L04.2 |
 | G03.4 | Embed pending chunks (done) | G03.2, L06.1, L08 |
-| G04.2 | Add vector and link lists | G04.1, G03.4 |
+| G04.2 | Add vector and link lists (done) | G04.1, G03.4 |
 | G04.3 | Add the optional reranker | G04.2, L09 |
 | G04.4 | Measure retrieval quality and latency | G04.2, Q02.3 |
 | L06.2 | Search images by text | L06.1, G01, G03, F06.4 |

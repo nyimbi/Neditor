@@ -117,6 +117,7 @@ pub(crate) async fn embed_pending(
                 )
                 .map_err(|e| IpcError::new("index.query", e.to_string()))?;
         }
+        index.bump_revision()?;
         tx.commit()
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
     }
@@ -176,6 +177,7 @@ pub(crate) async fn embed_pending(
             rusqlite::params![digest, version, dim],
         )
         .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+    index.bump_revision()?;
     tx.commit()
         .map_err(|e| IpcError::new("index.query", e.to_string()))?;
     Ok(Some(model.to_string()))
