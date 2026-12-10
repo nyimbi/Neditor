@@ -21,6 +21,7 @@ pub struct ModelFacts {
     pub remote_model: Option<String>,
     pub distributed: bool,
     pub thinking: bool,
+    pub tools: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

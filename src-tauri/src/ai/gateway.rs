@@ -7,9 +7,10 @@ use tokio_util::sync::CancellationToken;
 use crate::{
     ai::{
         errors, http, keys,
+        local::jobs::{HostQueue, Priority},
         providers::adapter_for,
         sse::Decoder,
-        types::{ApiKey, GenerateRequest, ProviderKind, StreamEvent},
+        types::{ApiKey, GenerateRequest, ProviderKind, Role, StreamEvent},
     },
     ipc_error::IpcError,
 };
@@ -20,6 +21,7 @@ use crate::{
 pub(crate) struct AiState {
     pub(crate) runs: Mutex<HashMap<String, CancellationToken>>,
     pub(crate) keys: Mutex<HashMap<String, String>>,
+    pub(crate) queue: HostQueue,
 }
 
 struct RunGuard<'a> {
@@ -211,6 +213,15 @@ pub(crate) async fn run(
 ) -> Result<(), IpcError> {
     let base = base_url(&request)?;
     enforce_egress(request.provider, &base, &request.model, policy).await?;
+    if request.provider == ProviderKind::Ollama && !request.tools.is_empty() {
+        let facts = crate::ai::local::client::ollama_facts(&base, &request.model).await;
+        if !facts.tools {
+            return Err(IpcError::new(
+                "ai.request",
+                format!("Model {} does not support tools.", request.model),
+            ));
+        }
+    }
     let mut attempt = 0u32;
     loop {
         let mut sent_output = false;
@@ -330,6 +341,14 @@ pub(crate) async fn ai_generate(
             user_trusts_url: crate::ai::policy::url_is_trusted(&stored, base.as_str()),
         }
     };
+    let priority = match request.role {
+        Some(Role::Embedding) | Some(Role::AssetEmbedding) => Priority::Background,
+        _ => Priority::Interactive,
+    };
+    let _permit = state
+        .queue
+        .acquire(base.host_str().unwrap_or(""), priority)
+        .await;
     run(
         request,
         key,
