@@ -9,6 +9,10 @@ export async function installTauriMock(page: Page): Promise<void> {
     const dialogSelections: Array<string | null> = [];
     const storeResources = new Map<number, Map<string, unknown>>();
     let callbackId = 1;
+    let aiEvents: unknown[] = [];
+    let aiRemoteBlocked = false;
+    let aiRemoteConsented = false;
+    let aiConsentRequests = 0;
     let storeId = 1;
 
     function hash(text: string) {
@@ -105,6 +109,26 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "plugin:dialog|confirm") return true;
       if (cmd === "plugin:dialog|message") return "Ok";
       if (cmd === "read_file") return readMockFile(args.path as string);
+      if (cmd === "ai_generate") {
+        if (aiRemoteBlocked && !aiRemoteConsented) {
+          throw { code: "ai.remoteBlocked", message: "Remote AI is not enabled.", retriable: false };
+        }
+        const serialized = args.onEvent;
+        const channelId =
+          typeof serialized === "string" && serialized.startsWith("__CHANNEL__:")
+            ? Number(serialized.slice("__CHANNEL__:".length))
+            : null;
+        const emit = channelId === null ? undefined : callbacks.get(channelId);
+        if (typeof emit === "function") {
+          for (const event of aiEvents) emit(event);
+        }
+        return null;
+      }
+      if (cmd === "ai_request_remote_consent") {
+        aiConsentRequests += 1;
+        aiRemoteConsented = true;
+        return true;
+      }
       if (cmd === "save_file") {
         const request = args.request as { path: string; text: string; expected_hash?: string | null };
         const path = normalizePath(request.path);
@@ -162,6 +186,16 @@ export async function installTauriMock(page: Page): Promise<void> {
       unregisterListener() {},
     };
     (window as unknown as { __NEDITOR_E2E__: unknown }).__NEDITOR_E2E__ = {
+      queueAiEvents(events: unknown[]) {
+        aiEvents = events;
+      },
+      setAiRemoteBlocked(value: boolean) {
+        aiRemoteBlocked = value;
+        aiRemoteConsented = false;
+      },
+      aiConsentRequestCount() {
+        return aiConsentRequests;
+      },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);
       },
