@@ -1,0 +1,27 @@
+{
+  "runId": "run-1",
+  "docPathHash": "abc123",
+  "at": "2026-12-10T00:00:00Z",
+  "promptVersion": 1,
+  "provider": "ollama",
+  "model": "llama3.1:8b",
+  "intent": "rewrite",
+  "scope": "selection",
+  "grounding": "free",
+  "parts": [
+    { "kind": "instruction", "tokens": 12, "truncated": false, "omitted": false },
+    { "kind": "target", "tokens": 100, "truncated": false, "omitted": false },
+    { "kind": "before", "tokens": 40, "truncated": true, "omitted": false },
+    { "kind": "after", "tokens": 0, "truncated": false, "omitted": true }
+  ],
+  "sources": [
+    { "id": "src-1", "kind": "document", "title": "Doc", "locator": "section/intro", "hash": "sha256:abc" }
+  ],
+  "usage": { "input": 100, "output": 50, "cacheRead": 0 },
+  "msToFirstToken": 42,
+  "msTotal": 123,
+  "outcome": "applied",
+  "hunks": { "accepted": 2, "rejected": 0, "conflicted": 0 },
+  "undoneWithin60s": false,
+  "feedback": "up"
+}
