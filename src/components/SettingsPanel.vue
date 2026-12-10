@@ -468,6 +468,7 @@
     <small>Rust refuses remote providers, cloud models behind loopback endpoints, and publishing sends while this is on.</small>
   </label>
 </section>
+<LocalModels :active="selectedConfigurationSection === 'ai'" />
 <!-- Ollama status + model catalog -->
 <template v-if="isOllamaProfile">
   <h3>Ollama status</h3>
@@ -1347,6 +1348,7 @@ import {
   databaseProfileSummary,
   databaseProfileWarnings,
 } from "../lib/databaseProfiles";
+import LocalModels from "./ai/LocalModels.vue";
 import type { OllamaHealthResult } from "../lib/ollamaModels.js";
 import { OLLAMA_MODEL_CATALOG, checkOllamaHealth, computeContextBudget } from "../lib/ollamaModels.js";
 

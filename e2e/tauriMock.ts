@@ -17,6 +17,9 @@ export async function installTauriMock(page: Page): Promise<void> {
     let aiRemoteBlocked = false;
     let aiRemoteConsented = false;
     let aiConsentRequests = 0;
+    let localModels: unknown[] | null = null;
+    let localModelsAvailable = true;
+    let localProbeHealth: unknown = { ok: true, error: null, output: null };
     let storeId = 1;
 
     function hash(text: string) {
@@ -147,6 +150,15 @@ export async function installTauriMock(page: Page): Promise<void> {
         cancel?.();
         return null;
       }
+      if (cmd === "ai_local_models") {
+        if (!localModelsAvailable) {
+          throw { code: "ai.network", message: "Connection refused", retriable: true };
+        }
+        return localModels ?? [];
+      }
+      if (cmd === "ai_probe_model") {
+        return localProbeHealth;
+      }
       if (cmd === "ai_request_remote_consent") {
         aiConsentRequests += 1;
         aiRemoteConsented = true;
@@ -229,6 +241,16 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       aiConsentRequestCount() {
         return aiConsentRequests;
+      },
+      queueLocalModels(models: unknown[]) {
+        localModels = models;
+        localModelsAvailable = true;
+      },
+      setLocalModelsAvailable(value: boolean) {
+        localModelsAvailable = value;
+      },
+      queueLocalProbeHealth(health: unknown) {
+        localProbeHealth = health;
       },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);
