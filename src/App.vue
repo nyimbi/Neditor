@@ -7214,7 +7214,7 @@ const commandToolbarDefinitions = [
 ];
 const toolbarCollapseRowDefinitions = [...commandToolbarDefinitions.map((row) => ({ id: row.id, label: row.label })), { id: "view", label: "View" }];
 const toolbarCollapseRowIds = toolbarCollapseRowDefinitions.map((row) => row.id);
-useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard, openAgentWorkspace, captureAgentMemoryFromCurrentDocument, insertAgentDocumentMemoryPack, startAiDocumentCreation, openDocumentWizardHub, openDocsLiveFromOutline, openDeepResearch, insertDeepResearchConflictReview, insertDeepResearchSourceQualityReview, insertDeepResearchAuditPacket, openAiPaste, openDocsLive, augmentSelectionOrContinueWriting, openDocsLiveHistory, appendLatestDocsLiveDraft, copyLatestDocsLiveDraft, insertLatestDocsLiveReviewPacket, copyLatestDocsLiveReviewPacket, commandQuery: () => commandQuery.value });
+useAppCommands({ openDocument, saveDocument, saveDocumentAs, renameDocument, duplicateDocument, runEditorCommand, selectAllEditorOccurrences, splitEditorSelectionIntoLineCursors, prepareForExport, openExportVisualQaDashboard, insertExportVisualQaReport, openPublishingHandoff, preparePublishingHandoff, copyPublishingPayload, copyPublishingContent, insertPublishingPreflightAudit, copyPublishingPreflightAudit, savePublishingDestinationProfile, exportDocument, exportDocumentAs, copyExportAsHtml, copyExportAsRichText, importCurrentDocumentToGoogleDocs, wrapSelection, setAllCommandToolbarsCollapsed, maximizeWritingSpace, restoreWritingSpace, togglePrintPreview, showToolbarRow, toolbarCollapseRows: toolbarCollapseRowDefinitions, applyReleaseMetadataScaffold, insertReleaseReadinessAudit, insertReleaseEvidenceDashboard, openAgentWorkspace, captureAgentMemoryFromCurrentDocument, insertAgentDocumentMemoryPack, startAiDocumentCreation, openDocumentWizardHub, openDocsLiveFromOutline, openDeepResearch, insertDeepResearchConflictReview, insertDeepResearchSourceQualityReview, insertDeepResearchAuditPacket, openAiPaste, openDocsLive, augmentSelectionOrContinueWriting, openDocsLiveHistory, appendLatestDocsLiveDraft, copyLatestDocsLiveDraft, insertLatestDocsLiveReviewPacket, copyLatestDocsLiveReviewPacket, commandQuery: () => commandQuery.value, openStartWorkspace, insertStartWorkspaceChecklist, openHelp, openGuidedDemo, openShowcaseDocument });
 const commandToolbarRows = computed<CommandToolbarRow[]>(() => {
   const byId = new Map(commandBarGroups.value.map((group) => [group.id, group]));
   return commandToolbarDefinitions.map((row) => ({
@@ -10528,22 +10528,6 @@ const commands = computed<CommandPaletteCommand[]>(() => [
     keywords: ["accessibility", "screen reader", "voiceover", "keyboard", "contrast", "reduced motion", "a11y"],
     run: () => openAccessibilityQaPanel(),
   },
-  { name: "Open Start Workspace", group: "Help", description: "Open setup, identity, wizards, Docs Live, templates, export, and CLI launch controls.", keywords: ["start", "onboarding", "setup", "launch"], run: () => openStartWorkspace() },
-  { name: "Insert Start Workspace checklist", group: "Help", description: "Insert the current onboarding and readiness checklist into the document.", keywords: ["start", "checklist", "readiness", "handoff"], run: () => insertStartWorkspaceChecklist() },
-  { name: "Open Help Center", group: "Help", run: () => openHelp() },
-  { name: "Start guided demo", group: "Help", run: () => openGuidedDemo() },
-  {
-    name: "Open capability showcase",
-    group: "Help",
-    description: "Open the packaged showcase document with real tables, equations, images, citations, includes, provenance, and export metadata.",
-    keywords: ["showcase", "demo document", "example document", "capability showcase", "screenshots"],
-    run: () => void openShowcaseDocument(),
-  },
-  { name: "Help: AI-first composition", group: "Help", run: () => openHelp("ai-first-composition") },
-  { name: "Help: Getting started", group: "Help", run: () => openHelp("getting-started") },
-  { name: "Help: Docs Live", group: "Help", run: () => openHelp("docs-live") },
-  { name: "Help: Export and publishing", group: "Help", run: () => openHelp("export-publishing") },
-  { name: "Help: Keyboard shortcuts", group: "Help", run: () => openHelp("keyboard-shortcuts") },
   { name: "Run transforms", group: "Transforms", run: () => void store.compileActive() },
   {
     name: "Install transform handlers",

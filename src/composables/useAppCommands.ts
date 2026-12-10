@@ -58,6 +58,11 @@ export interface AppCommandDependencies {
   insertLatestDocsLiveReviewPacket: () => void;
   copyLatestDocsLiveReviewPacket: () => Promise<void>;
   commandQuery: () => string;
+  openStartWorkspace: () => void;
+  insertStartWorkspaceChecklist: () => void;
+  openHelp: (topic?: string) => void;
+  openGuidedDemo: () => void;
+  openShowcaseDocument: () => Promise<void>;
 }
 
 function defineCommand(command: Omit<Command, "enabled">): Command {
@@ -739,6 +744,99 @@ export function useAppCommands(deps: AppCommandDependencies): void {
         category: "AI",
         keywords: ["paste", "chat"],
         run: () => void deps.openAiPaste(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.openStartWorkspace",
+        title: "Open Start Workspace",
+        category: "View",
+        description: "Open setup, identity, wizards, Docs Live, templates, export, and CLI launch controls.",
+        keywords: ["start", "onboarding", "setup", "launch", "workspace"],
+        run: () => deps.openStartWorkspace(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.insertStartChecklist",
+        title: "Insert Start Workspace checklist",
+        category: "View",
+        description: "Insert the current onboarding and readiness checklist into the document.",
+        keywords: ["start", "checklist", "onboarding", "readiness"],
+        run: () => deps.insertStartWorkspaceChecklist(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.openCenter",
+        title: "Open Help Center",
+        category: "View",
+        keywords: ["help", "documentation"],
+        run: () => deps.openHelp(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.startGuidedDemo",
+        title: "Start guided demo",
+        category: "View",
+        keywords: ["demo", "tour"],
+        run: () => deps.openGuidedDemo(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.openShowcase",
+        title: "Open capability showcase",
+        category: "View",
+        description: "Open the packaged showcase document with real tables, equations, images, citations, and export-ready structure.",
+        keywords: ["showcase", "demo document", "example document", "capability showcase", "screenshots"],
+        run: () => void deps.openShowcaseDocument(),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.aiFirstComposition",
+        title: "Help: AI-first composition",
+        category: "View",
+        keywords: ["help", "ai"],
+        run: () => deps.openHelp("ai-first-composition"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.gettingStarted",
+        title: "Help: Getting started",
+        category: "View",
+        keywords: ["help", "start"],
+        run: () => deps.openHelp("getting-started"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.docsLive",
+        title: "Help: Docs Live",
+        category: "View",
+        keywords: ["help", "docs live"],
+        run: () => deps.openHelp("docs-live"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.exportPublishing",
+        title: "Help: Export and publishing",
+        category: "View",
+        keywords: ["help", "export", "publishing"],
+        run: () => deps.openHelp("export-publishing"),
+      }),
+    ),
+    registerCommand(
+      defineCommand({
+        id: "help.keyboardShortcuts",
+        title: "Help: Keyboard shortcuts",
+        category: "View",
+        keywords: ["help", "keyboard", "shortcuts"],
+        run: () => deps.openHelp("keyboard-shortcuts"),
       }),
     ),
   ];
