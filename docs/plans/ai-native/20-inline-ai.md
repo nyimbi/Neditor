@@ -185,6 +185,7 @@ Parts never overlap: `before` and `after` are cut from the section text and `sec
   6. `maxOutputTokens` for every intent except `continue` is `min(8192, max(512, ceil(targetTokens * upper * 1.5)))`, with `upper = 2` where there is no guard.
 - **Tests:** `tests/ai-prompts.test.ts`: block order snapshot per intent; nonce redraw on collision; a target containing `</data-aaaaaaaa>` cannot close the real tag; `maxOutputTokens` bounds
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ### I03.2 Validate and neutralise model output
 - **Milestone:** M3
