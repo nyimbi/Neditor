@@ -1,6 +1,7 @@
 import type { AiCleanupOptions } from "../types.js";
 import type { AiProviderProfileId } from "./aiProviderPackages.js";
 import { normalizeAiSettings, type AiSettings } from "./ai/settings.js";
+import { normalizeModelRoles, type ModelRoles } from "./ai/modelRoles.js";
 import {
   normalizeBusinessProfile,
   normalizeCustomBusinessSnippets,
@@ -460,6 +461,7 @@ export interface PersistedWorkspace {
   brandProfileDefaults?: Partial<BrandProfileDefaults>;
   businessProfile?: Partial<BusinessProfile>;
   aiProviderDefaults?: Partial<AiProviderDefaults>;
+  modelRoles?: ModelRoles;
   googleIntegration?: Partial<GoogleIntegrationPreferences>;
   ttsPreferences?: Partial<TtsPreferences>;
   exportProfiles?: Partial<ExportProfile>[];
@@ -1389,6 +1391,7 @@ function normalizeWorkspaceRecord(raw: Record<string, unknown>): PersistedWorksp
   if (isRecord(raw.brandProfileDefaults)) migrated.brandProfileDefaults = normalizeBrandProfileDefaults(raw.brandProfileDefaults);
   migrated.businessProfile = normalizeBusinessProfile(raw.businessProfile);
   migrated.aiProviderDefaults = normalizeAiProviderDefaults(raw.aiProviderDefaults);
+  migrated.modelRoles = normalizeModelRoles(raw.modelRoles);
   migrated.googleIntegration = normalizeGoogleIntegrationPreferences(raw.googleIntegration);
   migrated.ttsPreferences = normalizeTtsPreferences(raw.ttsPreferences);
   const exportProfiles = normalizeExportProfiles(raw.exportProfiles);
