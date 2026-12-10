@@ -8,6 +8,7 @@ use crate::{
 
 pub(crate) mod anthropic;
 pub(crate) mod gemini;
+pub(crate) mod ollama;
 pub(crate) mod openai;
 pub(crate) mod openai_compat;
 
@@ -31,6 +32,7 @@ pub(crate) fn adapter_for(kind: ProviderKind) -> Result<Box<dyn ProviderAdapter>
         ProviderKind::OpenAi => Ok(Box::new(openai::OpenAiAdapter::new())),
         ProviderKind::OpenAiCompatible => Ok(Box::new(openai_compat::OpenAiCompatAdapter::new())),
         ProviderKind::Gemini => Ok(Box::new(gemini::GeminiAdapter::new())),
+        ProviderKind::Ollama => Ok(Box::new(ollama::OllamaAdapter::new())),
         other => Err(IpcError::new(
             "ai.request",
             format!("No provider adapter is available for {other:?} yet."),
