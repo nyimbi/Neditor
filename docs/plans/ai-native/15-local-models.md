@@ -505,6 +505,7 @@ A generic loopback endpoint can be a proxy to a cloud service, so its address pr
   1. Generic and LM Studio runtimes show the checkbox, calling `ai_set_url_trust` (which confirms natively). The gateway reads `trustedLocalUrls` for the exact base URL.
 - **Tests:** `e2e/ai-local-models.spec.ts`: unticked shows remote; ticked shows local; absent for Ollama
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-10
 
 ## L11 Image generation providers
 
