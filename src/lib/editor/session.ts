@@ -2,6 +2,7 @@ import {
   StateField,
   type ChangeSpec,
   type EditorState,
+  type StateEffect,
   type Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
@@ -19,6 +20,7 @@ export interface ApplySpec {
   userEvent: string;
   selection?: { anchor: number };
   isolate?: boolean;
+  effects?: readonly StateEffect<unknown>[];
 }
 
 export interface EditorSession {
@@ -40,6 +42,7 @@ export function transactionFor(spec: ApplySpec): TransactionSpec {
     changes: spec.changes,
     userEvent: spec.userEvent,
     selection: spec.selection,
+    effects: spec.effects,
     annotations: spec.isolate ? isolateHistory.of("full") : undefined,
   };
 }
