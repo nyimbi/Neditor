@@ -60,6 +60,7 @@ mod preview_themes;
 mod provenance;
 mod publish_send;
 mod readability;
+mod redaction;
 mod references;
 mod review;
 mod rfp_import;

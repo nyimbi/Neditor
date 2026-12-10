@@ -1,0 +1,62 @@
+[
+  {
+    "name": "inline",
+    "input": "Hello <!-- redact:start -->secret<!-- redact:end --> world.",
+    "remove": "Hello  world.",
+    "mask": "Hello [redacted] world."
+  },
+  {
+    "name": "whole lines",
+    "input": "Before\n<!-- redact:start -->\nsecret line\n<!-- redact:end -->\nAfter\n",
+    "remove": "Before\nAfter\n",
+    "mask": "Before\n[redacted]\nAfter\n"
+  },
+  {
+    "name": "nested",
+    "input": "a <!-- redact:start -->x<!-- redact:start -->y<!-- redact:end -->z<!-- redact:end --> b",
+    "remove": "a  b",
+    "mask": "a [redacted] b"
+  },
+  {
+    "name": "unmatched start",
+    "input": "keep <!-- redact:start -->gone forever",
+    "remove": "keep ",
+    "mask": "keep [redacted]"
+  },
+  {
+    "name": "unmatched end",
+    "input": "keep <!-- redact:end --> this",
+    "remove": "keep  this",
+    "mask": "keep [redacted] this"
+  },
+  {
+    "name": "inside a fence",
+    "input": "```\n<!-- redact:start -->\ncode secret\n<!-- redact:end -->\n```\n",
+    "remove": "```\n```\n",
+    "mask": "```\n[redacted]\n```\n"
+  },
+  {
+    "name": "table row",
+    "input": "| a | b |\n<!-- redact:start -->\n| secret | row |\n<!-- redact:end -->\n| c | d |\n",
+    "remove": "| a | b |\n| c | d |\n",
+    "mask": "| a | b |\n[redacted]\n| c | d |\n"
+  },
+  {
+    "name": "multibyte text",
+    "input": "café <!-- redact:start -->秘密<!-- redact:end --> fin",
+    "remove": "café  fin",
+    "mask": "café [redacted] fin"
+  },
+  {
+    "name": "no markers",
+    "input": "plain text",
+    "remove": "plain text",
+    "mask": "plain text"
+  },
+  {
+    "name": "marker spacing and other comments",
+    "input": "a <!-- other --> b <!--  redact:start  -->x<!--redact:end--> c",
+    "remove": "a <!-- other --> b  c",
+    "mask": "a <!-- other --> b [redacted] c"
+  }
+]
