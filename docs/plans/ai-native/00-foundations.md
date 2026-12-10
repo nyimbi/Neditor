@@ -414,3 +414,4 @@ export function runCommand(id: string, ctx: CommandContext): Promise<boolean>; /
   2. `rg "CommandPaletteCommand\[\]" src/App.vue` returns nothing.
 - **Tests:** `e2e/commands.spec.ts` stays green
 - **Accept:** `pnpm run gate` exits 0
+- **Done:** 2026-12-10
