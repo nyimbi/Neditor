@@ -176,7 +176,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | --- | --- | --- |
 | R01.1 | Define the request, event and HTTP types (done) | F02.4 |
 | L01.1 | Classify locality for address and Ollama facts (done) | R01.1 |
-| L01.2 | Fetch and cache Ollama model facts | L01.1 |
+| L01.2 | Fetch and cache Ollama model facts (done) | L01.1 |
 | L10.1 | Complete the classification table | L01.1 |
 | R01.2 | Decode SSE and NDJSON (done) | R01.1 |
 | R02.1 | Define ProviderAdapter and the OpenAI-compatible adapter (done) | R01.2 |

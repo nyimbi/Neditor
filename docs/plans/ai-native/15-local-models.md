@@ -46,6 +46,7 @@ pub fn classify_locality(url: &reqwest::Url, kind: RuntimeKind, facts: &ModelFac
   3. Never read or edit `~/.ollama/server.json`.
 - **Tests:** `#[cfg(test)]` in `client.rs` with `tiny_http`: remote fields parsed; second call inside 60 s sends no `/api/show`; changed digest refetches
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ## L02 Registry and health
 
