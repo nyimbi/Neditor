@@ -238,6 +238,7 @@ Parts never overlap: `before` and `after` are cut from the section text and `sec
   6. `cancel` calls `ai_cancel`, dispatches `cancel`, untracks. `regenerate` starts a new run on the current text. Pending proposals are never written to disk, because the document is untouched until apply.
 - **Tests:** `tests/ai-stream-buffer.test.ts`: batching interval; final flush; no flush after dispose. Interaction is covered by I05.2
 - **Accept:** `pnpm run test:unit` and `pnpm run check` pass
+- **Done:** 2026-12-10
 
 ## I05 Interaction
 
