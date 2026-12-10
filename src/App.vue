@@ -1704,7 +1704,7 @@ import Sidebar from "./components/Sidebar.vue";
 import EditorPane from "./components/EditorPane.vue";
 import InlineAiHost from "./components/ai/InlineAiHost.vue";
 import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
-import { reviewExtension } from "./components/ai/reviewExtension";
+import { reviewExtension } from "./components/ai/reviewExtension"; // eslint-disable-line
 import PreviewPane from "./components/PreviewPane.vue";
 import DocsLiveWizard from "./panels/DocsLiveWizard.vue";
 import AgentWorkspace from './panels/AgentWorkspace.vue';
@@ -1868,6 +1868,7 @@ import { SessionStates, docRevision } from "./lib/editor/session";
 import { trackedRanges } from "./lib/editor/trackedRanges";
 import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
+import { useAiCommands } from "./composables/useAiCommands";
 import { useAppCommands } from "./composables/useAppCommands";
 import { providerKindForProfile, useAiProvider } from "./composables/useAiProvider";
 import { toIpcError } from "./lib/ipc/error";
@@ -2586,6 +2587,8 @@ let editorView: EditorView | null = null;
 let secondaryEditorView: EditorView | null = null;
 const editorSessionStates = new SessionStates();
 const editorSession = useEditorSession({ views: () => editorViews(), states: editorSessionStates, docId: () => active.value.id, isOpen: (docId) => store.documents.some((document) => document.id === docId.replace(/:secondary$/, "")), settingExtensions: () => editorSettingExtensions() });
+const { aiRun: aiRunCommands } = useAiCommands({ session: editorSession, openSettings: () => { selectSidebarPanel("settings"); selectConfigurationSection("ai"); }, openHandoff: () => { buildAgentProviderPackage(); void copyAgentProviderPackage(); } });
+void aiRunCommands;
 let syncingEditorFromStore = false;
 const vimInputMode = ref<VimInputMode>("insert");
 const vimPendingOperator = ref<VimPendingOperator>("");
@@ -20974,7 +20977,6 @@ async function runCompare(): Promise<void> {
   }
 }
 
-
 async function checkDocLocked(): Promise<void> {
   const doc = active.value;
   if (!doc?.path) { docLocked.value = false; return; }
@@ -30700,8 +30702,6 @@ select:hover {
   background: rgba(17,24,33,0.88);
   border-bottom-color: rgba(41,56,74,0.4);
 }
-
-
 
 .app-shell.ui-mode-writer .editor-pane {
   border-right: none;
