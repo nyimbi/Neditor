@@ -83,6 +83,7 @@ mod webhooks;
 mod workspace_files;
 
 use ai::gateway::{ai_cancel, ai_generate, AiState};
+use ai::keys::{ai_delete_key, ai_has_key, ai_set_key};
 use ai_cleanup::cleanup_ai_paste;
 #[cfg(test)]
 use ai_cleanup::AiCleanupRequest;
@@ -249,6 +250,9 @@ pub fn run() {
             open_file,
             ai_generate,
             ai_cancel,
+            ai_set_key,
+            ai_delete_key,
+            ai_has_key,
             read_file,
             read_showcase_document,
             save_file_as,

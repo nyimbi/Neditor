@@ -6,7 +6,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::{
     ai::{
-        errors, http,
+        errors, http, keys,
         providers::adapter_for,
         sse::Decoder,
         types::{ApiKey, GenerateRequest, ProviderKind, StreamEvent},
@@ -19,6 +19,7 @@ use crate::{
 #[derive(Default)]
 pub(crate) struct AiState {
     pub(crate) runs: Mutex<HashMap<String, CancellationToken>>,
+    pub(crate) keys: Mutex<HashMap<String, String>>,
 }
 
 struct RunGuard<'a> {
@@ -77,9 +78,16 @@ fn cancelled() -> IpcError {
 }
 
 fn base_url(request: &GenerateRequest) -> Result<reqwest::Url, IpcError> {
-    let raw = match &request.endpoint {
-        Some(endpoint) if !endpoint.trim().is_empty() => endpoint.clone(),
-        _ => crate::ai::providers::default_base(request.provider)
+    resolve_base(request.provider, request.endpoint.as_deref())
+}
+
+pub(crate) fn resolve_base(
+    provider: ProviderKind,
+    endpoint: Option<&str>,
+) -> Result<reqwest::Url, IpcError> {
+    let raw = match endpoint {
+        Some(endpoint) if !endpoint.trim().is_empty() => endpoint.to_string(),
+        _ => crate::ai::providers::default_base(provider)
             .ok_or_else(|| IpcError::new("ai.request", "This provider needs an endpoint."))?
             .to_string(),
     };
@@ -240,6 +248,10 @@ pub(crate) async fn ai_generate(
 ) -> Result<(), IpcError> {
     let run_id = request.run_id.clone();
     let handle = begin_run(&state.runs, &run_id)?;
+    let key = {
+        let base = resolve_base(request.provider, request.endpoint.as_deref())?;
+        keys::lookup(state.inner(), &keys::account(request.provider, &base))
+    };
     run(
         request,
         None,
