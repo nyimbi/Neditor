@@ -202,6 +202,7 @@ Parts never overlap: `before` and `after` are cut from the section text and `sec
   6. Warning copy: `Citation removed: <key>`, `Footnote removed: <id>`, `Link removed: <url>`, `Directive removed: <text>`, `Number removed: <value>`, `New link added: <host>`, `Unclosed code block`, `Length is <ratio>x the original`, `Output was cut off`, `Blocked a new link or image the model added`.
 - **Tests:** `tests/ai-validate-output.test.ts`: one case per warning; each neutralised link form; an existing long-query link is left alone; fence stripping both ways
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-10
 
 ## I04 Proposals and apply
 

@@ -230,7 +230,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | S01.1 | Implement redact() in TypeScript and Rust (done) | F02 |
 | I02.2 | Build the context bundle (done) | I02.1, I01.1, S01.1, F04 |
 | I03.1 | Build prompts (done) | I02.2 |
-| I03.2 | Validate and neutralise model output | I03.1 |
+| I03.2 | Validate and neutralise model output (done) | I03.1 |
 | I04.2 | Run, stream, cancel and apply | I01.2, I03.2, I04.1, R01, R02, R03, R04, L01, L02, L03, L04, L10 |
 | I05.1 | Add the inline AI bar | I04.2, F06 |
 | I05.2 | Review hunks inline | I05.1 |
