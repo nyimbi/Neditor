@@ -264,6 +264,7 @@ pub fn default_base(kind: ProviderKind) -> Option<&'static str>;
   2. After output has arrived, return the error. The UI offers `Continue` (a new user turn quoting the partial output) or `Retry`; prompt and context are kept on every failure (spec 5.5).
 - **Tests:** `ai_gateway_tests.rs`: 529 then success; 3 failures give up; no retry after first text; cancel during backoff
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-10
 
 ## R04 Keys, consent, egress
 

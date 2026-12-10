@@ -187,7 +187,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | R02.3 | Add the OpenAI Responses and Gemini adapters (done) | R02.1 |
 | R02.4 | Add the Ollama adapter (done) | R02.1 |
 | R03.1 | Classify errors (done) | R01.3 |
-| R03.2 | Retry only before output starts | R03.1 |
+| R03.2 | Retry only before output starts (done) | R03.1 |
 | R04.1 | Store keys per host | R01.3 |
 | R04.2 | Add the egress policy and AiSettings | R04.1 |
 | R04.3 | Enforce locality and consent in the gateway | R04.2, L01.2, L10.1 |
