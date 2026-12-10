@@ -342,6 +342,7 @@ The mode is `AiSettings.grounding`, default `prefer`; I02.4 adds its selector to
   4. The model never writes a key or target; code maps source id to key.
 - **Tests:** `tests/grounding-render.test.ts`: bib key; footnote and relative path; collision; reuse
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### G06.4 Apply grounding modes to runs
 - **Milestone:** M5
