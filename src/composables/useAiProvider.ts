@@ -10,6 +10,10 @@ export interface GenerateTextInput {
   system: string;
   prompt: string;
   maxOutputTokens: number;
+  /** Override the saved provider defaults, for callers with their own settings. */
+  profileId?: string;
+  endpoint?: string | null;
+  model?: string;
 }
 
 export interface GenerateTextResult {
@@ -42,16 +46,19 @@ export function useAiProvider() {
     onDelta?: (delta: string) => void,
   ): Promise<GenerateTextResult> {
     const defaults = store.aiProviderDefaults;
-    const provider = providerKindForProfile(defaults.profileId);
+    const profileId = input.profileId ?? defaults.profileId;
+    const endpoint = input.endpoint ?? defaults.endpoint;
+    const model = input.model ?? defaults.model;
+    const provider = providerKindForProfile(profileId);
     if (!provider) {
       throw toIpcError({ code: "ai.request", message: "Choose an AI provider in Settings.", retriable: false });
     }
     const request: GenerateRequest = {
       runId: uuid7(),
       provider,
-      endpoint: defaults.endpoint || null,
+      endpoint: endpoint || null,
       workspaceRoot: store.workspaceRoot || null,
-      model: defaults.model || providerProfileById(defaults.profileId).model,
+      model: model || providerProfileById(profileId).model,
       system: input.system,
       user: [{ type: "text", text: input.prompt }],
       history: [],
@@ -84,7 +91,7 @@ export function useAiProvider() {
     } catch (error) {
       const ipc = toIpcError(error);
       if (ipc.code !== "ai.remoteBlocked") throw ipc;
-      const host = defaults.endpoint ? new URL(defaults.endpoint).host : "";
+      const host = endpoint ? new URL(endpoint).host : "";
       const approved = await invoke<boolean>("ai_request_remote_consent", {
         workspaceRoot: store.workspaceRoot || null,
         host,

@@ -1869,6 +1869,7 @@ import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
 import { useAppCommands } from "./composables/useAppCommands";
 import { providerKindForProfile, useAiProvider } from "./composables/useAiProvider";
+import { toIpcError } from "./lib/ipc/error";
 import { usePaletteCommands } from "./composables/usePaletteCommands";
 import { listCommands, runCommand as runRegisteredCommand, type Command } from "./lib/commands/registry";
 import {
@@ -8838,22 +8839,18 @@ async function runDeepResearchDocumentCreation() {
       deepResearchStatus.value = `Planning research query ${index}/${settings.iterations}`;
       let query = fallbackDeepResearchQuery(settings, deepResearchIterations.value);
       try {
-        const queryResult = await executeDirectAiProviderPrompt(
-          {
-            profileId: settings.providerProfileId,
-            endpoint: settings.endpoint,
-            model: settings.model,
-            keyEnv: settings.keyEnv,
-            systemPrompt: "You generate precise web search queries for document research. Return only the query text.",
-            userPrompt: deepResearchQueryPrompt(settings, deepResearchIterations.value),
-          },
-          agentProviderApiKey.value,
-          undefined,
-          runtimeOpts,
-        );
-        query = queryResult.markdown.replace(/^["'`]+|["'`]+$/g, "").split("\n")[0].trim() || query;
+        const queryResult = await useAiProvider().generateText({
+          system: "You generate precise web search queries for document research. Return only the query text.",
+          prompt: deepResearchQueryPrompt(settings, deepResearchIterations.value),
+          maxOutputTokens: 1024,
+          profileId: settings.providerProfileId,
+          endpoint: settings.endpoint,
+          model: settings.model,
+        });
+        query = queryResult.text.replace(/^["'`]+|["'`]+$/g, "").split("\n")[0].trim() || query;
       } catch (innerErr) {
-        if (innerErr instanceof ProviderFetchError && (innerErr.providerError.kind === "aborted" || innerErr.providerError.kind === "timeout")) throw innerErr;
+        const code = toIpcError(innerErr).code;
+        if (code === "ai.cancelled" || code === "ai.timeout") throw innerErr;
         query = fallbackDeepResearchQuery(settings, deepResearchIterations.value);
       }
       deepResearchStatus.value = `Searching ${settings.searchProvider}: ${query}`;
