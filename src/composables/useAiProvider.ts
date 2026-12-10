@@ -1,0 +1,100 @@
+import { invoke } from "@tauri-apps/api/core";
+import { providerProfileById } from "../lib/aiProviderPackages";
+import { uuid7 } from "../lib/ids";
+import { toIpcError } from "../lib/ipc/error";
+import type { GenerateRequest, ProviderKind, StopKind, StreamEvent } from "../lib/ipc/ai";
+import { useDocumentsStore } from "../stores/documents";
+import { aiStream } from "./useAiStream";
+
+export interface GenerateTextInput {
+  system: string;
+  prompt: string;
+  maxOutputTokens: number;
+}
+
+export interface GenerateTextResult {
+  text: string;
+  stop: StopKind;
+}
+
+/** The gateway provider behind each frontend provider profile. */
+export function providerKindForProfile(profileId: string): ProviderKind | null {
+  switch (profileId) {
+    case "anthropic-compatible":
+      return "anthropic";
+    case "gemini-compatible":
+      return "gemini";
+    case "ollama-local":
+      return "ollama";
+    case "openai-compatible":
+    case "local-http":
+      return "openaiCompatible";
+    default:
+      return null;
+  }
+}
+
+export function useAiProvider() {
+  const store = useDocumentsStore();
+
+  async function generateText(
+    input: GenerateTextInput,
+    onDelta?: (delta: string) => void,
+  ): Promise<GenerateTextResult> {
+    const defaults = store.aiProviderDefaults;
+    const provider = providerKindForProfile(defaults.profileId);
+    if (!provider) {
+      throw toIpcError({ code: "ai.request", message: "Choose an AI provider in Settings.", retriable: false });
+    }
+    const request: GenerateRequest = {
+      runId: uuid7(),
+      provider,
+      endpoint: defaults.endpoint || null,
+      workspaceRoot: store.workspaceRoot || null,
+      model: defaults.model || providerProfileById(defaults.profileId).model,
+      system: input.system,
+      user: [{ type: "text", text: input.prompt }],
+      history: [],
+      maxOutputTokens: input.maxOutputTokens,
+      contextTokens: null,
+      effort: "medium",
+      temperature: null,
+      raw: false,
+      jsonSchema: null,
+      tools: [],
+      timeoutIdleSecs: Math.min(Math.max(defaults.aiTimeoutSeconds || 60, 10), 600),
+    };
+    let text = "";
+    const outcome: { stop: StopKind } = { stop: "end" };
+    const collect = (event: StreamEvent) => {
+      if (event.type === "text") {
+        text += event.delta;
+        onDelta?.(event.delta);
+      } else if (event.type === "done") {
+        outcome.stop = event.stop;
+      }
+    };
+    const start = async () => {
+      text = "";
+      outcome.stop = "end";
+      await aiStream(request, collect).done;
+    };
+    try {
+      await start();
+    } catch (error) {
+      const ipc = toIpcError(error);
+      if (ipc.code !== "ai.remoteBlocked") throw ipc;
+      const host = defaults.endpoint ? new URL(defaults.endpoint).host : "";
+      const approved = await invoke<boolean>("ai_request_remote_consent", {
+        workspaceRoot: store.workspaceRoot || null,
+        host,
+      });
+      if (!approved) throw ipc;
+      await start();
+    }
+    if (outcome.stop === "refusal") text = "";
+    return { text, stop: outcome.stop };
+  }
+
+  return { generateText };
+}
