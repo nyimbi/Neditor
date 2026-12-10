@@ -19,7 +19,7 @@ pub fn create(conn: &rusqlite::Connection) -> Result<(), IpcError> {
          );
          CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
          CREATE INDEX IF NOT EXISTS chunks_hash ON chunks(chunk_hash);
-         CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(path UNINDEXED, content);
+         CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(path UNINDEXED, title, content);
          CREATE TABLE IF NOT EXISTS vectors (
              chunk_hash TEXT NOT NULL,
              model_digest TEXT NOT NULL,

@@ -185,6 +185,7 @@ Hit { id: i64, path: String, title: String, headingPath: String, startLine: u32,
   4. Diversify: at most 3 chunks per file; skip chunks of `current_path` whose heading path equals `heading_path`.
 - **Tests:** `#[cfg(test)]` in `search.rs`: title match outranks body match; quotes and operators in the query cannot break the FTS syntax; per-file cap; current section skipped; fusion arithmetic
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked ai::index::search` passes
+- **Done:** 2026-12-11
 
 ### G04.2 Add vector and link lists
 - **Milestone:** M5

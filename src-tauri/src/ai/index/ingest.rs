@@ -171,11 +171,17 @@ fn update_one(index: &Index, root: &Path, path: &Path) -> Result<(), IpcError> {
                 ],
             )
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
+        let id = index.conn.last_insert_rowid();
+        let (title, body) = chunk
+            .text
+            .split_once('\n')
+            .map(|(title, body)| (title, body))
+            .unwrap_or((chunk.text.as_str(), ""));
         index
             .conn
             .execute(
-                "INSERT INTO chunks_fts (path, content) VALUES (?1, ?2)",
-                rusqlite::params![rel, chunk.text],
+                "INSERT INTO chunks_fts (rowid, path, title, content) VALUES (?1, ?2, ?3, ?4)",
+                rusqlite::params![id, rel, title, body],
             )
             .map_err(|e| IpcError::new("index.query", e.to_string()))?;
     }

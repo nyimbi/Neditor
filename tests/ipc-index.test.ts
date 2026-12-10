@@ -32,3 +32,18 @@ test("the fixture round-trips without losing fields", () => {
     "running",
   ]);
 });
+
+test("the search fixture satisfies the TypeScript types", () => {
+  const { query, response } = fixture.search;
+  strictEqual(typeof query.query, "string");
+  strictEqual(query.rerank, false);
+  strictEqual(response.mode, "lexical");
+  strictEqual(response.reranked, false);
+  const hit = response.hits[0];
+  strictEqual(typeof hit.id, "number");
+  strictEqual(typeof hit.path, "string");
+  strictEqual(typeof hit.startLine, "number");
+  strictEqual(hit.ranks.lexical, 1);
+  strictEqual(hit.ranks.vector, null);
+  strictEqual(hit.ranks.link, null);
+});

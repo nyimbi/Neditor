@@ -288,7 +288,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G03.1 | Ingest a workspace incrementally (done) | G02.2 |
 | G03.2 | Run indexing in the background (done) | G03.1 |
 | G03.3 | Watch the workspace (done) | G03.2 |
-| G04.1 | Lexical search with rank fusion | G03.1 |
+| G04.1 | Lexical search with rank fusion (done) | G03.1 |
 | G05.1 | Model sources and select them for a run | G04.1, I02.2 |
 | G05.2 | Build the sources panel | G05.1, G03.2, I06, C06.5 |
 | G05.3 | Save a web page as a source | G05.2 |

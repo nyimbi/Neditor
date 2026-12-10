@@ -2,13 +2,14 @@ pub(crate) mod chunk;
 pub(crate) mod embed;
 pub(crate) mod ingest;
 pub(crate) mod schema;
+pub(crate) mod search;
 pub(crate) mod watch;
 
 use std::path::Path;
 
 use crate::ipc_error::IpcError;
 
-pub(crate) const SCHEMA_VERSION: i32 = 3;
+pub(crate) const SCHEMA_VERSION: i32 = 4;
 
 pub(crate) struct Index {
     pub(crate) conn: rusqlite::Connection,
@@ -418,6 +419,24 @@ pub(crate) async fn index_status(
 }
 
 #[tauri::command]
+pub(crate) async fn ai_search(
+    query: search::SearchQuery,
+    app: tauri::AppHandle,
+) -> Result<search::SearchResponse, IpcError> {
+    let dir = index_dir(&app, &query.workspace_root)?;
+    if !dir.join("index.db").exists() {
+        return Ok(search::SearchResponse {
+            hits: Vec::new(),
+            mode: "lexical".to_string(),
+            reranked: false,
+        });
+    }
+    let root = std::path::PathBuf::from(&query.workspace_root);
+    let index = Index::open(&dir, &root)?;
+    search::search(&index, &query)
+}
+
+#[tauri::command]
 pub(crate) fn index_cancel(
     workspace_root: String,
     jobs: tauri::State<'_, std::sync::Arc<IndexJobs>>,
@@ -437,6 +456,13 @@ mod tests {
     struct Fixture {
         progress: IndexProgress,
         status: IndexStatus,
+        search: SearchFixture,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct SearchFixture {
+        query: crate::ai::index::search::SearchQuery,
+        response: crate::ai::index::search::SearchResponse,
     }
 
     #[test]
@@ -453,6 +479,20 @@ mod tests {
         assert_eq!(fixture.status.embedding_model, None);
         assert!(!fixture.status.running);
         assert_eq!(fixture.status.last_error, None);
+    }
+
+    #[test]
+    fn search_fixture_parses_and_round_trips() {
+        let fixture: Fixture =
+            serde_json::from_str(include_str!("../../../../tests/fixtures/ipc/index.json"))
+                .expect("fixture parses");
+        assert_eq!(fixture.search.query.query, "rank fusion");
+        assert_eq!(fixture.search.response.mode, "lexical");
+        let round = serde_json::to_value(&fixture.search.response).unwrap();
+        let original: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../tests/fixtures/ipc/index.json"))
+                .unwrap();
+        assert_eq!(round, original["search"]["response"]);
     }
 
     #[test]
