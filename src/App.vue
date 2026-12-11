@@ -1715,7 +1715,8 @@ import AiCleanupModal from './panels/AiCleanupModal.vue';
 import TrustPromptModal from './panels/TrustPromptModal.vue';
 import PresentationMode from './panels/PresentationMode.vue';
 import "katex/dist/katex.min.css";
-import { mathMacrosFromMetadata, renderPreviewMath } from "./lib/math/render";
+import { usePreviewMath } from "./lib/math/preview";
+import { setReviewRangeTracker, useReviewStore } from "./stores/review";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { homeDir } from "@tauri-apps/api/path";
@@ -1867,7 +1868,7 @@ import {
 } from "./lib/citationSourceLibrary";
 import { createDebouncedTextCommit } from "./lib/debounce";
 import { SessionStates, docRevision } from "./lib/editor/session";
-import { trackedRanges } from "./lib/editor/trackedRanges";
+import { trackRange, trackedRanges } from "./lib/editor/trackedRanges";
 import { minimalChange, syncFromPeer } from "./lib/editor/sync";
 import { useEditorSession, type EditorSettingExtensions } from "./composables/useEditorSession";
 import { useAiCommands } from "./composables/useAiCommands";
@@ -3003,7 +3004,7 @@ async function refreshBacklinks(): Promise<void> {
 }
 
 watch(() => store.sidebar, (s) => { if (s === 'backlinks') refreshBacklinks(); });
-watch(() => store.activeId, () => { if (store.sidebar === 'backlinks') refreshBacklinks(); });
+watch(() => store.activeId, () => { if (store.sidebar === 'backlinks') refreshBacklinks(); setReviewRangeTracker((id, from, to) => editorView?.dispatch({ effects: trackRange.of({ id, from, to }) })); void review.syncActive({ id: store.activeId, path: store.activeDocument?.path ?? null, text: store.activeDocument?.text ?? "", blocks: store.activeDocument?.compile?.document_ast?.blocks }, store.workspaceRoot); });
 
 // ── Cross-document task aggregation ──────────────────────────────────────────
 const workspaceTasks = ref<Array<{
@@ -4755,8 +4756,8 @@ const previewDocumentLabel = computed(() => {
   const status = active.value.compile?.semantic.status || "draft";
   return `Rendered preview for ${title}, ${status}`;
 });
-const mathMacros = computed(() => mathMacrosFromMetadata(active.value.compile?.metadata));
-const mathDiagnostics = ref<PreviewDiagnosticItem[]>([]);
+const { mathDiagnostics, renderKatex } = usePreviewMath(previewPane, active);
+const review = useReviewStore();
 const previewDiagnostics = computed<PreviewDiagnosticItem[]>(() => {
   const diagnostics = [...(active.value.compile?.diagnostics || []), ...mathDiagnostics.value];
   return diagnostics
@@ -4770,13 +4771,6 @@ const previewDiagnostics = computed<PreviewDiagnosticItem[]>(() => {
 const previewHtmlWithDiagnostics = computed(() =>
   annotatePreviewSourceAnchors(inlinePreviewDiagnostics(active.value.compile?.html || "", previewDiagnostics.value)),
 );
-
-async function renderKatex(): Promise<void> {
-  await nextTick();
-  const container = previewPane.value?.querySelector<HTMLElement>(".preview-document");
-  if (!container) return;
-  mathDiagnostics.value = renderPreviewMath(container, mathMacros.value);
-}
 
 watch(previewHtmlWithDiagnostics, renderKatex);
 watch(

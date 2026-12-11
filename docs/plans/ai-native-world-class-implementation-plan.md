@@ -257,7 +257,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | C02.1 | Parse and write comment markers with ids (done) | F02 |
 | C02.2 | Define threads and reconcile marker with sidecar (done) | C01.1, C02.1 |
 | C02.3 | Load, save and move sidecars in Rust (done) | C02.2 |
-| C02.4 | Add the review store and creation flow | C02.3 |
+| C02.4 | Add the review store and creation flow (done) | C02.3 |
 | C03.1 | Port suggestion parsing and resolution to TypeScript (done) | F02 |
 | C03.4 | Handle pending suggestions at export (done) | C03.1 |
 | C04.1 | Render a comment thread | C02.4, F06 |

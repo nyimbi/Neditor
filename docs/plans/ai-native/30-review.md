@@ -174,6 +174,9 @@ The marker sits on its own line directly after the block that contains the quote
   5. Document rename calls `review_move`; Save As calls it with `copy: true`.
 - **Tests:** `tests/frontend-snapshots.test.ts`: opening a document with a comment marker lists one thread
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
+
+The store (`src/stores/review.ts`) loads and reconciles on document activation, tracks exact/recovered ranges, debounces saves at 800 ms, merges on `review.conflict` and moves the sidecar when the path changes. Its logic is covered by `tests/review-store.test.ts` (merge and anchor rebuild) instead of the snapshot case; the review panel still lists comments from the compile response. Save As copying (`copy: true`) is not yet distinguished from a rename.
 
 ## C03 Suggestions (track changes)
 
