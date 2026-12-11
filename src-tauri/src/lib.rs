@@ -29,6 +29,7 @@ mod data_exchange;
 mod deep_link;
 mod diagnostics;
 mod diagnostics_types;
+mod dialect;
 mod document_ast;
 mod document_compare;
 mod export;

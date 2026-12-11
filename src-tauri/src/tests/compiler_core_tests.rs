@@ -1857,3 +1857,42 @@ fn preview_keeps_an_explicit_heading_id() {
         response.html
     );
 }
+
+#[test]
+fn dialect_gating_changes_what_is_rendered() {
+    let commonmark = compile(CompileRequest {
+        text: "---\ndialect: commonmark\n---\n# T\n\n!include missing.md\n\nInline $x$ math.\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n"
+            .to_string(),
+        file_path: None,
+    });
+    assert!(commonmark.html.contains("!include missing.md"));
+    assert!(commonmark.html.contains("$x$"));
+    assert!(!commonmark.html.contains("<table"));
+    assert!(commonmark.include_graph.is_empty());
+
+    let gfm = compile(CompileRequest {
+        text: "---\ndialect: gfm\n---\n# T\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\nVisit https://example.com now.\n"
+            .to_string(),
+        file_path: None,
+    });
+    assert!(gfm.html.contains("<table"));
+    assert!(gfm
+        .html
+        .contains("<a href=\"https://example.com\">https://example.com</a>"));
+
+    let unknown = compile(CompileRequest {
+        text: "---\ndialect: klingon\n---\n# T\n".to_string(),
+        file_path: None,
+    });
+    assert!(unknown
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message.contains("Unknown Markdown dialect")));
+
+    let plain = compile(CompileRequest {
+        text: "# T\n\nHello".to_string(),
+        file_path: None,
+    });
+    assert!(plain.html.contains("<h1"));
+    assert!(plain.html.contains("Hello"));
+}

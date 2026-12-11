@@ -1,6 +1,6 @@
 use crate::{escape_html, SourceMapEntry};
 use pulldown_cmark::{
-    html, BlockQuoteKind, CodeBlockKind, CowStr, Event, HeadingLevel, Options, Parser, Tag,
+    html, BlockQuoteKind, CodeBlockKind, CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd,
 };
 use std::{collections::BTreeMap, collections::HashMap};
 
@@ -93,13 +93,9 @@ pub(crate) fn markdown_to_html(
     heading_anchors: &[&str],
     glossary: &BTreeMap<String, String>,
     source: &SourceContext,
+    dialect: crate::dialect::Dialect,
 ) -> String {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_FOOTNOTES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-    options.insert(Options::ENABLE_HEADING_ATTRIBUTES);
+    let options = dialect.parser_options();
     let starts = line_starts(markdown);
     let mut heading_index = 0usize;
     let mut footnote_numbers: HashMap<String, usize> = HashMap::new();
@@ -183,12 +179,104 @@ pub(crate) fn markdown_to_html(
             other => events.push(other),
         }
     }
+    let events = if dialect.autolinks() {
+        autolink_events(events)
+    } else {
+        events
+    };
     let mut html_output = String::new();
     html::push_html(&mut html_output, events.into_iter());
+    if !dialect.neditor_passes() {
+        return html_output;
+    }
     let html_with_glossary = annotate_glossary_terms(&html_output, glossary);
     // Convert [[Document links]] to clickable anchors
     let with_links = convert_wiki_links(&html_with_glossary);
     format_ai_source_blocks(&with_links)
+}
+
+/// Turn bare `http://`, `https://` and `www.` runs outside links and code
+/// into autolink events. A URL ends at whitespace or `<`; trailing
+/// `.,:;!?)` characters are excluded, except a `)` that balances a `(`.
+fn autolink_events(events: Vec<Event>) -> Vec<Event> {
+    let mut out = Vec::new();
+    let mut in_link = false;
+    for event in events {
+        match &event {
+            Event::Start(Tag::Link { .. }) => in_link = true,
+            Event::End(TagEnd::Link) => in_link = false,
+            Event::Text(text) if !in_link => {
+                for part in split_autolinks(text.as_ref()) {
+                    out.push(part);
+                }
+                continue;
+            }
+            _ => {}
+        }
+        out.push(event);
+    }
+    out
+}
+
+fn split_autolinks(text: &str) -> Vec<Event<'static>> {
+    let mut out: Vec<Event<'static>> = Vec::new();
+    let mut rest = text;
+    loop {
+        let next = ["https://", "http://", "www."]
+            .iter()
+            .filter_map(|prefix| rest.find(prefix))
+            .min();
+        let Some(position) = next else {
+            break;
+        };
+        let (before, candidate) = rest.split_at(position);
+        if !before.is_empty() {
+            out.push(Event::Text(CowStr::from(before.to_string())));
+        }
+        let end = candidate
+            .find(|c: char| c.is_whitespace() || c == '<')
+            .unwrap_or(candidate.len());
+        let run = &candidate[..end];
+        let mut cut = run.len();
+        loop {
+            let piece = &run[..cut];
+            match piece.chars().last() {
+                Some(')') => {
+                    if piece.matches(')').count() > piece.matches('(').count() {
+                        cut -= 1;
+                    } else {
+                        break;
+                    }
+                }
+                Some(c) if ".,:;!?".contains(c) => cut -= 1,
+                _ => break,
+            }
+        }
+        if cut == 0 {
+            out.push(Event::Text(CowStr::from(run[..1].to_string())));
+            rest = &candidate[1..];
+            continue;
+        }
+        let url = &run[..cut];
+        let destination = if url.starts_with("www.") {
+            format!("http://{url}")
+        } else {
+            url.to_string()
+        };
+        out.push(Event::Start(Tag::Link {
+            link_type: pulldown_cmark::LinkType::Autolink,
+            dest_url: CowStr::from(destination),
+            title: CowStr::from(""),
+            id: CowStr::from(""),
+        }));
+        out.push(Event::Text(CowStr::from(url.to_string())));
+        out.push(Event::End(TagEnd::Link));
+        rest = &candidate[cut..];
+    }
+    if !rest.is_empty() {
+        out.push(Event::Text(CowStr::from(rest.to_string())));
+    }
+    out
 }
 
 /// Remove the preview-only `data-source-*` attributes from tags, never from

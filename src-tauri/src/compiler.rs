@@ -141,20 +141,35 @@ fn compile_inner(
         .as_ref()
         .map(|path| path_to_string(path.as_path()))
         .unwrap_or_else(|| "untitled.md".to_string());
+    // The dialect comes from the root front matter before includes run, so a
+    // dialect can switch the include pass off. Front matter is parsed again
+    // after expansion, as before.
+    let mut early_diagnostics = Vec::new();
+    let (early_metadata, _, _) = parse_front_matter(
+        &request.text,
+        &mut early_diagnostics,
+        Some(root_file.clone()),
+    );
+    let dialect = crate::dialect::Dialect::from_metadata(&early_metadata, &mut diagnostics);
+    let enabled = dialect.neditor_passes();
     let mut visited = HashSet::new();
     let mut source_map = Vec::new();
     let mut generated_line_count = 0usize;
-    let source = expand_includes(
-        &request.text,
-        root_path.as_deref(),
-        &root_file,
-        0,
-        &mut visited,
-        &mut include_graph,
-        &mut source_map,
-        &mut generated_line_count,
-        &mut diagnostics,
-    );
+    let source = if enabled {
+        expand_includes(
+            &request.text,
+            root_path.as_deref(),
+            &root_file,
+            0,
+            &mut visited,
+            &mut include_graph,
+            &mut source_map,
+            &mut generated_line_count,
+            &mut diagnostics,
+        )
+    } else {
+        request.text.clone()
+    };
     let (source, mut source_map) = if redact_for_export {
         let redaction = crate::redaction::redact(&source, crate::redaction::RedactMode::Remove);
         let map = rebuild_source_map(&source_map, &redaction.line_origin);
@@ -187,36 +202,52 @@ fn compile_inner(
     }
     normalize_source_map_after_front_matter(&mut source_map, body_start_line);
     let mut calculation_context = HashMap::new();
-    let formula_graph = collect_calculations(
-        &body,
-        &mut calculation_context,
-        &source_map,
-        &mut diagnostics,
-    );
+    let formula_graph = if enabled {
+        collect_calculations(
+            &body,
+            &mut calculation_context,
+            &source_map,
+            &mut diagnostics,
+        )
+    } else {
+        Vec::new()
+    };
     let formula_edges = formula_dependency_edges(&formula_graph);
-    let interpolated = interpolate_variables(
-        &body,
-        &metadata,
-        &calculation_context,
-        &source_map,
-        &mut diagnostics,
-    );
+    let interpolated = if enabled {
+        interpolate_variables(
+            &body,
+            &metadata,
+            &calculation_context,
+            &source_map,
+            &mut diagnostics,
+        )
+    } else {
+        body.clone()
+    };
     let headings = extract_headings(&interpolated);
-    let bibliography = collect_bibliography(
-        &interpolated,
-        &metadata,
-        root_path.as_deref(),
-        Some(&source),
-        Some(&root_file),
-        &mut diagnostics,
-    );
+    let bibliography = if enabled {
+        collect_bibliography(
+            &interpolated,
+            &metadata,
+            root_path.as_deref(),
+            Some(&source),
+            Some(&root_file),
+            &mut diagnostics,
+        )
+    } else {
+        Vec::new()
+    };
     let duplicate_bibliography_keys = duplicate_bibliography_keys(&bibliography);
-    let glossary = collect_glossary(&interpolated);
+    let glossary = if enabled {
+        collect_glossary(&interpolated)
+    } else {
+        std::collections::BTreeMap::new()
+    };
     let citation_references = collect_citation_references(&interpolated);
     let citations = citation_keys_from_references(&citation_references);
     // CSL rendering is used when the style resolves and the engine is not
     // explicitly legacy; the native styles keep the old formatter.
-    let csl_style = if citations_csl::legacy_requested(options) {
+    let csl_style = if !enabled || citations_csl::legacy_requested(options) {
         None
     } else {
         citations_csl::resolve_style(citation_style(&metadata), root_path.as_deref())
@@ -233,79 +264,110 @@ fn compile_inner(
         )),
         _ => None,
     };
-    let labels = collect_labels(&interpolated, &headings, &source_map, &mut diagnostics);
-    let cross_references =
-        collect_cross_references(&interpolated, &labels, &source_map, &mut diagnostics);
-    let reference_markdown = render_cross_references(&interpolated, &cross_references);
-    let index_entries = collect_index_entries(&interpolated, &metadata, &headings, &glossary);
+    let labels = if enabled {
+        collect_labels(&interpolated, &headings, &source_map, &mut diagnostics)
+    } else {
+        Vec::new()
+    };
+    let cross_references = if enabled {
+        collect_cross_references(&interpolated, &labels, &source_map, &mut diagnostics)
+    } else {
+        Vec::new()
+    };
+    let reference_markdown = if enabled {
+        render_cross_references(&interpolated, &cross_references)
+    } else {
+        interpolated.clone()
+    };
+    let index_entries = if enabled {
+        collect_index_entries(&interpolated, &metadata, &headings, &glossary)
+    } else {
+        Vec::new()
+    };
     let index_terms = index_entries
         .iter()
         .map(|entry| entry.term.clone())
         .collect::<Vec<_>>();
-    let generated_figure_list_requested =
-        generated_section_marker_requested(&reference_markdown, "[LIST_OF_FIGURES]")
-            || figure_list_requested_from_metadata(&metadata);
-    let generated_table_list_requested =
-        generated_section_marker_requested(&reference_markdown, "[LIST_OF_TABLES]")
-            || table_list_requested_from_metadata(&metadata);
-    let generated_toc_requested = generated_section_marker_requested(&reference_markdown, "[TOC]")
-        || toc_requested_from_metadata(&metadata);
+    let generated_figure_list_requested = enabled
+        && (generated_section_marker_requested(&reference_markdown, "[LIST_OF_FIGURES]")
+            || figure_list_requested_from_metadata(&metadata));
+    let generated_table_list_requested = enabled
+        && (generated_section_marker_requested(&reference_markdown, "[LIST_OF_TABLES]")
+            || table_list_requested_from_metadata(&metadata));
+    let generated_toc_requested = enabled
+        && (generated_section_marker_requested(&reference_markdown, "[TOC]")
+            || toc_requested_from_metadata(&metadata));
     let generated_bibliography_requested =
-        generated_section_marker_requested(&reference_markdown, "[BIBLIOGRAPHY]");
-    let generated_index_requested =
-        generated_section_marker_requested(&reference_markdown, "[INDEX]")
-            || generated_index_section_requested(&metadata);
-    let generated_glossary_requested =
-        generated_section_marker_requested(&reference_markdown, "[GLOSSARY]")
-            || generated_glossary_section_requested(&metadata);
+        enabled && generated_section_marker_requested(&reference_markdown, "[BIBLIOGRAPHY]");
+    let generated_index_requested = enabled
+        && (generated_section_marker_requested(&reference_markdown, "[INDEX]")
+            || generated_index_section_requested(&metadata));
+    let generated_glossary_requested = enabled
+        && (generated_section_marker_requested(&reference_markdown, "[GLOSSARY]")
+            || generated_glossary_section_requested(&metadata));
     let layout_directives = collect_fence_bodies(&interpolated, "layout");
     let comments = collect_comments(&interpolated);
     let change_notes = collect_change_notes(&interpolated);
     let ai_sources = collect_ai_sources(&interpolated);
     let ai_assisted_sections = collect_ai_assisted_sections(&interpolated, &headings);
-    let with_toc = inject_generated_sections(
-        &reference_markdown,
-        &metadata,
-        &headings,
-        &index_entries,
-        &bibliography,
-        &glossary,
-        csl_rendered
-            .as_ref()
-            .map(|rendered| rendered.bibliography.as_slice()),
-    );
+    let with_toc = if enabled {
+        inject_generated_sections(
+            &reference_markdown,
+            &metadata,
+            &headings,
+            &index_entries,
+            &bibliography,
+            &glossary,
+            csl_rendered
+                .as_ref()
+                .map(|rendered| rendered.bibliography.as_slice()),
+        )
+    } else {
+        reference_markdown.clone()
+    };
     let index_marker_markdown = strip_index_markers(&with_toc);
     let transform_options =
         TransformExecutionOptions::from_compile_options(options, root_path.as_deref());
-    let (transformed_markdown, transform_artifacts) = apply_transforms(
-        &index_marker_markdown,
-        &source_map,
-        &transform_options,
-        &mut diagnostics,
-    );
-    let citation_markdown = match &csl_rendered {
-        Some(rendered) => {
-            let (markdown, missing) =
-                citations_csl::apply_citations(&transformed_markdown, &rendered.citations);
-            for bracket in missing {
-                diagnostics.push(diag(
-                    "warning",
-                    format!("Citation could not be rendered: {bracket}"),
-                    None,
-                    None,
-                    Some("Add the missing entry to the bibliography."),
-                ));
-            }
-            markdown
-        }
-        None => render_citations(
-            &transformed_markdown,
-            &bibliography,
-            citation_style(&metadata),
-        ),
+    let (transformed_markdown, transform_artifacts) = if enabled {
+        apply_transforms(
+            &index_marker_markdown,
+            &source_map,
+            &transform_options,
+            &mut diagnostics,
+        )
+    } else {
+        (index_marker_markdown.clone(), Vec::new())
     };
-    let table_formula_markdown =
-        evaluate_markdown_table_formulas(&citation_markdown, &mut diagnostics);
+    let citation_markdown = if !enabled {
+        transformed_markdown.clone()
+    } else {
+        match &csl_rendered {
+            Some(rendered) => {
+                let (markdown, missing) =
+                    citations_csl::apply_citations(&transformed_markdown, &rendered.citations);
+                for bracket in missing {
+                    diagnostics.push(diag(
+                        "warning",
+                        format!("Citation could not be rendered: {bracket}"),
+                        None,
+                        None,
+                        Some("Add the missing entry to the bibliography."),
+                    ));
+                }
+                markdown
+            }
+            None => render_citations(
+                &transformed_markdown,
+                &bibliography,
+                citation_style(&metadata),
+            ),
+        }
+    };
+    let table_formula_markdown = if enabled {
+        evaluate_markdown_table_formulas(&citation_markdown, &mut diagnostics)
+    } else {
+        citation_markdown.clone()
+    };
     validate_image_paths(
         &table_formula_markdown,
         root_path.as_deref(),
@@ -335,11 +397,31 @@ fn compile_inner(
         map: &source_map,
         files: &source_files,
     };
-    let footnote_markdown = render_footnotes(&table_formula_markdown);
-    let figure_markdown = render_figures(&footnote_markdown, &source_context, 1);
-    let equation_markdown = render_equations(&figure_markdown, &source_context, 1);
-    let callout_markdown = render_callouts(&equation_markdown, &source_context, 1);
-    let layout_markdown = render_layout_tokens(&callout_markdown, &source_context, 1);
+    let footnote_markdown = if enabled {
+        render_footnotes(&table_formula_markdown)
+    } else {
+        table_formula_markdown.clone()
+    };
+    let figure_markdown = if enabled {
+        render_figures(&footnote_markdown, &source_context, 1)
+    } else {
+        footnote_markdown.clone()
+    };
+    let equation_markdown = if enabled {
+        render_equations(&figure_markdown, &source_context, 1)
+    } else {
+        figure_markdown.clone()
+    };
+    let callout_markdown = if enabled {
+        render_callouts(&equation_markdown, &source_context, 1)
+    } else {
+        equation_markdown.clone()
+    };
+    let layout_markdown = if enabled {
+        render_layout_tokens(&callout_markdown, &source_context, 1)
+    } else {
+        callout_markdown.clone()
+    };
     let mut document_ast = build_document_ast(&layout_markdown);
     attach_source_ranges(&mut document_ast, |line, end_line| {
         ast_source_range_for_generated_lines(&source_map, line, end_line)
@@ -366,6 +448,7 @@ fn compile_inner(
         &heading_anchors,
         &glossary,
         &source_context,
+        dialect,
     );
     let title = metadata
         .get("title")

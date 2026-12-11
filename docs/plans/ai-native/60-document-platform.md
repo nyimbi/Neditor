@@ -39,6 +39,7 @@ Front matter key `dialect: commonmark | gfm | neditor`; absent means `neditor`. 
   5. For `Gfm` and `Neditor`, add `fn autolink_events(events)`: in `Event::Text` outside links and code, turn `http://`, `https://` and `www.` runs into link events. A URL ends at whitespace or `<`; trailing `.,:;!?)` characters are excluded, except a `)` that balances a `(` inside the URL.
 - **Tests:** `src-tauri/src/tests/compiler_core_tests.rs`: commonmark leaves `{{include x.md}}` and `$x$` literal; gfm renders a table and a bare URL; unknown dialect warns; no front matter renders as before
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-11
 
 ### P01.2 Render wiki links from parser events and match the editor grammar
 - **Milestone:** M7
