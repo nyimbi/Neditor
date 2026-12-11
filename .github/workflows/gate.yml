@@ -35,6 +35,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run gate
+      - run: pnpm run eval
         env:
           # Shared runners are too noisy for a 500 ms boot budget; it runs locally.
           NEDITOR_SKIP_BOOT_TIMING: "1"

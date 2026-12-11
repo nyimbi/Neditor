@@ -408,6 +408,9 @@ A change to `PROMPT_VERSION`, chunking or ranking includes before and after resu
   6. CI runs `pnpm run eval` (scripted): it proves cases parse, targets resolve and the pipeline runs.
 - **Tests:** the runner exits 1 on an unresolved quote and on a failing scripted check (record both in the pull request)
 - **Accept:** `pnpm run eval` reports 45 of 45 passing
+- **Done:** 2026-12-11
+
+Verified: `45 of 45 passing`; an unresolved quote prints `edit-001: target.quote not found` and exits 1; a failing scripted output reports `29 of 30 passing` and exits 1.
 
 ### Q02.4 Add judge scoring and measure its agreement
 - **Milestone:** M3

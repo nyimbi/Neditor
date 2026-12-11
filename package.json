@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "prepare:sidecars": "node scripts/prepare-ned-sidecar.mjs && node scripts/prepare-typst-sidecar.mjs",
+    "eval": "node scripts/tsc-large-stack.mjs -p tsconfig.test.json && node evals/run.mjs",
     "check": "vue-tsc --noEmit",
     "check:ai-roadmap": "node scripts/check-ai-first-roadmap.mjs",
     "check:ai-provider": "node scripts/check-ai-provider-evidence.mjs",

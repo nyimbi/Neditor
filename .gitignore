@@ -37,3 +37,4 @@ test-results
 
 # zvec-grep local workspace index
 .zvec-grep/
+evals/results/

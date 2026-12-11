@@ -232,6 +232,9 @@ export function sectionAt(state: EditorState, pos: number): Section | null; // d
   5. `id` is the slugs of the title path joined with `/`; duplicates get `~2`, `~3`. Slug: lowercase, NFKD, strip marks, runs of non letters and digits (`\p{L}\p{N}`) become `-`, trimmed.
 - **Tests:** `tests/editor-structure.test.ts`: fenced `#` is not a heading; setext headings; nested section ends; duplicate titles; front matter; non-Latin title
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
+
+The implementation and its 9 tests already existed; this records the completion.
 - **Done:** 2026-12-08
 
 ### F04.2 Add tracked ranges
