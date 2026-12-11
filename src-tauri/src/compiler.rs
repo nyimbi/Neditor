@@ -166,6 +166,8 @@ fn compile_inner(
         parse_front_matter(&source, &mut diagnostics, Some(root_file.clone()));
     merge_project_variables(&mut metadata, root_path.as_deref(), &mut diagnostics);
     apply_compile_options(&mut metadata, options);
+    let format_profile =
+        crate::format::resolve_format(&metadata, options, root_path.as_deref(), &mut diagnostics);
     let mut body = body;
     let data_source_markdown = render_front_matter_data_sources(
         &metadata,
@@ -513,6 +515,7 @@ fn compile_inner(
         formula_dependency_edges: formula_edges,
         transform_artifacts,
         export_manifest: manifest,
+        format: format_profile,
     }
 }
 

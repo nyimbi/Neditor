@@ -281,6 +281,7 @@ Built-in default: A4 portrait, 25.4 mm margins, one column; body 11 pt, line hei
   5. `CompileResponse` gains `format: FormatProfile`.
 - **Tests:** `src-tauri/src/tests/format_tests.rs`: each layer overrides the one below per leaf; legacy `layout.margins: wide` gives 31.75; path traversal in `formatProfile` is refused
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ### P06.2 Apply the profile to preview, HTML and EPUB
 - **Milestone:** M7

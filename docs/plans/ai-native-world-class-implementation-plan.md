@@ -348,7 +348,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P03.1 | Add golden fixtures and the equation export smoke test | P01, P02 |
 | P04.1 | Build the line-to-offset map (done) | F05 |
 | P04.2 | Drive both panes from the map | P04.1 |
-| P06.1 | Implement FormatProfile and resolve_format | none |
+| P06.1 | Implement FormatProfile and resolve_format (done) | none |
 | P06.2 | Apply the profile to preview, HTML and EPUB | P06.1 |
 | P06.3 | Write named DOCX styles | P06.1 |
 | P06.4 | Apply PPTX theme and add the CLI command | P06.1 |

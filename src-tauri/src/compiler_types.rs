@@ -42,6 +42,7 @@ pub(crate) struct CompileResponse {
     pub(crate) formula_dependency_edges: Vec<FormulaDependencyEdge>,
     pub(crate) transform_artifacts: Vec<TransformArtifact>,
     pub(crate) export_manifest: ExportManifest,
+    pub(crate) format: crate::format::FormatProfile,
 }
 
 #[derive(Debug, Serialize)]

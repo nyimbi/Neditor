@@ -1,0 +1,155 @@
+use super::*;
+use crate::format::{default_format_profile, resolve_format};
+
+fn resolve(
+    metadata: Value,
+    options: Option<&Value>,
+    root: Option<&Path>,
+) -> (crate::format::FormatProfile, Vec<String>) {
+    let mut diagnostics = Vec::new();
+    let profile = resolve_format(&metadata, options, root, &mut diagnostics);
+    let messages = diagnostics
+        .into_iter()
+        .map(|diagnostic| diagnostic.message)
+        .collect();
+    (profile, messages)
+}
+
+fn profile_dir(root: &Path) -> std::path::PathBuf {
+    let dir = root.join(".neditor").join("profiles");
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn each_layer_overrides_the_one_below_per_leaf() {
+    let workspace = tempfile::TempDir::new().unwrap();
+    let dir = profile_dir(workspace.path());
+    fs::write(
+        dir.join("default.json"),
+        r#"{"page":{"size":"Letter","columns":2},"styles":{"body":{"sizePt":12.0}}}"#,
+    )
+    .unwrap();
+    fs::write(
+        dir.join("brand.json"),
+        r##"{"page":{"size":"Legal"},"brand":{"primary":"#112233"}}"##,
+    )
+    .unwrap();
+    let metadata = json!({
+        "formatProfile": "brand",
+        "layout": { "pageSize": "A5", "margins": "wide" },
+        "brand": { "name": "Example Corp" },
+    });
+    let options = json!({
+        "format": {
+            "page": { "orientation": "landscape" },
+            "styles": { "body": { "color": "#ff0000" } }
+        }
+    });
+    let (profile, warnings) = resolve(metadata, Some(&options), Some(workspace.path()));
+    assert_eq!(warnings, Vec::<String>::new());
+    // front matter beats the named profile
+    assert_eq!(profile.page.size, "A5");
+    // the named profile beats the workspace default
+    assert_eq!(profile.brand.primary.as_deref(), Some("#112233"));
+    // the workspace default survives where nothing overrides it
+    assert_eq!(profile.page.columns, 2);
+    assert_eq!(profile.styles.body.size_pt, Some(12.0));
+    // legacy layout margins
+    assert_eq!(profile.page.margins_mm, [31.75, 31.75, 31.75, 31.75]);
+    // the export option wins at the leaf
+    assert_eq!(profile.page.orientation, "landscape");
+    assert_eq!(profile.styles.body.color.as_deref(), Some("#ff0000"));
+    // front matter brand
+    assert_eq!(profile.brand.name.as_deref(), Some("Example Corp"));
+}
+
+#[test]
+fn legacy_wide_margins_give_31_75() {
+    let (profile, warnings) = resolve(json!({ "layout": { "margins": "wide" } }), None, None);
+    assert_eq!(warnings, Vec::<String>::new());
+    assert_eq!(profile.page.margins_mm, [31.75, 31.75, 31.75, 31.75]);
+}
+
+#[test]
+fn normal_margins_give_25_4_and_numeric_margins_pass_through() {
+    let (profile, _) = resolve(json!({ "layout": { "margins": "normal" } }), None, None);
+    assert_eq!(profile.page.margins_mm, [25.4, 25.4, 25.4, 25.4]);
+    let (profile, _) = resolve(
+        json!({ "layout": { "margins": [10, 20, 30, 40] } }),
+        None,
+        None,
+    );
+    assert_eq!(profile.page.margins_mm, [10.0, 20.0, 30.0, 40.0]);
+}
+
+#[test]
+fn path_traversal_in_format_profile_is_refused() {
+    let workspace = tempfile::TempDir::new().unwrap();
+    profile_dir(workspace.path());
+    fs::write(
+        workspace.path().join("secret.json"),
+        r#"{"page":{"size":"Legal"}}"#,
+    )
+    .unwrap();
+    let (profile, warnings) = resolve(
+        json!({ "formatProfile": "../secret" }),
+        None,
+        Some(workspace.path()),
+    );
+    assert_eq!(profile.page.size, default_format_profile().page.size);
+    assert!(warnings
+        .iter()
+        .any(|w| w.contains("invalid format profile name")));
+}
+
+#[test]
+fn a_missing_named_profile_warns_and_is_skipped() {
+    let workspace = tempfile::TempDir::new().unwrap();
+    profile_dir(workspace.path());
+    let (profile, warnings) = resolve(
+        json!({ "formatProfile": "absent" }),
+        None,
+        Some(workspace.path()),
+    );
+    assert_eq!(profile.page.size, "A4");
+    assert!(warnings.iter().any(|w| w.contains("was not found")));
+}
+
+#[test]
+fn invalid_leaves_are_rejected_with_a_warning() {
+    let options = json!({
+        "format": {
+            "page": { "size": "A3", "columns": 3, "marginsMm": [1, 2] },
+            "styles": { "body": { "sizePt": 200.0, "color": "red" } },
+            "brand": { "primary": "#12345" }
+        }
+    });
+    let (profile, warnings) = resolve(json!({}), Some(&options), None);
+    let default = default_format_profile();
+    assert_eq!(profile.page.size, default.page.size);
+    assert_eq!(profile.page.columns, default.page.columns);
+    assert_eq!(profile.page.margins_mm, default.page.margins_mm);
+    assert_eq!(profile.styles.body.size_pt, default.styles.body.size_pt);
+    assert_eq!(profile.styles.body.color, None);
+    assert_eq!(profile.brand.primary, None);
+    assert!(warnings.len() >= 5, "{warnings:?}");
+}
+
+#[test]
+fn an_unknown_key_is_rejected_for_a_layer() {
+    let options = json!({ "format": { "page": { "size": "A4", "bogus": true } } });
+    let (profile, warnings) = resolve(json!({}), Some(&options), None);
+    assert_eq!(profile.page.size, "A4");
+    assert!(warnings.iter().any(|w| w.contains("export format option")));
+}
+
+#[test]
+fn the_compiler_response_carries_the_resolved_format() {
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\nlayout:\n  pageSize: Letter\n  margins: narrow\n---\n# T".to_string(),
+        file_path: None,
+    });
+    assert_eq!(response.format.page.size, "Letter");
+    assert_eq!(response.format.page.margins_mm, [12.7, 12.7, 12.7, 12.7]);
+}

@@ -36,6 +36,7 @@ mod export_media;
 mod filesystem;
 mod filesystem_watch;
 mod footnotes;
+mod format;
 mod front_matter;
 mod generated_sections;
 mod git;

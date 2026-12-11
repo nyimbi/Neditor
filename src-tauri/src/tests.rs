@@ -110,6 +110,7 @@ mod export_conformance_tests;
 mod export_option_tests;
 mod external_transform_tests;
 pub(crate) mod fake_runtime;
+mod format_tests;
 mod trust_store_tests;
 mod validation_tests;
 
