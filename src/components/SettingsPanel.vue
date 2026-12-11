@@ -380,6 +380,7 @@
 <label><input v-model="store.gitIntegration.warnOnDirtyExport" type="checkbox" /> Warn on dirty export</label>
 </section>
 <section v-show="selectedConfigurationSection === 'ai'" class="configuration-center-panel" aria-label="AI agents and voice configuration">
+<AiUsage />
 <h3>AI paste cleanup defaults</h3>
 <section class="agent-provider-panel" aria-label="LLM access defaults">
   <header>
@@ -1244,6 +1245,7 @@
 import { computed, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { useDocumentsStore } from "../stores/documents";
+import AiUsage from "./ai/AiUsage.vue";
 import {
   aiProviderProfiles,
   localAgentCliProfiles,

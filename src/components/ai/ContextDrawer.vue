@@ -20,26 +20,52 @@
         </label>
       </div>
     </div>
+    <div v-if="canGiveFeedback" class="context-drawer-feedback">
+      <button type="button" @click="sendFeedback('up')">Helpful</button>
+      <button type="button" @click="sendFeedback('down')">Not helpful</button>
+    </div>
     <button type="button" @click="rerun">Run again</button>
   </aside>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { invoke } from "@tauri-apps/api/core";
 import type { ContextPart, PartKind } from "../../lib/ai/context.js";
+import type { RunRecord } from "../../lib/ai/runRecord.js";
 
 const props = defineProps<{
   parts: ContextPart[];
   hasText: boolean;
+  /** The finished run, when one is known. */
+  record?: RunRecord | null;
 }>();
 
 const emit = defineEmits<{
   rerun: [excluded: PartKind[]];
   close: [];
+  feedback: [value: "up" | "down"];
 }>();
 
 const excluded = ref<Set<PartKind>>(new Set());
-void props;
+
+const canGiveFeedback = computed(() => {
+  const outcome = props.record?.outcome;
+  return Boolean(outcome) && outcome !== "cancelled" && outcome !== "error";
+});
+
+async function sendFeedback(value: "up" | "down") {
+  emit("feedback", value);
+  if (!props.record) return;
+  try {
+    await invoke("ai_record_run", {
+      record: { ...props.record, feedback: value },
+      docPath: null,
+    });
+  } catch {
+    // No backend: the emitted event still lets the parent react.
+  }
+}
 
 function partName(kind: PartKind): string {
   const names: Record<PartKind, string> = {

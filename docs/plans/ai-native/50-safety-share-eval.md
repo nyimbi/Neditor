@@ -443,6 +443,7 @@ Verified: `45 of 45 passing`; an unresolved quote prints `edit-001: target.quote
   3. Add `Helpful` and `Not helpful` buttons for a finished run in the drawer; they append the record with `feedback`.
 - **Tests:** `tests/ai-usage.test.ts`: each rate on a fixture; empty list gives dashes, not `NaN`
 - **Accept:** `pnpm run test:unit` and `pnpm run check` pass
+- **Done:** 2026-12-11
 
 ### Q02.6 Add the respond suite
 - **Milestone:** M4
