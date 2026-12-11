@@ -89,6 +89,9 @@ importers:
       '@types/katex':
         specifier: ^0.16.8
         version: 0.16.8
+      approx-string-match:
+        specifier: ^2.0.3
+        version: 2.0.3
       dompurify:
         specifier: ^3.5.1
         version: 3.5.1
@@ -782,6 +785,9 @@ packages:
   ansi-styles@6.2.3:
     resolution: {integrity: sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==}
     engines: {node: '>=12'}
+
+  approx-string-match@2.0.3:
+    resolution: {integrity: sha512-3rFkZhDYMbluZcqIRYAklW616hdz01ahW7WXic0L3cO4VF08FKdP+SINGimASccFsG733W+1gMH60CZNJWLOiA==}
 
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
@@ -1813,6 +1819,8 @@ snapshots:
       color-convert: 2.0.1
 
   ansi-styles@6.2.3: {}
+
+  approx-string-match@2.0.3: {}
 
   balanced-match@1.0.2: {}
 

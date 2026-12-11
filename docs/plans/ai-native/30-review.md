@@ -48,6 +48,7 @@ Selectors follow the W3C Web Annotation model. While a document is open, anchors
   10. No code path rewrites or drops the stored values of an orphaned or ambiguous anchor.
 - **Tests:** `tests/review-anchors.test.ts`: exact match; insert above; duplicate quote decided by context; tie decided by heading path; one-word edit recovers; deleted quote orphans; quote over 1000 chars; quote under 8 chars stores 64 chars of context
 - **Accept:** `pnpm run test:unit` passes the cases above
+- **Done:** 2026-12-11
 
 ### C01.2 Add the anchor corpus
 - **Milestone:** M4

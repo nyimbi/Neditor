@@ -56,6 +56,7 @@ dependency.
 | `@vue/test-utils` | `^2.4.11` | MIT | Vue component mounting for DOM snapshot tests | Dev-only | node:test lacks component mount primitives | Test-only; no runtime distribution |
 | `happy-dom` | `^20.11.2` | MIT | Lightweight DOM environment for node --test (faster than jsdom) | Dev-only | jsdom is heavier; headless Playwright overkill for unit tests | Test-only; no runtime distribution |
 | `dompurify` | `^3.5.1` | Apache-2.0 or MPL-2.0 | Sanitise compiled preview HTML before `v-html` | Bundled library | Hand-written HTML sanitising is unsafe | Removes scripts, handlers and dangerous URIs from untrusted document HTML |
+| `approx-string-match` | `^2.0.3` | MIT | Myers approximate string matching for review anchor recovery | Bundled library | Hand-written bit-parallel search is error prone | Searches local document text only |
 
 ## Rust Dependencies
 

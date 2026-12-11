@@ -252,7 +252,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 
 | Task | Title | After |
 | --- | --- | --- |
-| C01.1 | Create and resolve text anchors | F04 |
+| C01.1 | Create and resolve text anchors (done) | F04 |
 | C01.2 | Add the anchor corpus | C01.1 |
 | C02.1 | Parse and write comment markers with ids (done) | F02 |
 | C02.2 | Define threads and reconcile marker with sidecar | C01.1, C02.1 |
