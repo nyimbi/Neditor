@@ -242,6 +242,7 @@ A packet is a zip built from an include list: only files named by the options en
   5. `compare_documents` (`document_compare.rs`) stays. Replace its line LCS only in a later change, after fixtures show the same added and removed lines.
 - **Tests:** `tests/share-block-compare.test.ts`: moved, edited, inserted and deleted blocks; parity fixtures listing the same changed lines as `compare_documents` expects; HTML escaping
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### S04.3 Compare releases and git revisions in the UI
 - **Milestone:** M6
