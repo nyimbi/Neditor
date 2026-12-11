@@ -63,6 +63,7 @@ Redaction protects derived outputs only. The Markdown source, snapshots and git 
   6. Add a header comment: a new output path is added to this test in the same pull request. G03 and S02.3 add theirs.
 - **Tests:** `src-tauri/src/tests/redaction_tests.rs`: one test function per entry point so a failure names it
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked redaction` passes
+- **Done:** 2026-12-11
 
 ### S01.4 Add the redact selection command
 - **Milestone:** M3

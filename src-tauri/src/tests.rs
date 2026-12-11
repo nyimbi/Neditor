@@ -121,6 +121,7 @@ mod export_tests;
 
 mod media_export_tests;
 mod performance_tests;
+mod redaction_tests;
 mod review_provenance_tests;
 mod source_position_tests;
 

@@ -53,7 +53,11 @@ pub(crate) fn copy_export_as_rich_text(
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
-fn compile_to_html(document_source: String, document_path: Option<String>) -> String {
+pub(crate) fn compile_to_rtf(document_source: String, document_path: Option<String>) -> String {
+    html_to_rtf(&compile_to_html(document_source, document_path))
+}
+
+pub(crate) fn compile_to_html(document_source: String, document_path: Option<String>) -> String {
     let response = compile_for_export(
         CompileRequest {
             text: document_source,
