@@ -240,7 +240,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | I07.1 | Register AI commands (done) | I05.1, F06 |
 | Q01.2 | Add the injection corpus and system assertions (done) | I02.2, I03.2, I04.1 |
 | Q02.3 | Add the runner with the edit and continue suites (done) | Q02.1, Q02.2, I02.2, I03.2, F02 |
-| Q02.4 | Add judge scoring and measure its agreement | Q02.3 |
+| Q02.4 | Add judge scoring and measure its agreement (done) | Q02.3 |
 | Q02.5 | Show local AI usage metrics (done) | I06.2 |
 | S01.2 | Redact every Rust output path (done) | S01.1 |
 | S01.3 | Add the redaction canary over every export entry point (done) | S01.2 |

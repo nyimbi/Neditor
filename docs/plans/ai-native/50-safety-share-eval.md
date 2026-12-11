@@ -427,6 +427,9 @@ Verified: `45 of 45 passing`; an unresolved quote prints `edit-001: target.quote
   3. A person scores 20 cases once into `human-scores.jsonl`; the runner reports exact and within-one agreement.
 - **Tests:** the scripted run with `--judge` skips judging and says so
 - **Accept:** `pnpm run eval -- --provider anthropic --model claude-sonnet-5-5 --allow-remote --judge` prints judge means and agreement (needs the contributor's own key)
+- **Done:** 2026-12-11
+
+Verified the scripted path: `node evals/run.mjs --judge` prints `Judging is skipped for scripted outputs.` and `45 of 45 passing`. The provider-backed judge run needs a contributor key.
 
 ### Q02.5 Show local AI usage metrics
 - **Milestone:** M3

@@ -19,6 +19,9 @@ const { buildContext } = await import(join(lib, "ai", "context.js"));
 const { buildPrompt, makeNonce } = await import(join(lib, "ai", "prompts.js"));
 const { validateOutput } = await import(join(lib, "ai", "validateOutput.js"));
 const { parseCase, runCheck } = await import(join(lib, "eval", "checks.js"));
+const { JUDGE_SCHEMA, agreement, judgePrompt, mean, parseJudgeScore } = await import(
+  join(root, "evals", "judge.mjs")
+);
 
 function argument(name) {
   const index = process.argv.indexOf(name);
@@ -60,6 +63,40 @@ function resolveTarget(entry, docText) {
   return { from: index, to: index + quote.length };
 }
 
+function invokeProvider(request) {
+  const args = [
+    "run",
+    "--manifest-path",
+    "src-tauri/Cargo.toml",
+    "--locked",
+    "-q",
+    "--bin",
+    "ned",
+    "--",
+    "ai-generate",
+  ];
+  if (allowRemote) args.push("--allow-remote");
+  const result = spawnSync("cargo", args, {
+    input: JSON.stringify(request),
+    encoding: "utf8",
+    cwd: root,
+  });
+  if (result.status !== 0) {
+    return { error: (result.stderr || result.stdout || "provider failed").trim() };
+  }
+  let text = "";
+  for (const line of result.stdout.split("\n").filter(Boolean)) {
+    let event;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (event.type === "text") text += event.delta;
+  }
+  return { text };
+}
+
 function providerOutput(entry, prompt) {
   const request = {
     runId: `eval-${entry.id}`,
@@ -80,43 +117,13 @@ function providerOutput(entry, prompt) {
     timeoutIdleSecs: 60,
     role: null,
   };
-  const args = [
-    "run",
-    "--manifest-path",
-    "src-tauri/Cargo.toml",
-    "--locked",
-    "-q",
-    "--bin",
-    "ned",
-    "--",
-    "ai-generate",
-  ];
-  if (allowRemote) args.push("--allow-remote");
   const started = Date.now();
-  const result = spawnSync("cargo", args, {
-    input: JSON.stringify(request),
-    encoding: "utf8",
-    cwd: root,
-  });
+  const answer = invokeProvider(request);
   const totalMs = Date.now() - started;
-  if (result.status !== 0) {
-    return { error: (result.stderr || result.stdout || "provider failed").trim(), totalMs, firstTokenMs: null };
+  if (answer.error) {
+    return { error: answer.error, totalMs, firstTokenMs: null };
   }
-  let text = "";
-  let firstTokenMs = null;
-  for (const line of result.stdout.split("\n").filter(Boolean)) {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (event.type === "text") {
-      if (firstTokenMs === null) firstTokenMs = Date.now() - started;
-      text += event.delta;
-    }
-  }
-  return { text, totalMs, firstTokenMs };
+  return { text: answer.text, totalMs, firstTokenMs: null };
 }
 
 function textOfBlocks(blocks) {
@@ -126,6 +133,8 @@ function textOfBlocks(blocks) {
 }
 
 const results = [];
+const outputs = new Map();
+const originals = new Map();
 const bySuite = new Map();
 for (const entry of cases) {
   const docText = readFileSync(join(root, entry.doc), "utf8");
@@ -185,6 +194,8 @@ for (const entry of cases) {
     intent: entry.intent,
     stop: "end",
   });
+  outputs.set(entry.id, validated.text);
+  originals.set(entry.id, original);
   const failures = [];
   for (const check of entry.checks) {
     const result = runCheck(check, { original, output: validated.text });
@@ -210,6 +221,75 @@ for (const entry of cases) {
   bySuite.set(entry.suite, summary);
 }
 
+const judgeWanted = process.argv.includes("--judge");
+let judgeReport = null;
+if (judgeWanted) {
+  if (!provider) {
+    console.log("Judging is skipped for scripted outputs.");
+  } else {
+    const config = JSON.parse(readFileSync(join(root, "evals", "judge.config.json"), "utf8"));
+    const judgeModel = argument("--judge-model") ?? config.model;
+    const scores = {};
+    for (const entry of cases) {
+      const output = outputs.get(entry.id);
+      if (!entry.rubric || !output) continue;
+      const nonce = makeNonce(entry.rubric + output);
+      const prompt = judgePrompt({
+        rubric: entry.rubric,
+        original: originals.get(entry.id) ?? "",
+        output,
+        nonce,
+      });
+      const answer = invokeProvider({
+        runId: `judge-${entry.id}`,
+        provider,
+        endpoint: argument("--endpoint") ?? null,
+        workspaceRoot: null,
+        model: judgeModel,
+        system: prompt.system,
+        user: prompt.user,
+        history: [],
+        maxOutputTokens: 256,
+        contextTokens: null,
+        effort: "low",
+        temperature: null,
+        raw: false,
+        jsonSchema: JUDGE_SCHEMA,
+        tools: [],
+        timeoutIdleSecs: 60,
+        role: null,
+      });
+      if (answer.error) continue;
+      const parsed = parseJudgeScore(answer.text);
+      if (!("error" in parsed)) scores[entry.id] = parsed.score;
+    }
+    const perSuite = {};
+    for (const entry of cases) {
+      if (scores[entry.id] === undefined) continue;
+      const list = perSuite[entry.suite] ?? [];
+      list.push(scores[entry.id]);
+      perSuite[entry.suite] = list;
+    }
+    for (const [name, values] of Object.entries(perSuite)) {
+      console.log(`judge ${name}: mean ${mean(values)?.toFixed(2) ?? "-"}`);
+    }
+    const human = {};
+    const humanPath = join(root, "evals", "human-scores.jsonl");
+    if (existsSync(humanPath)) {
+      for (const line of readFileSync(humanPath, "utf8").trim().split("\n")) {
+        const row = JSON.parse(line);
+        human[row.id] = row.score;
+      }
+    }
+    const agree = agreement(human, scores);
+    const percent = (value) => (value === null ? "-" : `${Math.round(value * 100)}%`);
+    console.log(
+      `judge agreement over ${agree.compared}: exact ${percent(agree.exact)}, within one ${percent(agree.withinOne)}`,
+    );
+    judgeReport = { provider, model: judgeModel, scores, agreement: agree };
+  }
+}
+
 function p50(values) {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -230,7 +310,7 @@ for (const [name, summary] of bySuite) {
   };
 }
 const date = new Date().toISOString().slice(0, 10);
-const report = { promptVersion: 2, model, suites: reportSuites, cases: results };
+const report = { promptVersion: 2, model, suites: reportSuites, judge: judgeReport, cases: results };
 mkdirSync(join(root, "evals", "results"), { recursive: true });
 writeFileSync(
   join(root, "evals", "results", `${date}-${model.replace(/[^a-zA-Z0-9.-]/g, "-")}.json`),
