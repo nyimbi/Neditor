@@ -314,3 +314,35 @@ mod tests {
         }
     }
 }
+
+/// Rewrite suggestion markers as tracked-change text: deleted text as
+/// `~~text~~` and inserted text as `[+text+]`.
+pub(crate) fn redline_suggestions(document: String) -> String {
+    let mut result = document;
+    for (open, end, wrap) in [
+        (SUGGEST_DELETE_OPEN, END_DELETE, "delete"),
+        (SUGGEST_INSERT_OPEN, END_INSERT, "insert"),
+    ] {
+        loop {
+            let Some(start) = result.find(open) else {
+                break;
+            };
+            let Some(close) = result[start..].find(SUGGEST_CLOSE) else {
+                break;
+            };
+            let content_start = start + close + SUGGEST_CLOSE.len();
+            let Some(content_end) = result[content_start..].find(end) else {
+                break;
+            };
+            let content = result[content_start..content_start + content_end].to_string();
+            let full_end = content_start + content_end + end.len();
+            let replacement = if wrap == "delete" {
+                format!("~~{content}~~")
+            } else {
+                format!("[+{content}+]")
+            };
+            result.replace_range(start..full_end, &replacement);
+        }
+    }
+    result
+}

@@ -2075,3 +2075,42 @@ fn assert_readiness_contains(report: &ExportReadinessReport, expected: &str) {
         report.manifest.diagnostics
     );
 }
+
+#[test]
+fn suggestions_are_resolved_before_export() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let text = "---\ntitle: T\n---\n# T\n\nKeep <!--suggest-delete:abc123 author:Ada at:2026-->old<!--/suggest-delete--> and <!--suggest-insert:def456 author:Ada at:2026-->new<!--/suggest-insert--> end.\n";
+    let export = |options: Value| {
+        let output = dir.path().join(format!("out-{}.html", options));
+        let response = export_document(ExportRequest {
+            text: text.to_string(),
+            file_path: None,
+            target: "html".to_string(),
+            output_path: path_to_string(&output),
+            options: json!({ "warnOnDirtyGit": false })
+                .as_object()
+                .map(|_| options)
+                .unwrap_or(json!({})),
+        })
+        .expect("export");
+        (
+            response,
+            fs::read_to_string(&output).unwrap_or_default(),
+            output,
+        )
+    };
+
+    let (response, html, _) = export(json!({ "warnOnDirtyGit": false }));
+    assert!(html.contains("Keep old and"), "the deleted text is kept");
+    assert!(!html.contains("new"), "the inserted text is rejected");
+    assert!(!html.contains("suggest-delete"));
+    assert!(response
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message.contains("2 pending suggestions")));
+
+    let (_response, redline, _) =
+        export(json!({ "warnOnDirtyGit": false, "suggestions": "redline" }));
+    assert!(redline.contains("<del>old</del>"), "{redline}");
+    assert!(redline.contains("[+new+]"), "{redline}");
+}

@@ -87,14 +87,35 @@ pub(crate) struct ExportReadinessReport {
 #[tauri::command]
 pub(crate) fn export_document(request: ExportRequest) -> Result<ExportResponse, String> {
     let file_path = request.file_path.clone();
+    // Tracked changes are resolved before the export compiles.
+    let pending = crate::track_changes::list_suggestions(request.text.clone()).len();
+    let suggestion_mode = request
+        .options
+        .get("suggestions")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("reject");
+    let text = if suggestion_mode == "redline" {
+        crate::track_changes::redline_suggestions(request.text)
+    } else {
+        crate::track_changes::reject_all_suggestions(request.text)
+    };
     let compile_response = compile_for_export(
         CompileRequest {
-            text: request.text,
+            text,
             file_path: request.file_path,
         },
         &request.options,
     );
     let mut compile_response = compile_response;
+    if pending > 0 {
+        compile_response.diagnostics.push(diag(
+            "warning",
+            format!("{pending} pending suggestions"),
+            None,
+            None,
+            Some("Accept or reject them, or export with suggestions: redline."),
+        ));
+    }
     let rendered = RenderedAssets::from_options(&request.options);
     if !compile_response.semantic.math.is_empty() && rendered.is_empty() {
         compile_response.diagnostics.push(diag(

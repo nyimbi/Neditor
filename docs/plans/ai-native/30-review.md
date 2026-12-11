@@ -255,6 +255,7 @@ One review model for AI and human edits. AI proposals (I04) are ephemeral. A kep
   3. Add a `warning` diagnostic `N pending suggestions` to the export response. C05 turns pending suggestions into a readiness blocker; it does not block the export command.
 - **Tests:** `export_command_tests.rs`: default export holds original text and no markers; redline shows both; warning present
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked export_command` passes
+- **Done:** 2026-12-11
 
 ## C04 Threads UI
 
