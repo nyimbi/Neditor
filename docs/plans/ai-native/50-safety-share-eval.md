@@ -46,6 +46,7 @@ Redaction protects derived outputs only. The Markdown source, snapshots and git 
   5. `fire_webhook` sends no document body and is unchanged. `inspect` and `quality` CLI reports and `prepare_for_export` stay unredacted: they are local diagnostics.
 - **Tests:** covered by S01.3; existing export tests stay green
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-11
 
 ### S01.3 Add the redaction canary over every export entry point
 - **Milestone:** M3

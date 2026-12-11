@@ -1,5 +1,5 @@
 use crate::{
-    compile_with_options,
+    compile_for_export, compile_with_options,
     compiler_support::supported_citation_style,
     compiler_types::{
         export_progress_steps, export_readiness_summary, ExportProgressStep,
@@ -86,7 +86,7 @@ pub(crate) struct ExportReadinessReport {
 #[tauri::command]
 pub(crate) fn export_document(request: ExportRequest) -> Result<ExportResponse, String> {
     let file_path = request.file_path.clone();
-    let compile_response = compile_with_options(
+    let compile_response = compile_for_export(
         CompileRequest {
             text: request.text,
             file_path: request.file_path,
@@ -263,7 +263,7 @@ pub(crate) fn prepare_google_docs_live_import(
     request: GoogleDocsLiveImportRequest,
 ) -> Result<GoogleDocsLiveImportPreparation, String> {
     let file_path = request.file_path.clone();
-    let mut response = compile_with_options(
+    let mut response = compile_for_export(
         CompileRequest {
             text: request.text,
             file_path,

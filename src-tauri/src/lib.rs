@@ -117,8 +117,8 @@ use cli_ipc::{cli_queue_file_path, drain_cli_open_queue, register_instance};
 use clipboard_export::{copy_export_as_html, copy_export_as_rich_text};
 #[cfg(test)]
 use compiler::compile;
-pub(crate) use compiler::compile_with_options;
 use compiler::{compile_document, compile_document_with_options, run_transform};
+pub(crate) use compiler::{compile_for_export, compile_with_options};
 pub(crate) use compiler_types::{
     CompileRequest, CompileResponse, ExportManifest, Heading, IncludeEdge, SourceMapEntry,
 };

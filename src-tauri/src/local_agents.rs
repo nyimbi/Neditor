@@ -84,7 +84,11 @@ pub(crate) fn prepare_local_agent_handoff(
         "Unsupported local agent profile. Choose Claude Code, Codex, OpenCode, or Google Antigravity."
             .to_string()
     })?;
-    let prompt = request.prompt_markdown.trim();
+    let prompt = crate::redaction::redact(
+        request.prompt_markdown.trim(),
+        crate::redaction::RedactMode::Remove,
+    )
+    .text;
     if prompt.is_empty() {
         return Err("Cannot prepare an empty local agent handoff.".to_string());
     }
@@ -101,7 +105,7 @@ pub(crate) fn prepare_local_agent_handoff(
     let handoff_path = handoff_dir.join(agent_file_name(spec.profile_id, &timestamp, "prompt"));
     let response_path = handoff_dir.join(agent_file_name(spec.profile_id, &timestamp, "response"));
     let response_path_text = path_to_string(&response_path);
-    let handoff_markdown = local_agent_handoff_markdown(spec, prompt, &response_path_text);
+    let handoff_markdown = local_agent_handoff_markdown(spec, &prompt, &response_path_text);
     fs::write(&handoff_path, handoff_markdown.as_bytes()).map_err(|err| {
         format!(
             "Cannot write local agent handoff {}: {err}",

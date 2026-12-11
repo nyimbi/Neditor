@@ -97,14 +97,43 @@ pub(crate) fn run_transform(name: String, body: String) -> Result<TransformArtif
 }
 
 pub(crate) fn compile(request: CompileRequest) -> CompileResponse {
-    compile_inner(request, None)
+    compile_inner(request, None, false)
 }
 
 pub(crate) fn compile_with_options(request: CompileRequest, options: &Value) -> CompileResponse {
-    compile_inner(request, Some(options))
+    compile_inner(request, Some(options), false)
 }
 
-fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileResponse {
+/// Compile for an output that leaves the app: redacted spans are removed
+/// after includes are expanded, so a span may cross includes. Preview and
+/// diagnostics keep using `compile`/`compile_with_options` and show the
+/// source.
+pub(crate) fn compile_for_export(request: CompileRequest, options: &Value) -> CompileResponse {
+    compile_inner(request, Some(options), true)
+}
+
+fn rebuild_source_map(entries: &[SourceMapEntry], line_origin: &[usize]) -> Vec<SourceMapEntry> {
+    let mut out = Vec::new();
+    for (output_index, origin) in line_origin.iter().enumerate() {
+        for entry in entries
+            .iter()
+            .filter(|entry| entry.generated_line == origin + 1)
+        {
+            out.push(SourceMapEntry {
+                generated_line: output_index + 1,
+                source_file: entry.source_file.clone(),
+                source_line: entry.source_line,
+            });
+        }
+    }
+    out
+}
+
+fn compile_inner(
+    request: CompileRequest,
+    options: Option<&Value>,
+    redact_for_export: bool,
+) -> CompileResponse {
     let mut diagnostics = Vec::new();
     let mut include_graph = Vec::new();
     let root_path = request.file_path.as_deref().map(PathBuf::from);
@@ -126,6 +155,13 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
         &mut generated_line_count,
         &mut diagnostics,
     );
+    let (source, mut source_map) = if redact_for_export {
+        let redaction = crate::redaction::redact(&source, crate::redaction::RedactMode::Remove);
+        let map = rebuild_source_map(&source_map, &redaction.line_origin);
+        (redaction.text, map)
+    } else {
+        (source, source_map)
+    };
     let (mut metadata, body, body_start_line) =
         parse_front_matter(&source, &mut diagnostics, Some(root_file.clone()));
     merge_project_variables(&mut metadata, root_path.as_deref(), &mut diagnostics);
@@ -138,6 +174,11 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
         &mut include_graph,
         &mut diagnostics,
     );
+    let data_source_markdown = if redact_for_export {
+        crate::redaction::redact(&data_source_markdown, crate::redaction::RedactMode::Remove).text
+    } else {
+        data_source_markdown
+    };
     if !data_source_markdown.is_empty() {
         body.push_str("\n\n");
         body.push_str(&data_source_markdown);

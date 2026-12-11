@@ -139,7 +139,9 @@ pub(crate) fn import_spreadsheet_table(
 pub(crate) fn export_markdown_tables(
     request: ExportMarkdownTablesRequest,
 ) -> Result<ExportMarkdownTablesResponse, String> {
-    let tables = extract_markdown_tables(&request.markdown);
+    let markdown =
+        crate::redaction::redact(&request.markdown, crate::redaction::RedactMode::Remove).text;
+    let tables = extract_markdown_tables(&markdown);
     if tables.is_empty() {
         return Err("No Markdown tables were found to export.".to_string());
     }

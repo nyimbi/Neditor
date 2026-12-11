@@ -7,7 +7,7 @@
 ///   minimal pure-Rust HTML→RTF pass, then writes RTF + plain-text fallback.
 ///   On macOS uses osascript to set RTF clipboard type. Other platforms fall
 ///   back to plain text.
-use crate::{compile_with_options, export::render_full_html, CompileRequest};
+use crate::{compile_for_export, export::render_full_html, CompileRequest};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -54,7 +54,7 @@ pub(crate) fn copy_export_as_rich_text(
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
 fn compile_to_html(document_source: String, document_path: Option<String>) -> String {
-    let response = compile_with_options(
+    let response = compile_for_export(
         CompileRequest {
             text: document_source,
             file_path: document_path,

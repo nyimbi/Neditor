@@ -152,6 +152,14 @@ fn collect_bundle_includes(manifest: &ExportManifest) -> Vec<BundleInclude> {
         .iter()
         .filter_map(|included| {
             let bytes = fs::read(&included.path).ok()?;
+            // Include files are read from disk again; redact before they
+            // enter the bundle.
+            let bytes = match String::from_utf8(bytes) {
+                Ok(text) => crate::redaction::redact(&text, crate::redaction::RedactMode::Remove)
+                    .text
+                    .into_bytes(),
+                Err(error) => error.into_bytes(),
+            };
             Some(BundleInclude {
                 source_path: included.path.clone(),
                 bundle_path: format!("includes/{}", safe_bundle_path(&included.path)),

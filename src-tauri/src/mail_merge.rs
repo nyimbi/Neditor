@@ -115,6 +115,7 @@ pub(crate) fn run_mail_merge(request: MailMergeRequest) -> Result<MailMergeResul
 
     let template =
         fs::read_to_string(&template_path).map_err(|e| format!("Cannot read template: {e}"))?;
+    let template = crate::redaction::redact(&template, crate::redaction::RedactMode::Remove).text;
     let data_path = PathBuf::from(&data_path_safe);
     let ext = data_path
         .extension()

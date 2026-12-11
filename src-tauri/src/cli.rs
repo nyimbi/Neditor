@@ -3,7 +3,7 @@ use crate::{
         download_citation_source, list_citation_sources, search_citation_sources,
         CitationDownloadRequest, CitationSearchRequest, CitationSourceLibraryRequest,
     },
-    compile_with_options,
+    compile_for_export, compile_with_options,
     export_commands::{
         export_document, prepare_for_export, ExportReadinessReport, ExportRequest,
         PrepareExportRequest,
@@ -744,7 +744,7 @@ pub(crate) fn run_serve_mode(port: u16) {
                         let text = req["text"].as_str().unwrap_or("").to_string();
                         let file_path = req["file_path"].as_str().map(String::from);
                         let compile_req = crate::compiler_types::CompileRequest { text, file_path };
-                        let result = crate::compile_with_options(compile_req, &Default::default());
+                        let result = crate::compile_for_export(compile_req, &Default::default());
                         let json = serde_json::to_string(&result).unwrap_or_default();
                         Response::from_string(json).with_header(
                             Header::from_bytes("Content-Type", "application/json").unwrap(),
@@ -1410,7 +1410,7 @@ fn run_publish_command(args: &[String], stdin_text: Option<&str>) -> Result<CliO
     options_object.insert("includeManifest".to_string(), Value::Bool(true));
     let options = Value::Object(options_object);
 
-    let response = compile_with_options(
+    let response = compile_for_export(
         CompileRequest {
             text: text.clone(),
             file_path: file_path.clone(),

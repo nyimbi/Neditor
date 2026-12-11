@@ -242,7 +242,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | Q02.3 | Add the runner with the edit and continue suites | Q02.1, Q02.2, I02.2, I03.2, F02 |
 | Q02.4 | Add judge scoring and measure its agreement | Q02.3 |
 | Q02.5 | Show local AI usage metrics | I06.2 |
-| S01.2 | Redact every Rust output path | S01.1 |
+| S01.2 | Redact every Rust output path (done) | S01.1 |
 | S01.3 | Add the redaction canary over every export entry point | S01.2 |
 | S01.4 | Add the redact selection command | S01.1, F04, F06 |
 | I07.2 | Run the M3 demo and turn inline AI on | I05.4, I06.2, I07.1, S01, Q01, Q02.3 |
