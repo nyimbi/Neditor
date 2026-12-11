@@ -129,6 +129,8 @@ pub(crate) enum DocumentBlock {
     List {
         ordered: bool,
         items: Vec<String>,
+        /// Nesting level per item from leading indentation; other exporters ignore it.
+        levels: Vec<u8>,
         line: usize,
         end_line: usize,
         source: Option<AstSourceRange>,
@@ -1063,6 +1065,9 @@ fn parse_ast_list(lines: &[&str], index: usize) -> Option<(DocumentBlock, usize)
     }
     let (ordered, first_item) = parse_ast_list_item(lines.get(index)?.trim())?;
     let mut items = vec![first_item];
+    let mut levels = vec![0u8];
+    // Indentation stack: a deeper indent than the previous item is one level down.
+    let mut indents: Vec<usize> = vec![lines[index].len() - lines[index].trim_start().len()];
     let mut next_index = index + 1;
     while next_index < lines.len() {
         let Some((candidate_ordered, item)) = parse_ast_list_item(lines[next_index].trim()) else {
@@ -1071,6 +1076,14 @@ fn parse_ast_list(lines: &[&str], index: usize) -> Option<(DocumentBlock, usize)
         if candidate_ordered != ordered {
             break;
         }
+        let indent = lines[next_index].len() - lines[next_index].trim_start().len();
+        while indents.len() > 1 && indent < *indents.last().expect("indent") {
+            indents.pop();
+        }
+        if indent > *indents.last().expect("indent") {
+            indents.push(indent);
+        }
+        levels.push((indents.len() - 1) as u8);
         items.push(item);
         next_index += 1;
     }
@@ -1078,6 +1091,7 @@ fn parse_ast_list(lines: &[&str], index: usize) -> Option<(DocumentBlock, usize)
         DocumentBlock::List {
             ordered,
             items,
+            levels,
             line: index + 1,
             end_line: next_index,
             source: None,

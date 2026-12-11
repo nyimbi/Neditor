@@ -118,6 +118,7 @@ mod table_tests;
 
 mod transform_install_tests;
 mod transform_tests;
+mod typst_tests;
 
 mod export_tests;
 

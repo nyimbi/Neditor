@@ -487,6 +487,7 @@ Verified on aarch64 macOS: `typst 0.15.1 (9dfd3a08)` at 45,029,488 bytes; a corr
   3. `write_typst(response, format, assets) -> TypstSource`; implement `typst_string` and the Heading, Paragraph, List, TaskList, BlockQuote, CodeBlock, Layout, Callout, Footnotes, ReviewComment, ChangeNote, AiSource and RawHtml rows. `I` is plain `#S(text)` until P08.3. The match has no wildcard arm.
 - **Tests:** `src-tauri/src/tests/typst_tests.rs`: expected source per block row; `typst_string` round trips quotes, backslashes, newlines and U+0007
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ### P08.3 Write inline content
 - **Milestone:** M7

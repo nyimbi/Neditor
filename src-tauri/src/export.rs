@@ -38,6 +38,9 @@ pub(crate) use docx::render_docx_bytes;
 mod latex;
 pub(crate) use latex::render_latex_bytes;
 
+mod typst;
+pub(crate) use typst::{typst_string, write_typst, write_typst_blocks, TypstSource};
+
 mod pptx;
 pub(crate) use pptx::render_pptx_bytes;
 
