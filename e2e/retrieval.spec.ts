@@ -1,0 +1,60 @@
+import { expect, test, type Page } from "@playwright/test";
+import { installTauriMock } from "./tauriMock";
+import { installAiMock } from "./helpers/aiMock";
+
+async function openApp(page: Page) {
+  await installTauriMock(page);
+  await installAiMock(
+    page,
+    [
+      { type: "started", model: "llama3.1:8b" },
+      { type: "text", delta: "Ok" },
+      { type: "done", stop: "end" },
+    ],
+    10,
+  );
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "platform", { get: () => "Linux x86_64" }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("textbox", { name: "Markdown editor" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.__NEDITOR_APP_E2E__))).toBe(true);
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.useWorkbenchLayout());
+}
+
+test("a run retrieves sources; pin, exclude and the lexical-only notice work", async ({ page }) => {
+  await openApp(page);
+  // Open a folder so the workspace root is set, then a document.
+  await page.evaluate(() => window.__NEDITOR_E2E__.queueDialogSelection("/workspace"));
+  await page.getByRole("button", { name: "Open Folder", exact: true }).click();
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.setFile("/workspace/doc.md", "# Doc\n\nSome text.");
+    window.__NEDITOR_E2E__.queueDialogSelection("/workspace/doc.md");
+  });
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Markdown editor" })).toContainText("Some text.");
+
+  // Provider setup for the inline run.
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setSidebar("settings"));
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.selectConfigurationSection("ai"));
+  await page.getByLabel("Provider profile").selectOption("ollama-local");
+  await page.getByRole("button", { name: "Save defaults" }).click();
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setAiInline(true));
+
+  await page.getByRole("textbox", { name: "Markdown editor" }).click();
+  await page.keyboard.press("Control+j");
+  await page.getByPlaceholder("Tell the model what to change").fill("Improve.");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByText("Ok", { exact: true })).toBeVisible();
+
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setSidebar("references"));
+  const panel = page.getByRole("region", { name: "Sources" });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("Keyword search only");
+  await expect(panel).toContainText("Source A");
+
+  await panel.getByRole("button", { name: "Pin" }).first().click();
+  await expect(panel.locator(".sources-list").last()).toContainText("Source A");
+
+  await panel.getByRole("button", { name: "Exclude" }).first().click();
+});

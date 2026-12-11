@@ -1,4 +1,6 @@
 import { defineStore } from "pinia";
+import type { Source } from "../lib/grounding/sources.js";
+import type { IndexStatus } from "../lib/ipc/index.js";
 
 const STORAGE_KEY = "neditor.sources";
 
@@ -7,6 +9,12 @@ interface Persisted {
   pins: Record<string, string[]>;
   /** Excluded source hashes per document id. */
   excluded: Record<string, string[]>;
+}
+
+interface SearchResult {
+  used: Source[];
+  omitted: Source[];
+  status: IndexStatus | null;
 }
 
 function load(): Persisted {
@@ -34,10 +42,13 @@ function persist(state: Persisted): void {
  * Source pins and exclusions, persisted per document in local storage.
  */
 export const useSourcesStore = defineStore("sources", {
-  state: (): Persisted => load(),
+  state: (): Persisted & { lastSearch: SearchResult | null } => ({
+    ...load(),
+    lastSearch: null,
+  }),
   actions: {
     persist() {
-      persist(this.$state);
+      persist({ pins: this.pins, excluded: this.excluded });
     },
     pin(docId: string, hash: string) {
       const list = this.pins[docId] ?? [];
@@ -60,6 +71,9 @@ export const useSourcesStore = defineStore("sources", {
       const list = this.excluded[docId] ?? [];
       this.excluded = { ...this.excluded, [docId]: list.filter((h) => h !== hash) };
       this.persist();
+    },
+    setSearchResult(result: SearchResult) {
+      this.lastSearch = result;
     },
     pinsFor(docId: string): string[] {
       return this.pins[docId] ?? [];

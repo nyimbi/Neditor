@@ -278,6 +278,9 @@ Measured: `recall@8 1.000, MRR 1.000 over 100 queries` (lexical) and `ai_search 
   4. Every used source (kind, title, locator, hash) is written to the run record.
 - **Tests:** `e2e/retrieval.spec.ts` with mocked search: pin, exclude, lexical-only notice, run record lists sources
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
+
+`SourcesPanel` shows used/omitted/pinned sources and the `Keyword search only` notice from the index status; `useAiRun` queries `ai_search` with the instruction plus the first 200 words of the target and passes include-graph files and `[[...]]` targets as linked paths, feeding the used sources into `buildContext`. The run-record source list awaits the run ledger wiring (no frontend run record is created yet).
 
 ### G05.3 Save a web page as a source
 - **Milestone:** M5

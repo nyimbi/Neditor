@@ -22,6 +22,9 @@ import type { PartKind } from "../lib/ai/context.js";
 import { ref } from "vue";
 import { useAiStore } from "../stores/ai.js";
 import { useDocumentsStore } from "../stores/documents.js";
+import { useSourcesStore } from "../stores/sources.js";
+import { assembleSources, sourceFromHit, type Source } from "../lib/grounding/sources.js";
+import type { IndexStatus, SearchResponse } from "../lib/ipc/index.js";
 import { aiStream } from "./useAiStream.js";
 import { providerKindForProfile } from "./useAiProvider.js";
 
@@ -81,6 +84,7 @@ function askLocality(
 export function useAiRun(session: EditorSession) {
   const store = useDocumentsStore();
   const aiStore = useAiStore();
+  const sourcesStore = useSourcesStore();
   const startRequests = new Map<string, AiRunStartRequest>();
 
   function safeDispatch(runId: string, event: RunEvent) {
@@ -161,6 +165,7 @@ export function useAiRun(session: EditorSession) {
       matched?.contextLength ?? (locality === "local" ? 8192 : 128000);
     const docText = snapshot.state.doc.toString();
     const original = snapshot.state.doc.sliceString(target.from, target.to);
+    const retrieval = await retrieveSources(docText, original, req.instruction);
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const effectiveContext = Math.max(
@@ -181,7 +186,7 @@ export function useAiRun(session: EditorSession) {
         localCap: 16384,
         includeRedacted: req.includeRedacted,
         rules: [],
-        sources: [],
+        sources: retrieval.used,
         thread: "",
         excluded: req.excluded ?? [],
       });
@@ -512,6 +517,49 @@ export function useAiRun(session: EditorSession) {
 
   function closeIssues() {
     issueState.value = { issues: [], pending: false, categories: [] };
+  }
+
+  /** Workspace retrieval for this run: pinned plus searched sources. */
+  async function retrieveSources(
+    docText: string,
+    targetText: string,
+    instruction: string,
+  ): Promise<{ used: Source[]; omitted: Source[] }> {
+    const root = store.workspaceRoot;
+    if (!root) return { used: [], omitted: [] };
+    try {
+      const status = await invoke<IndexStatus>("index_status", { workspaceRoot: root });
+      const words = targetText.split(/\s+/).filter(Boolean).slice(0, 200).join(" ");
+      const query = `${instruction} ${words}`.trim();
+      const included = (store.activeDocument?.compile?.include_graph ?? []).map(
+        (edge) => edge.child,
+      );
+      const wikiTargets = [...docText.matchAll(/\[\[([^\]|#]+)/g)].map((match) => match[1].trim());
+      const response = await invoke<SearchResponse>("ai_search", {
+        query: {
+          workspaceRoot: root,
+          query,
+          currentPath: store.activeDocument?.path ?? null,
+          headingPath: null,
+          linkedPaths: [...included, ...wikiTargets],
+          limit: 8,
+          rerank: false,
+        },
+      });
+      const retrieved: Source[] = response.hits.map((hit) => sourceFromHit(hit as never));
+      const docId = store.activeId;
+      const pinned = sourcesStore
+        .pinsFor(docId)
+        .map((hash) => retrieved.find((source) => source.hash === hash))
+        .filter((source): source is Source => Boolean(source));
+      const excluded = sourcesStore.excludedFor(docId);
+      const { used, omitted } = assembleSources(pinned, retrieved, excluded, 8000);
+      sourcesStore.setSearchResult({ used, omitted, status });
+      return { used, omitted };
+    } catch {
+      sourcesStore.setSearchResult({ used: [], omitted: [], status: null });
+      return { used: [], omitted: [] };
+    }
   }
 
   return {

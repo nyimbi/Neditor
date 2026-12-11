@@ -77,7 +77,22 @@
 
     <TemplatesPanel v-else-if="store.sidebar === 'templates'" />
 
-    <ReferencesPanel v-else-if="store.sidebar === 'references'" />
+    <template v-else-if="store.sidebar === 'references'">
+      <SourcesPanel
+        :used="sources.lastSearch?.used ?? []"
+        :omitted="sources.lastSearch?.omitted ?? []"
+        :pinned="pinnedSources"
+        :status="sources.lastSearch?.status ?? null"
+        @pin="sources.pin(store.activeId, $event)"
+        @unpin="sources.unpin(store.activeId, $event)"
+        @exclude="sources.exclude(store.activeId, $event)"
+        @open="openSource"
+        @add-note="addSourceNote"
+        @add-file="addSourceFile"
+        @setup-embeddings="store.sidebar = 'settings'"
+      />
+      <ReferencesPanel />
+    </template>
 
     <ExportsPanel v-else-if="store.sidebar === 'exports'" />
 
@@ -171,6 +186,9 @@ import LayoutPanel from '../panels/sidebar/LayoutPanel.vue';
 import TablesPanel from '../panels/sidebar/TablesPanel.vue';
 import TemplatesPanel from '../panels/sidebar/TemplatesPanel.vue';
 import ReferencesPanel from '../panels/sidebar/ReferencesPanel.vue';
+import SourcesPanel from './sources/SourcesPanel.vue';
+import { useSourcesStore } from '../stores/sources.js';
+import type { SourceLocator } from '../lib/grounding/sources.js';
 import ExportsPanel from '../panels/sidebar/ExportsPanel.vue';
 import VersioningPanel from '../panels/sidebar/VersioningPanel.vue';
 import ReviewPanel from '../panels/sidebar/ReviewPanel.vue';
@@ -191,6 +209,20 @@ const emit = defineEmits<{
 }>();
 
 const store = useDocumentsStore();
+const sources = useSourcesStore();
+const pinnedSources = computed(() =>
+  (sources.lastSearch?.used ?? []).filter((source) => sources.pinsFor(store.activeId).includes(source.hash)),
+);
+function openSource(locator: SourceLocator) {
+  if (locator.path) void store.openPath(locator.path);
+}
+function addSourceNote() {
+  const note = window.prompt('Note text');
+  if (note && note.trim()) void store.insertAiPaste({ cleaned_markdown: note, issues: [] } as never, 'appendix');
+}
+function addSourceFile() {
+  // The file picker path is the Open command; nothing to attach without one.
+}
 
 const _ctx = inject('sidebarCtx') as Record<string, any>;
 const {

@@ -123,6 +123,35 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "plugin:dialog|confirm") return true;
       if (cmd === "plugin:dialog|message") return "Ok";
       if (cmd === "read_file") return readMockFile(args.path as string);
+      if (cmd === "index_status") {
+        return {
+          files: 1,
+          chunks: 1,
+          embedded: 0,
+          embeddingModel: null,
+          running: false,
+          lastError: null,
+        };
+      }
+      if (cmd === "ai_search") {
+        return {
+          hits: [
+            {
+              id: 1,
+              path: "notes/source-a.md",
+              title: "Source A",
+              headingPath: "Intro",
+              startLine: 1,
+              endLine: 2,
+              text: "Alpha background text.",
+              chunkHash: "hash-a",
+              ranks: { lexical: 1, vector: null, link: null },
+            },
+          ],
+          mode: "lexical",
+          reranked: false,
+        };
+      }
       if (cmd === "review_load") {
         const docPath = (args.request as { docPath?: string })?.docPath ?? "";
         const text = reviewFiles.get(docPath);

@@ -290,7 +290,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G03.3 | Watch the workspace (done) | G03.2 |
 | G04.1 | Lexical search with rank fusion (done) | G03.1 |
 | G05.1 | Model sources and select them for a run (done) | G04.1, I02.2 |
-| G05.2 | Build the sources panel | G05.1, G03.2, I06, C06.5 |
+| G05.2 | Build the sources panel (done) | G05.1, G03.2, I06, C06.5 |
 | G05.3 | Save a web page as a source | G05.2 |
 | G06.1 | Capture citations from any provider (done) | G05.1, R02, I03 |
 | G06.2 | Verify citations deterministically (done) | G06.1 |
