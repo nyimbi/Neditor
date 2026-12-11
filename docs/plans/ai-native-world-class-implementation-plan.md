@@ -372,7 +372,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | V01.2 | Include Mermaid diagrams in exports | V01.1, P08.4 |
 | V01.3 | Define visual generation output and its checks | R01 |
 | V01.4 | Add the Insert visual command | V01.1, V01.3, I04, F06, R02 |
-| V02.1 | Write the pure SVG stream and cleanup functions | none |
+| V02.1 | Write the pure SVG stream and cleanup functions (done) | none |
 | V02.2 | Prepare the input image and save assets in Rust | P02.4 |
 | V02.3 | Stream a trace from a runtime | R01, R02, L10, V02.2 |
 | V02.4 | Register the tracer role, its probe and the setup recipes | L03, L12, V02.1, V02.3 |

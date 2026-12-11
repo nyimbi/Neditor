@@ -111,6 +111,7 @@ When both PRs are in a llama.cpp release, a follow-up requires that release and 
   6. `LIMITS = { bytes: 2_000_000, elements: 20_000 }`.
 - **Tests:** `tests/visual-svg.test.ts`: prose around the SVG; duplicate attribute; `>` inside a quoted value; truncated output closes to well-formed text; loop at the 8th repeat and not the 7th; tall and wide crop
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### V02.2 Prepare the input image and save assets in Rust
 - **Milestone:** M7
