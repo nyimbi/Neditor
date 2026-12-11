@@ -185,6 +185,7 @@ fn scan_dir(
 
 #[tauri::command]
 pub(crate) fn build_workspace_link_graph(
+    app: tauri::AppHandle,
     workspace_root: String,
 ) -> Result<WorkspaceLinkGraph, String> {
     let root = PathBuf::from(&workspace_root);
@@ -209,24 +210,35 @@ pub(crate) fn build_workspace_link_graph(
     let mut edges = Vec::new();
     let mut link_counts: HashMap<String, usize> = HashMap::new();
 
-    // First pass: collect edges — emit one edge per resolved target
-    for (rel, (_title, _abs, _tags, links)) in &file_map {
-        for link_text in links {
-            let target_stem = link_text.to_ascii_lowercase();
-            if let Some(target_rels) = stem_index.get(&target_stem) {
-                for target_rel in target_rels {
-                    if target_rel != rel {
-                        edges.push(GraphEdge {
-                            source: rel.clone(),
-                            target: target_rel.clone(),
-                            link_text: link_text.clone(),
-                        });
-                        *link_counts.entry(rel.clone()).or_insert(0) += 1;
-                        *link_counts.entry(target_rel.clone()).or_insert(0) += 1;
-                    }
-                } // end for target_rel in target_rels
-            }
+    // Edges come from the persistent link index.
+    let index = crate::ai::index::open_index(&app, &workspace_root).map_err(|e| e.message)?;
+    crate::link_index::refresh_links(&index, &root).map_err(|e| e.message)?;
+    for (source, target, link_text) in
+        crate::link_index::link_edges(&index).map_err(|e| e.message)?
+    {
+        let target_rel = if file_map.contains_key(&target) {
+            Some(target.clone())
+        } else {
+            let stem = PathBuf::from(&target)
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            stem_index.get(&stem).and_then(|list| list.first().cloned())
+        };
+        let Some(target_rel) = target_rel else {
+            continue;
+        };
+        if target_rel == source {
+            continue;
         }
+        edges.push(GraphEdge {
+            source: source.clone(),
+            target: target_rel.clone(),
+            link_text,
+        });
+        *link_counts.entry(source).or_insert(0) += 1;
+        *link_counts.entry(target_rel).or_insert(0) += 1;
     }
 
     // Second pass: build nodes

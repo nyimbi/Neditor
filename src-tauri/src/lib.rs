@@ -52,6 +52,7 @@ mod indexing;
 mod ipc_error;
 mod layout;
 mod link_graph;
+mod link_index;
 mod link_validation;
 mod local_agents;
 mod macos_services;

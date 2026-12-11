@@ -31,6 +31,18 @@ pub fn create(conn: &rusqlite::Connection) -> Result<(), IpcError> {
          CREATE TABLE IF NOT EXISTS meta (
              key TEXT PRIMARY KEY,
              value TEXT NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS links (
+             src TEXT NOT NULL,
+             dst TEXT NOT NULL,
+             anchor TEXT NOT NULL,
+             line INTEGER NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS links_dst ON links(dst);
+         CREATE TABLE IF NOT EXISTS link_files (
+             path TEXT PRIMARY KEY,
+             mtime INTEGER NOT NULL,
+             size INTEGER NOT NULL
          );",
     )
     .map_err(|e| IpcError::new("index.open", e.to_string()))?;

@@ -482,6 +482,9 @@ Syntax: `[[doc]]`, `[[doc#Heading]]`, `[[doc#^id]]`, `[[target|label]]`, and emb
   3. `find_backlinks` and `build_workspace_link_graph` call `refresh_links` and query the table. Their response shapes do not change. `find_unlinked_mentions` is unchanged.
 - **Tests:** `#[cfg(test)]` in `src-tauri/src/link_index.rs`: edit updates rows; delete removes rows; results match the previous scanner on a fixture workspace
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes.
+- **Done:** 2026-12-11
+
+The `links` and `link_files` tables live in the G01 schema (version 5). `find_backlinks` and `build_workspace_link_graph` take the app handle, refresh the index and query it; their response shapes are unchanged. Backlinks still match by file stem, as the old scanner did, and one backlink is reported per source line.
 
 ### X07.3 Capture notes and triage the inbox
 - **Milestone:** M8

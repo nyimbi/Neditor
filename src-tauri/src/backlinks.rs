@@ -10,18 +10,48 @@ pub struct Backlink {
 
 #[tauri::command]
 pub(crate) fn find_backlinks(
+    app: tauri::AppHandle,
     target_path: String,
     workspace_root: String,
 ) -> Result<Vec<Backlink>, String> {
     let root = PathBuf::from(&workspace_root);
     let target = PathBuf::from(&target_path);
+    let root_canonical = root.canonicalize().unwrap_or_else(|_| root.clone());
+    let target_relative = target
+        .strip_prefix(&root_canonical)
+        .unwrap_or(&target)
+        .to_string_lossy()
+        .replace('\\', "/");
     let target_name = target
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let mut backlinks = Vec::new();
-    find_in_dir(&root, &root, &target_name, &mut backlinks);
+
+    let index = crate::ai::index::open_index(&app, &workspace_root).map_err(|e| e.message)?;
+    crate::link_index::refresh_links(&index, &root).map_err(|e| e.message)?;
+    let rows = crate::link_index::backlink_rows(&index, &target_relative, &target_name)
+        .map_err(|e| e.message)?;
+    let mut backlinks: Vec<Backlink> = rows
+        .into_iter()
+        .map(|(source_path, line, _anchor)| {
+            let excerpt = fs::read_to_string(root.join(&source_path))
+                .ok()
+                .and_then(|text| {
+                    text.lines()
+                        .nth(line.saturating_sub(1))
+                        .map(|l| l.trim().to_string())
+                })
+                .unwrap_or_default();
+            Backlink {
+                source_path,
+                line,
+                excerpt,
+            }
+        })
+        .collect();
+    backlinks.sort_by(|a, b| a.source_path.cmp(&b.source_path).then(a.line.cmp(&b.line)));
+    backlinks.dedup_by(|a, b| a.source_path == b.source_path && a.line == b.line);
     Ok(backlinks)
 }
 

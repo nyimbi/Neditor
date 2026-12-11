@@ -9,7 +9,7 @@ use std::path::Path;
 
 use crate::ipc_error::IpcError;
 
-pub(crate) const SCHEMA_VERSION: i32 = 4;
+pub(crate) const SCHEMA_VERSION: i32 = 5;
 
 pub(crate) struct Index {
     pub(crate) conn: rusqlite::Connection,
@@ -316,6 +316,12 @@ async fn resolve_embedding_target(
         }
     }
     None
+}
+
+/// The workspace index, for non-AI callers (links, backlinks).
+pub(crate) fn open_index(app: &tauri::AppHandle, root: &str) -> Result<Index, IpcError> {
+    let dir = index_dir(app, root)?;
+    Index::open(&dir, std::path::Path::new(root))
 }
 
 #[tauri::command]
