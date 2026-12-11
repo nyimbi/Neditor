@@ -466,6 +466,7 @@ Formatting moves to the `hayagriva` CSL processor. The parsers in `bibliography.
   3. Picker props: `{ entries; previews: Record<string, string> }`; events: `insert(key, locator)`, `close()`. Entries are the compile response's `bibliography`; previews are the rendered reference lines. Insert uses `citationReferenceSnippet` from `bibliographyManager.ts`.
 - **Tests:** `tests/citations-rank.test.ts`: key beats author beats title beats year; `e2e/retrieval.spec.ts`: typing `[@po` offers and inserts
 - **Accept:** `pnpm run test:unit` and `pnpm run test:e2e` pass
+- **Done:** 2026-12-11
 
 ### G07.4 Show cited, uncited and missing entries
 - **Milestone:** M5

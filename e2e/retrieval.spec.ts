@@ -76,3 +76,24 @@ test("strict with an empty index makes no provider request", async ({ page }) =>
   // The provider was never called, so its text never appears.
   await expect(page.getByText("Ok", { exact: true })).toHaveCount(0);
 });
+
+test("typing [@po offers and inserts a citation", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.setFile(
+      "/workspace/cite.md",
+      "```bibtex\n@book{porter1985, title={Competitive Advantage}, author={Porter}, year={1985}}\n```\n\n",
+    );
+    window.__NEDITOR_E2E__.queueDialogSelection("/workspace/cite.md");
+  });
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "Markdown editor" });
+  await editor.click();
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+End" : "Control+End");
+  await page.keyboard.type("[@po");
+  await expect(page.getByRole("option", { name: /porter1985/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()))
+    .toContain("[@porter1985]");
+});

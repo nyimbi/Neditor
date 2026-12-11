@@ -277,7 +277,22 @@ export async function installTauriMock(page: Page): Promise<void> {
         return { snapshot_path: `/app-data/neditor/snapshots/${snapshots.length}.md` };
       }
       if (cmd === "list_snapshots") return [];
-      if (cmd === "compile_document_with_options" || cmd === "compile_document") return EMPTY_COMPILE;
+      if (cmd === "compile_document_with_options" || cmd === "compile_document") {
+        const text = ((args.request as { text?: string })?.text ?? "");
+        const bibliography = /@book\{porter1985/.test(text)
+          ? [
+              {
+                key: "porter1985",
+                title: "Competitive Advantage",
+                author: "Porter, Michael",
+                issued: "1985",
+                fields: {},
+                raw: "",
+              },
+            ]
+          : [];
+        return { ...EMPTY_COMPILE, bibliography };
+      }
       if (cmd === "list_workspace_files") return [];
       if (cmd === "list_preview_themes") return [];
       if (cmd === "read_workspace_settings") return { theme: null, preview_theme: null };
