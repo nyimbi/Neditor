@@ -1,0 +1,201 @@
+{
+  "rows": [
+    {
+      "name": "accept one delete",
+      "doc": "Before <!--suggest-delete:abc123def456 author:Ada at:2026-05-01T10:00:00Z-->gone<!--/suggest-delete--> after",
+      "ids": [
+        "abc123def456"
+      ],
+      "accept": true,
+      "parsed": [
+        {
+          "id": "abc123def456",
+          "kind": "delete",
+          "author": "Ada",
+          "at": "2026-05-01T10:00:00Z",
+          "text": "gone",
+          "line": 1
+        }
+      ],
+      "resolved": "Before  after"
+    },
+    {
+      "name": "reject one delete",
+      "doc": "Before <!--suggest-delete:abc123def456 author:Ada at:2026-05-01T10:00:00Z-->gone<!--/suggest-delete--> after",
+      "ids": [
+        "abc123def456"
+      ],
+      "accept": false,
+      "parsed": [
+        {
+          "id": "abc123def456",
+          "kind": "delete",
+          "author": "Ada",
+          "at": "2026-05-01T10:00:00Z",
+          "text": "gone",
+          "line": 1
+        }
+      ],
+      "resolved": "Before gone after"
+    },
+    {
+      "name": "accept one insert",
+      "doc": "Before <!--suggest-insert:0192abcd-0000-7000-8000-000000000000 author:Bob at:2026-05-02-->new<!--/suggest-insert--> after",
+      "ids": [
+        "0192abcd-0000-7000-8000-000000000000"
+      ],
+      "accept": true,
+      "parsed": [
+        {
+          "id": "0192abcd-0000-7000-8000-000000000000",
+          "kind": "insert",
+          "author": "Bob",
+          "at": "2026-05-02",
+          "text": "new",
+          "line": 1
+        }
+      ],
+      "resolved": "Before new after"
+    },
+    {
+      "name": "reject one insert",
+      "doc": "Before <!--suggest-insert:0192abcd-0000-7000-8000-000000000000 author:Bob at:2026-05-02-->new<!--/suggest-insert--> after",
+      "ids": [
+        "0192abcd-0000-7000-8000-000000000000"
+      ],
+      "accept": false,
+      "parsed": [
+        {
+          "id": "0192abcd-0000-7000-8000-000000000000",
+          "kind": "insert",
+          "author": "Bob",
+          "at": "2026-05-02",
+          "text": "new",
+          "line": 1
+        }
+      ],
+      "resolved": "Before  after"
+    },
+    {
+      "name": "accept all",
+      "doc": "Start <!--suggest-delete:d1 author:Ada at:2026-01-01-->old<!--/suggest-delete--> middle <!--suggest-insert:i1 author:Bob at:2026-01-02-->new<!--/suggest-insert--> end",
+      "ids": "all",
+      "accept": true,
+      "parsed": [
+        {
+          "id": "d1",
+          "kind": "delete",
+          "author": "Ada",
+          "at": "2026-01-01",
+          "text": "old",
+          "line": 1
+        },
+        {
+          "id": "i1",
+          "kind": "insert",
+          "author": "Bob",
+          "at": "2026-01-02",
+          "text": "new",
+          "line": 1
+        }
+      ],
+      "resolved": "Start  middle new end"
+    },
+    {
+      "name": "reject all",
+      "doc": "Start <!--suggest-delete:d1 author:Ada at:2026-01-01-->old<!--/suggest-delete--> middle <!--suggest-insert:i1 author:Bob at:2026-01-02-->new<!--/suggest-insert--> end",
+      "ids": "all",
+      "accept": false,
+      "parsed": [
+        {
+          "id": "d1",
+          "kind": "delete",
+          "author": "Ada",
+          "at": "2026-01-01",
+          "text": "old",
+          "line": 1
+        },
+        {
+          "id": "i1",
+          "kind": "insert",
+          "author": "Bob",
+          "at": "2026-01-02",
+          "text": "new",
+          "line": 1
+        }
+      ],
+      "resolved": "Start old middle  end"
+    },
+    {
+      "name": "id prefix collision",
+      "doc": "A <!--suggest-delete:abc123 author:Ada at:2026-01-01-->one<!--/suggest-delete--> B <!--suggest-delete:abc1234 author:Ada at:2026-01-01-->two<!--/suggest-delete--> C",
+      "ids": [
+        "abc123"
+      ],
+      "accept": true,
+      "parsed": [
+        {
+          "id": "abc123",
+          "kind": "delete",
+          "author": "Ada",
+          "at": "2026-01-01",
+          "text": "one",
+          "line": 1
+        },
+        {
+          "id": "abc1234",
+          "kind": "delete",
+          "author": "Ada",
+          "at": "2026-01-01",
+          "text": "two",
+          "line": 1
+        }
+      ],
+      "resolved": "A  B <!--suggest-delete:abc1234 author:Ada at:2026-01-01-->two<!--/suggest-delete--> C"
+    },
+    {
+      "name": "multi-line",
+      "doc": "Before <!--suggest-delete:ml1 author:Ada at:2026-01-01-->line one\nline two<!--/suggest-delete--> after",
+      "ids": [
+        "ml1"
+      ],
+      "accept": true,
+      "parsed": [
+        {
+          "id": "ml1",
+          "kind": "delete",
+          "author": "Ada",
+          "at": "2026-01-01",
+          "text": "line one\nline two",
+          "line": 1
+        }
+      ],
+      "resolved": "Before  after"
+    },
+    {
+      "name": "unterminated marker ignored",
+      "doc": "Before <!--suggest-delete:u1 author:Ada at:2026-01-01-->open",
+      "ids": "all",
+      "accept": true,
+      "parsed": [],
+      "resolved": "Before <!--suggest-delete:u1 author:Ada at:2026-01-01-->open"
+    },
+    {
+      "name": "no at field",
+      "doc": "X <!--suggest-insert:n1 author:Ada-->body<!--/suggest-insert--> Y",
+      "ids": "all",
+      "accept": true,
+      "parsed": [
+        {
+          "id": "n1",
+          "kind": "insert",
+          "author": "Ada",
+          "at": null,
+          "text": "body",
+          "line": 1
+        }
+      ],
+      "resolved": "X body Y"
+    }
+  ]
+}

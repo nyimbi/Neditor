@@ -202,6 +202,7 @@ One review model for AI and human edits. AI proposals (I04) are ephemeral. A kep
   4. Text containing either end marker cannot be wrapped: throw `suggestion.nested`.
 - **Tests:** `tests/review-suggestions.test.ts` and the `#[cfg(test)]` module in `track_changes.rs` read `suggestions.json`: accept and reject one and all; id prefix collision; multi-line; unterminated marker ignored
 - **Accept:** `pnpm run test:unit` and `cargo test --manifest-path src-tauri/Cargo.toml --locked track_changes` produce identical outputs per fixture
+- **Done:** 2026-12-11
 
 ### C03.2 Keep AI hunks as suggestions and resolve by scope
 - **Milestone:** M4

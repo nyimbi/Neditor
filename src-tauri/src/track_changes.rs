@@ -12,6 +12,7 @@ pub struct Suggestion {
     pub kind: String, // "delete" | "insert"
     pub text: String,
     pub author: String,
+    pub at: Option<String>,
     pub line: usize,
 }
 
@@ -26,21 +27,32 @@ fn generate_suggestion_id() -> Result<String, String> {
 pub(crate) fn create_delete_suggestion(
     text_to_delete: String,
     author: String,
+    at: String,
 ) -> Result<String, String> {
+    refuse_nested(&text_to_delete)?;
     let id = generate_suggestion_id()?;
     Ok(format!(
-        "{SUGGEST_DELETE_OPEN}{id} author:{author}{SUGGEST_CLOSE}{text_to_delete}{END_DELETE}"
+        "{SUGGEST_DELETE_OPEN}{id} author:{author} at:{at}{SUGGEST_CLOSE}{text_to_delete}{END_DELETE}"
     ))
+}
+
+fn refuse_nested(text: &str) -> Result<(), String> {
+    if text.contains(END_DELETE) || text.contains(END_INSERT) {
+        return Err("suggestion.nested".to_string());
+    }
+    Ok(())
 }
 
 #[tauri::command]
 pub(crate) fn create_insert_suggestion(
     text_to_insert: String,
     author: String,
+    at: String,
 ) -> Result<String, String> {
+    refuse_nested(&text_to_insert)?;
     let id = generate_suggestion_id()?;
     Ok(format!(
-        "{SUGGEST_INSERT_OPEN}{id} author:{author}{SUGGEST_CLOSE}{text_to_insert}{END_INSERT}"
+        "{SUGGEST_INSERT_OPEN}{id} author:{author} at:{at}{SUGGEST_CLOSE}{text_to_insert}{END_INSERT}"
     ))
 }
 
@@ -68,11 +80,11 @@ fn process_suggestion(doc: &str, id: &str, accept: bool) -> String {
                 let content = result[content_start..content_start + end_pos].to_string();
                 let full_end = content_start + end_pos + END_DELETE.len();
                 if accept {
-                    // Keep the deleted text (reject the deletion)
-                    result.replace_range(start..full_end, &content);
-                } else {
-                    // Remove the deleted text (accept the deletion)
+                    // Accepting the deletion removes the text.
                     result.replace_range(start..full_end, "");
+                } else {
+                    // Rejecting the deletion keeps it.
+                    result.replace_range(start..full_end, &content);
                 }
                 return result;
             }
@@ -105,8 +117,14 @@ fn process_suggestion(doc: &str, id: &str, accept: bool) -> String {
 #[tauri::command]
 pub(crate) fn accept_all_suggestions(document: String) -> String {
     let mut result = document;
-    // Accept all delete suggestions (keep text)
-    result = accept_all_of_kind(result, SUGGEST_DELETE_OPEN, SUGGEST_CLOSE, END_DELETE, true);
+    // Accept all delete suggestions (remove the text)
+    result = accept_all_of_kind(
+        result,
+        SUGGEST_DELETE_OPEN,
+        SUGGEST_CLOSE,
+        END_DELETE,
+        false,
+    );
     // Accept all insert suggestions (keep text)
     result = accept_all_of_kind(result, SUGGEST_INSERT_OPEN, SUGGEST_CLOSE, END_INSERT, true);
     result
@@ -115,14 +133,8 @@ pub(crate) fn accept_all_suggestions(document: String) -> String {
 #[tauri::command]
 pub(crate) fn reject_all_suggestions(document: String) -> String {
     let mut result = document;
-    // Reject all delete suggestions (remove text)
-    result = accept_all_of_kind(
-        result,
-        SUGGEST_DELETE_OPEN,
-        SUGGEST_CLOSE,
-        END_DELETE,
-        false,
-    );
+    // Reject all delete suggestions (keep the text)
+    result = accept_all_of_kind(result, SUGGEST_DELETE_OPEN, SUGGEST_CLOSE, END_DELETE, true);
     // Reject all insert suggestions (remove text)
     result = accept_all_of_kind(
         result,
@@ -209,14 +221,17 @@ fn parse_suggestions_of_kind(
             break;
         };
 
-        // Parse id and author from meta: "id123 author:Name"
-        let parts: Vec<&str> = meta.splitn(2, ' ').collect();
-        let id = parts.first().unwrap_or(&"").trim().to_string();
-        let author = parts
-            .get(1)
-            .and_then(|s| s.strip_prefix("author:"))
-            .unwrap_or("unknown")
-            .to_string();
+        // Parse id, author and at from meta: "id123 author:Name at:2026-05-01"
+        let (id, rest) = meta.split_once(' ').unwrap_or((meta, ""));
+        let id = id.trim().to_string();
+        let rest = rest.strip_prefix("author:").unwrap_or("unknown");
+        let (author, at) = match rest.find(" at:") {
+            Some(position) => (
+                rest[..position].to_string(),
+                Some(rest[position + 4..].trim().to_string()).filter(|value| !value.is_empty()),
+            ),
+            None => (rest.to_string(), None),
+        };
         let text = doc[content_start..content_start + rel_end].to_string();
 
         // Calculate line number
@@ -227,8 +242,75 @@ fn parse_suggestions_of_kind(
             kind: kind.to_string(),
             text,
             author,
+            at,
             line,
         });
         search = content_start + rel_end + end.len();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        rows: Vec<Row>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Row {
+        name: String,
+        doc: String,
+        ids: serde_json::Value,
+        accept: bool,
+        parsed: Vec<FixtureParsed>,
+        resolved: String,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct FixtureParsed {
+        id: String,
+        kind: String,
+        author: String,
+        at: Option<String>,
+        text: String,
+        line: usize,
+    }
+
+    #[test]
+    fn suggestions_match_the_shared_fixture() {
+        let fixture: Fixture =
+            serde_json::from_str(include_str!("../../tests/fixtures/review/suggestions.json"))
+                .expect("suggestions fixture");
+        assert!(!fixture.rows.is_empty());
+        for row in fixture.rows {
+            let parsed = list_suggestions(row.doc.clone());
+            let expected: Vec<_> = row
+                .parsed
+                .iter()
+                .map(|p| (&p.id, &p.kind, &p.author, &p.at, &p.text, p.line))
+                .collect();
+            let actual: Vec<_> = parsed
+                .iter()
+                .map(|s| (&s.id, &s.kind, &s.author, &s.at, &s.text, s.line))
+                .collect();
+            assert_eq!(actual, expected, "{}", row.name);
+
+            let resolved = if row.ids == serde_json::json!("all") {
+                if row.accept {
+                    accept_all_suggestions(row.doc.clone())
+                } else {
+                    reject_all_suggestions(row.doc.clone())
+                }
+            } else {
+                let mut doc = row.doc.clone();
+                for id in row.ids.as_array().expect("ids") {
+                    doc = process_suggestion(&doc, id.as_str().expect("id"), row.accept);
+                }
+                doc
+            };
+            assert_eq!(resolved, row.resolved, "{}", row.name);
+        }
     }
 }
