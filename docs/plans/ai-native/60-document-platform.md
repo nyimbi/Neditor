@@ -334,6 +334,7 @@ Built-in default: A4 portrait, 25.4 mm margins, one column; body 11 pt, line hei
   3. Add the command to the command list, help and the three shell completion generators.
 - **Tests:** `src-tauri/src/tests/cli_tests.rs`: save then apply round trips; body bytes unchanged including CRLF
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ### P06.5 Add the style inspector
 - **Milestone:** M7

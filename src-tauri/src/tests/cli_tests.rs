@@ -5172,3 +5172,91 @@ fn write_fake_ned_binary(path: &std::path::Path) {
         fs::set_permissions(path, permissions).expect("make fake ned executable");
     }
 }
+
+#[test]
+fn format_profiles_save_then_apply_round_trips() {
+    let dir = tempfile::TempDir::new().expect("temp dir");
+    let doc = dir.path().join("doc.md");
+    fs::write(
+        &doc,
+        "---\r\ntitle: T\r\nformat:\r\n  page:\r\n    size: Letter\r\n---\r\nBody\r\nline two\r\n",
+    )
+    .expect("write doc");
+    let workspace = path_to_string(dir.path());
+    let document = path_to_string(&doc);
+
+    let save = run_cli_with_args(&[
+        "ned".to_string(),
+        "format-profiles".to_string(),
+        "--workspace".to_string(),
+        workspace.clone(),
+        "--save".to_string(),
+        "client".to_string(),
+        "--from".to_string(),
+        document.clone(),
+    ])
+    .expect("save");
+    assert!(save.message.contains("Saved format profile client"));
+    assert!(dir
+        .path()
+        .join(".neditor")
+        .join("profiles")
+        .join("client.json")
+        .is_file());
+
+    let list = run_cli_with_args(&[
+        "ned".to_string(),
+        "format-profiles".to_string(),
+        "--workspace".to_string(),
+        workspace,
+        "--json".to_string(),
+    ])
+    .expect("list");
+    assert!(list.message.contains("client"));
+
+    let body_before = fs::read_to_string(&doc)
+        .unwrap()
+        .split("---\r\n")
+        .nth(2)
+        .unwrap()
+        .to_string();
+    let apply = run_cli_with_args(&[
+        "ned".to_string(),
+        "format-profiles".to_string(),
+        "--apply".to_string(),
+        "client".to_string(),
+        "--document".to_string(),
+        document,
+    ])
+    .expect("apply");
+    assert!(apply.message.contains("Applied format profile client"));
+    let after = fs::read_to_string(&doc).unwrap();
+    assert!(after.contains("formatProfile: client"));
+    assert!(after.contains("\r\n"), "CRLF kept");
+    let body_after = after.split("---\r\n").nth(2).unwrap().to_string();
+    assert_eq!(body_after, body_before);
+}
+
+#[test]
+fn format_profiles_copy_writes_the_resolved_profile() {
+    let dir = tempfile::TempDir::new().expect("temp dir");
+    let source = dir.path().join("source.md");
+    fs::write(&source, "---\ntitle: S\nlayout:\n  pageSize: A5\n---\nBody").unwrap();
+    let target = dir.path().join("target.md");
+    fs::write(&target, "# Target\n").unwrap();
+    run_cli_with_args(&[
+        "ned".to_string(),
+        "format-profiles".to_string(),
+        "--copy".to_string(),
+        path_to_string(&source),
+        "--document".to_string(),
+        path_to_string(&target),
+    ])
+    .expect("copy");
+    let text = fs::read_to_string(&target).unwrap();
+    assert!(text.starts_with("---\nformat: "), "{text}");
+    assert!(text.contains("\"A5\""), "{text}");
+    assert!(text.contains("---\n# Target\n"), "body kept: {text}");
+}
+
+use crate::{cli::run_cli_with_args, path_to_string};
