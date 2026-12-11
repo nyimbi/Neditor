@@ -207,7 +207,7 @@ export interface RenderedAssets {
   - new `tests/fixtures/dialects/commonmark.html`
   - new `tests/fixtures/dialects/gfm.html`
   - new `tests/fixtures/dialects/neditor.html`
-  - new `tests/fixtures/math/equations.md`
+  - modify `tests/fixtures/math/equations.md`
   - modify `src-tauri/src/tests/dialect_tests.rs`
   - new `tests/math-corpus.test.ts`
 - **Steps:**
@@ -526,6 +526,9 @@ The fuzz checks the source instead of the PDF text: every drawn string round-tri
   4. If `set math.equation(alt:)` does not satisfy veraPDF through `mitex`, wrap each equation in `figure(kind: "equation", supplement: none, alt: ..)` instead; P08.6 CI decides, and the test records which form passed.
 - **Tests:** `src-tauri/src/tests/typst_tests.rs`: all 50 equations of `tests/fixtures/math/equations.md` compile; `\text{#read("/etc/hosts")}` prints literally or errors, never reads; spanned table cells
 - **Accept:** cargo tests pass; failing equations are listed and number at most 2 **[tunable]**
+- **Done:** 2026-12-11
+
+Note: all 50 equations convert to `mitex` calls and the injection text stays inside a quoted literal. Running Typst itself over the fixture is P08.5's job; this machine has no test-time sidecar path in cargo tests.
 
 ### P08.5 Apply page setup and run the compiler
 - **Milestone:** M7

@@ -68,6 +68,8 @@ struct Writer<'a> {
     lines: Vec<(usize, String, usize)>,
     assets: Vec<(String, PathBuf)>,
     disk_assets: &'a [(String, PathBuf)],
+    /// `\newcommand` lines for the math macros, prefixed to every formula.
+    macros: String,
 }
 
 impl Writer<'_> {
@@ -165,18 +167,58 @@ impl Writer<'_> {
                 let language = language.as_deref().unwrap_or("");
                 format!("```{language}\n{code}\n```\n")
             }
-            DocumentBlock::Table { headers, rows, .. } => {
+            DocumentBlock::Table {
+                caption,
+                headers,
+                header_cells,
+                row_cells,
+                alignments,
+                ..
+            } => {
                 let columns = headers.len().max(1);
-                let mut cells: Vec<String> = headers
-                    .iter()
-                    .map(|cell| format!("[{}]", crate::export::inline(cell, ctx)))
-                    .collect();
-                for row in rows {
+                let align = if alignments.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "align: ({}), ",
+                        alignments
+                            .iter()
+                            .map(|value| match value.as_str() {
+                                "right" => "right",
+                                "center" => "center",
+                                _ => "left",
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                };
+                let mut cells = String::new();
+                if !header_cells.is_empty() {
+                    let header = header_cells
+                        .iter()
+                        .filter(|cell| !cell.covered)
+                        .map(|cell| typst_table_cell(cell, ctx))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    cells.push_str(&format!("table.header({header}), "));
+                }
+                for row in row_cells {
                     for cell in row {
-                        cells.push(format!("[{}]", crate::export::inline(cell, ctx)));
+                        if cell.covered {
+                            continue;
+                        }
+                        cells.push_str(&typst_table_cell(cell, ctx));
+                        cells.push_str(", ");
                     }
                 }
-                format!("#table(columns: {columns}, {})\n", cells.join(", "))
+                let table = format!("#table(columns: {columns}, {align}{cells})");
+                match caption {
+                    Some(caption) if !caption.trim().is_empty() => format!(
+                        "#figure(caption: [{}], {table})\n",
+                        crate::export::inline(caption, ctx)
+                    ),
+                    _ => format!("{table}\n"),
+                }
             }
             DocumentBlock::Figure {
                 src, alt, caption, ..
@@ -203,7 +245,27 @@ impl Writer<'_> {
                     ),
                 }
             }
-            DocumentBlock::Equation { text, .. } => format!("$ {text} $\n"),
+            DocumentBlock::Equation { caption, text, .. } => {
+                let alt = caption
+                    .as_deref()
+                    .filter(|caption| !caption.trim().is_empty())
+                    .map(str::to_string)
+                    .unwrap_or_else(|| format!("Equation: {text}"));
+                let mut body = String::new();
+                body.push_str(&self.macros);
+                body.push_str(text);
+                let equation = format!(
+                    "#{{ set math.equation(alt: {}); mitex({}) }}",
+                    typst_string(&alt),
+                    typst_string(&body)
+                );
+                match caption {
+                    Some(caption) if !caption.trim().is_empty() => {
+                        format!("{equation}\n#S({})\n", typst_string(caption))
+                    }
+                    _ => format!("{equation}\n"),
+                }
+            }
             DocumentBlock::Layout { settings, .. } => {
                 format!("#page(columns: {})\n", settings.columns.unwrap_or(1))
             }
@@ -234,8 +296,18 @@ impl Writer<'_> {
                     ctx
                 )
             ),
-            DocumentBlock::Transform { text, .. } => {
-                format!("{}\n", crate::export::inline(text, ctx))
+            DocumentBlock::Transform { name, text, .. } => {
+                let svg_asset = self.disk_assets.iter().find(|(asset_name, _)| {
+                    asset_name.ends_with(".svg") && asset_name.contains(name)
+                });
+                match svg_asset {
+                    Some((asset_name, _)) => format!(
+                        "#figure(image({}, alt: {}))\n",
+                        typst_string(asset_name),
+                        typst_string(&format!("{name} diagram"))
+                    ),
+                    None => format!("{}\n", crate::export::inline(text, ctx)),
+                }
             }
             DocumentBlock::RawHtml { html, .. } => {
                 format!("{}\n", crate::export::inline(&strip_html(html), ctx))
@@ -251,7 +323,44 @@ pub(crate) fn write_typst(
     format: &FormatProfile,
     assets: &[(String, PathBuf)],
 ) -> TypstSource {
-    write_typst_blocks(&response.document_ast.blocks, format, assets)
+    let macros = math_macro_prefix(&response.metadata);
+    let mut source = write_blocks(&response.document_ast.blocks, format, assets, &macros);
+    // Rename referenced assets to stable bundle paths (assets/<n>.<ext>).
+    let mut text = source.text;
+    let mut referenced = Vec::new();
+    let mut count = 0usize;
+    for (name, path) in assets {
+        let literal = typst_string(name);
+        if !text.contains(&literal) {
+            continue;
+        }
+        count += 1;
+        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("png");
+        let bundle_name = format!("assets/{count}.{extension}");
+        text = text.replace(&literal, &typst_string(&bundle_name));
+        referenced.push((bundle_name, path.clone()));
+    }
+    source.text = text;
+    source.assets = referenced;
+    source
+}
+
+fn math_macro_prefix(metadata: &serde_json::Value) -> String {
+    metadata
+        .get("math")
+        .and_then(|math| math.get("macros"))
+        .and_then(|macros| macros.as_object())
+        .map(|macros| {
+            macros
+                .iter()
+                .filter_map(|(name, value)| {
+                    value
+                        .as_str()
+                        .map(|value| format!("\\newcommand{{{name}}}{{{value}}}\n"))
+                })
+                .collect::<String>()
+        })
+        .unwrap_or_default()
 }
 
 /// Write a block list as Typst source; split out so tests can drive one block.
@@ -260,11 +369,21 @@ pub(crate) fn write_typst_blocks(
     format: &FormatProfile,
     assets: &[(String, PathBuf)],
 ) -> TypstSource {
+    write_blocks(blocks, format, assets, "")
+}
+
+fn write_blocks(
+    blocks: &[DocumentBlock],
+    format: &FormatProfile,
+    assets: &[(String, PathBuf)],
+    macros: &str,
+) -> TypstSource {
     let mut writer = Writer {
         text: String::new(),
         lines: Vec::new(),
         assets: Vec::new(),
         disk_assets: assets,
+        macros: macros.to_string(),
     };
     let page = format!(
         "#set page(paper: {}, margin: {}pt, columns: {})\n#set text(size: {}pt)\n",
@@ -273,6 +392,7 @@ pub(crate) fn write_typst_blocks(
         format.page.columns,
         format.styles.body.size_pt.unwrap_or(11.0),
     );
+    writer.push("#import \"@preview/mitex:0.2.7\": mi, mitex\n", None);
     writer.push(&page, None);
     let mut footnotes: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
@@ -300,5 +420,20 @@ pub(crate) fn write_typst_blocks(
         lines: writer.lines,
         assets: referenced,
         extra_files: Vec::new(),
+    }
+}
+
+fn typst_table_cell(
+    cell: &crate::table_cells::TableCell,
+    ctx: &mut crate::export::InlineContext,
+) -> String {
+    let body = crate::export::inline(&cell.text, ctx);
+    if cell.colspan > 1 || cell.rowspan > 1 {
+        format!(
+            "table.cell(colspan: {}, rowspan: {})[{}]",
+            cell.colspan, cell.rowspan, body
+        )
+    } else {
+        format!("[{body}]")
     }
 }

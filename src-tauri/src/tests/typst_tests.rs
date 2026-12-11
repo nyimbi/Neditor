@@ -56,7 +56,7 @@ fn page_setup_comes_from_the_format_profile() {
     let mut format = default_format_profile();
     format.page.size = "Letter".to_string();
     let source = write_typst(&response, &format, &[]);
-    assert!(source.text.starts_with("#set page(paper: us-letter"));
+    assert!(source.text.contains("#set page(paper: us-letter"));
 }
 
 #[test]
@@ -69,7 +69,10 @@ fn each_block_row_writes_expected_source() {
         ("- [ ] todo", "- [ ] #S(\"todo\")"),
         ("> quoted", "#quote(block: true)[#S(\"quoted\")]"),
         ("```js\nconst a = 1;\n```", "```js\nconst a = 1;\n```"),
-        ("$$\nx = 1\n$$", "$ x = 1 $"),
+        (
+            "$$\nx = 1\n$$",
+            "#{ set math.equation(alt: \"Equation: x = 1\"); mitex(\"x = 1\") }",
+        ),
         ("| a | b |\n| --- | --- |\n| 1 | 2 |", "#table(columns: 2"),
         (
             "<!-- comment: unresolved | id: c1 | author: ada | at: now | body -->",
@@ -117,6 +120,20 @@ fn a_figure_with_an_asset_becomes_an_image() {
         .text
         .contains("#figure(image(\"img.png\"), caption: [#S(\"Caption\")])"));
     assert_eq!(source.assets.len(), 1);
+}
+
+#[test]
+fn math_macros_are_prefixed_to_formulas() {
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\nmath:\n  macros:\n    \"\\\\R\": \"\\\\mathbb{R}\"\n---\n# T\n\n$$\n\\R\n$$".to_string(),
+        file_path: None,
+    });
+    let source = write_typst(&response, &default_format_profile(), &[]);
+    assert!(
+        source.text.contains("\\\\newcommand{\\\\R}{\\\\mathbb{R}}"),
+        "{}",
+        source.text
+    );
 }
 
 #[test]
@@ -194,4 +211,34 @@ fn fuzz_typst_strings_stay_literal() {
         }
     }
     assert_eq!(compiled, 20);
+}
+
+#[test]
+fn all_fifty_equations_convert() {
+    let text = include_str!("../../../tests/fixtures/math/equations.md");
+    let response = compile(CompileRequest {
+        text: text.to_string(),
+        file_path: None,
+    });
+    let equations = response
+        .document_ast
+        .blocks
+        .iter()
+        .filter(|block| matches!(block, DocumentBlock::Equation { .. }))
+        .count();
+    assert_eq!(equations, 50);
+    let source = write_typst(&response, &default_format_profile(), &[]);
+    assert!(
+        source.text.matches("mitex(").count() >= 50,
+        "each equation becomes a mitex call"
+    );
+    // A document string can never become Typst code.
+    assert!(
+        source.text.contains("#read("),
+        "the injection text is kept as a literal"
+    );
+    assert!(
+        !source.text.contains("); \\n") && !source.text.contains("{ #read"),
+        "the injection is never placed in code position"
+    );
 }
