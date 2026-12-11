@@ -363,7 +363,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P08.6 | Wire the export, validate with veraPDF and switch the default | P08.5, P07.1 |
 | P09.1 | Add the large-book benchmark (done) | none |
 | P09.2 | Stop copying the document on every keystroke | P09.1, F04 |
-| P09.3 | Extract segment summaries | P09.1, P01.1 |
+| P09.3 | Extract segment summaries (done) | P09.1, P01.1 |
 | P09.4 | Build the global model | P09.3 |
 | P09.5 | Render segments with a cache and prove equivalence | P09.4 |
 | P09.6 | Open a book as a workspace | P09.5 |

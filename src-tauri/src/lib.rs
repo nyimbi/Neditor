@@ -47,6 +47,7 @@ mod git_support;
 mod git_types;
 mod google_auth;
 mod html_preview;
+mod incremental;
 mod indexing;
 mod ipc_error;
 mod layout;

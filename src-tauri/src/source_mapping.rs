@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const MAX_INCLUDE_DEPTH: usize = 16;
+pub(crate) const MAX_INCLUDE_DEPTH: usize = 16;
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn expand_includes(

@@ -658,6 +658,7 @@ Baseline on this machine: `large book: cold 107 ms, one file changed 101 ms` (20
   2. `fn summarise(segment) -> SegmentSummary` calling the existing collectors on the segment text.
 - **Tests:** `src-tauri/src/tests/incremental_tests.rs`: segment boundaries for the three include forms; overlay wins; summaries of a fixture
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ### P09.4 Build the global model
 - **Milestone:** M7
