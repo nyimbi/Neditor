@@ -131,6 +131,7 @@ A rail the user opens or closes keeps that choice per mode.
   5. `outlineToMarkdown(outline)` writes `## <title>` plus `<!-- intent: … -->` per section.
 - **Tests:** `tests/create-outline.test.ts`: fenced JSON parses; duplicate title rejected; short prompt needs questions; markdown has one heading per section
 - **Accept:** `pnpm run test:unit` passes.
+- **Done:** 2026-12-11
 
 ### X02.3 Build the guided create dialog
 - **Milestone:** M8

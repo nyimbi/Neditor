@@ -394,7 +394,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | X01.3 | Add the top bar and trim the status bar | X01.2, F03 |
 | X01.4 | List background jobs in one popover | X01.3 |
 | X02.1 | Offer starting points on an empty document | X01.3 |
-| X02.2 | Generate and parse an outline | R02, I04, Q01 |
+| X02.2 | Generate and parse an outline (done) | R02, I04, Q01 |
 | X02.3 | Build the guided create dialog | X02.2, I05 |
 | X02.4 | Show a selection bar | I05, I07, C05, S01 |
 | X02.5 | Drive palette and slash menu from the registry | F06 |
