@@ -396,6 +396,7 @@ Note: the missing logo/image rows stay with the existing `validate_logo_path`/`v
   2. In `validate_target_specific_export_readiness`, targets `html`, `epub` and `blog` get one info diagnostic naming the unused keys among header, footer, section orientation and columns.
 - **Tests:** `src-tauri/src/tests/export_option_tests.rs`: header XML holds the watermark; HTML export reports ignored header
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ## P08 Typst PDF
 

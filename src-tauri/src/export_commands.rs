@@ -974,6 +974,30 @@ fn validate_target_specific_export_readiness(
 ) {
     validate_distribution_metadata(target, metadata, diagnostics);
 
+    if matches!(target, "html" | "epub" | "blog") {
+        let layout = metadata.get("layout");
+        let mut ignored = Vec::new();
+        for key in ["header", "footer", "orientation", "columns"] {
+            let present = layout.and_then(|layout| layout.get(key)).is_some();
+            if present {
+                ignored.push(key);
+            }
+        }
+        if !ignored.is_empty() {
+            diagnostics.push(diag(
+                "info",
+                format!(
+                    "{} export ignores: {}.",
+                    target.to_ascii_uppercase(),
+                    ignored.join(", ")
+                ),
+                None,
+                None,
+                Some("These layout keys apply to paged exports only."),
+            ));
+        }
+    }
+
     if !release_metadata_required_for_target(target) {
         return;
     }

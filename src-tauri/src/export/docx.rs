@@ -72,7 +72,7 @@ pub(crate) fn render_docx_bytes(
     }
     zip.start_file("word/header1.xml", options)
         .map_err(|err| err.to_string())?;
-    zip.write_all(render_docx_header(response).as_bytes())
+    zip.write_all(render_docx_header(response, options_value).as_bytes())
         .map_err(|err| err.to_string())?;
     zip.start_file("word/footer1.xml", options)
         .map_err(|err| err.to_string())?;
@@ -628,12 +628,34 @@ fn render_docx_comment_references(response: &CompileResponse) -> String {
     references
 }
 
-fn render_docx_header(response: &CompileResponse) -> String {
+fn render_docx_header(response: &CompileResponse, options: &Value) -> String {
     let header = metadata_string(&response.metadata, "layout.header")
         .unwrap_or_else(|| response.semantic.title.clone());
     format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">{}</w:hdr>"#,
-        render_docx_header_footer_paragraph(response, &header)
+        r#"<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">{}{}</w:hdr>"#,
+        render_docx_header_footer_paragraph(response, &header),
+        docx_watermark(response, options)
+    )
+}
+
+/// The watermark text: option `watermark`, else front matter `layout.watermark`.
+fn docx_watermark_text(response: &CompileResponse, options: &Value) -> Option<String> {
+    options
+        .get("watermark")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .or_else(|| metadata_string(&response.metadata, "layout.watermark"))
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+}
+
+fn docx_watermark(response: &CompileResponse, options: &Value) -> String {
+    let Some(text) = docx_watermark_text(response, options) else {
+        return String::new();
+    };
+    format!(
+        r##"<w:p><w:r><w:pict><v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e"/><v:shape id="NEditorWatermark" type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:117pt;rotation:315;z-index:-251658752" fillcolor="#d9d9d9" stroked="f"><v:textpath style="font-family:&amp;quot;Calibri&amp;quot;;font-size:1pt" string="{}"/></v:shape></w:pict></w:r></w:p>"##,
+        escape_xml(&text)
     )
 }
 

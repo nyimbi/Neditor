@@ -990,3 +990,44 @@ status: human-reviewed
         Some("APPROVED")
     );
 }
+
+#[test]
+fn the_docx_header_carries_the_watermark() {
+    use crate::export::render_docx_bytes;
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\nlayout:\n  watermark: CONFIDENTIAL\n---\n# T".to_string(),
+        file_path: None,
+    });
+    let docx = render_docx_bytes(&response, &json!({})).expect("docx");
+    let header = zip_entry_text(&docx, "word/header1.xml");
+    assert!(header.contains("<v:textpath"), "{header}");
+    assert!(header.contains("CONFIDENTIAL"), "{header}");
+    assert!(header.contains("rotation:315"));
+    // The option wins over front matter.
+    let docx = render_docx_bytes(&response, &json!({ "watermark": "DRAFT" })).expect("docx");
+    let header = zip_entry_text(&docx, "word/header1.xml");
+    assert!(header.contains("DRAFT"));
+    assert!(!header.contains("CONFIDENTIAL"));
+}
+
+#[test]
+fn the_html_export_reports_ignored_layout_keys() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let output = dir.path().join("out.html");
+    let response = export_document(ExportRequest {
+        text: "---\ntitle: T\nstatus: approved\napprovedBy: QA\nlayout:\n  header: \"H\"\n  footer: \"F\"\n---\n# T".to_string(),
+        file_path: None,
+        target: "html".to_string(),
+        output_path: path_to_string(&output),
+        options: json!({ "warnOnDirtyGit": false }),
+    })
+    .expect("html export");
+    let ignored = response
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.message.contains("HTML export ignores"))
+        .expect("ignored keys diagnostic");
+    assert_eq!(ignored.severity, "info");
+    assert!(ignored.message.contains("header"));
+    assert!(ignored.message.contains("footer"));
+}
