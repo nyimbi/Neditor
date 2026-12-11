@@ -46,6 +46,9 @@ pub(crate) use typst_inline::{inline, inline_node, InlineContext};
 mod omml;
 pub(crate) use omml::{mathml_to_omml, OmmlError};
 
+pub(crate) mod typst_run;
+pub(crate) use typst_run::{run_typst, typst_binary_path, TypstRun};
+
 mod rendered_assets;
 pub(crate) use rendered_assets::{apply_mathml, math_hash, safe_mathml, RenderedAssets};
 

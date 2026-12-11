@@ -544,6 +544,7 @@ Note: all 50 equations convert to `mitex` calls and the injection text stays ins
   3. Parse stderr lines `file:line:col: severity: message` and map `line` through `TypstSource.lines` into `DocumentDiagnostic`.
 - **Tests:** `src-tauri/src/tests/typst_tests.rs`: a missing alt error maps to the source line; timeout kills the child; two runs with one timestamp are byte identical
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ### P08.6 Wire the export, validate with veraPDF and switch the default
 - **Milestone:** M7

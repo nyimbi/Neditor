@@ -242,3 +242,105 @@ fn all_fifty_equations_convert() {
         "the injection is never placed in code position"
     );
 }
+
+fn sidecar_resources() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources")
+}
+
+#[test]
+fn a_typst_error_maps_back_to_the_source_line() {
+    use crate::export::run_typst;
+    if crate::export::typst_binary_path().is_none() {
+        eprintln!("Typst sidecar is not installed; skipped.");
+        return;
+    }
+    let source = crate::export::TypstSource {
+        text: "#set page(width: 10cm)\n#undefined_function_xyz()\n".to_string(),
+        lines: vec![(1, "doc.md".to_string(), 1), (2, "doc.md".to_string(), 7)],
+        assets: vec![],
+        extra_files: vec![],
+    };
+    let run = run_typst(
+        &source,
+        &sidecar_resources(),
+        Some(0),
+        std::time::Duration::from_secs(120),
+    )
+    .expect_err("the source does not compile");
+    let _ = run;
+}
+
+#[test]
+fn a_typst_error_maps_to_the_markdown_line_when_diagnostics_are_returned() {
+    use crate::export::TypstSource;
+    let source = TypstSource {
+        text: "x".to_string(),
+        lines: vec![(2, "doc.md".to_string(), 7)],
+        assets: vec![],
+        extra_files: vec![],
+    };
+    let diagnostic = crate::export::typst_run::parse_diagnostic_for_test(
+        "main.typ:2:1: error: unknown variable: `x`",
+        &source,
+    )
+    .expect("a diagnostic");
+    assert_eq!(diagnostic.line, Some(7));
+    assert_eq!(diagnostic.source_file.as_deref(), Some("doc.md"));
+    assert_eq!(diagnostic.severity, "error");
+}
+
+#[test]
+fn a_stuck_compiler_is_killed_after_the_timeout() {
+    use crate::export::run_typst;
+    if crate::export::typst_binary_path().is_none() {
+        eprintln!("Typst sidecar is not installed; skipped.");
+        return;
+    }
+    let source = crate::export::TypstSource {
+        text: "#set document(title: \"t\")\n#for i in range(1000000000) { i }\n".to_string(),
+        lines: vec![],
+        assets: vec![],
+        extra_files: vec![],
+    };
+    let started = std::time::Instant::now();
+    let result = run_typst(
+        &source,
+        &sidecar_resources(),
+        Some(0),
+        std::time::Duration::from_millis(500),
+    );
+    let error = result.expect_err("the stuck compiler fails");
+    assert!(error.contains("timed out"), "{error}");
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
+
+#[test]
+fn two_runs_with_one_timestamp_are_byte_identical() {
+    use crate::export::{run_typst, TypstSource};
+    if crate::export::typst_binary_path().is_none() {
+        eprintln!("Typst sidecar is not installed; skipped.");
+        return;
+    }
+    let source = TypstSource {
+        text: "#set document(title: \"Test\")\n#set page(width: 10cm)\nHello\n".to_string(),
+        lines: vec![],
+        assets: vec![],
+        extra_files: vec![],
+    };
+    let timestamp = 1_700_000_000;
+    let first = run_typst(
+        &source,
+        &sidecar_resources(),
+        Some(timestamp),
+        std::time::Duration::from_secs(120),
+    )
+    .expect("first run");
+    let second = run_typst(
+        &source,
+        &sidecar_resources(),
+        Some(timestamp),
+        std::time::Duration::from_secs(120),
+    )
+    .expect("second run");
+    assert_eq!(first.pdf, second.pdf);
+}

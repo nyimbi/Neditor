@@ -324,7 +324,14 @@ pub(crate) fn write_typst(
     assets: &[(String, PathBuf)],
 ) -> TypstSource {
     let macros = math_macro_prefix(&response.metadata);
-    let mut source = write_blocks(&response.document_ast.blocks, format, assets, &macros);
+    let preamble = page_preamble(response, format);
+    let mut source = write_blocks(
+        &response.document_ast.blocks,
+        format,
+        assets,
+        &macros,
+        &preamble,
+    );
     // Rename referenced assets to stable bundle paths (assets/<n>.<ext>).
     let mut text = source.text;
     let mut referenced = Vec::new();
@@ -369,7 +376,14 @@ pub(crate) fn write_typst_blocks(
     format: &FormatProfile,
     assets: &[(String, PathBuf)],
 ) -> TypstSource {
-    write_blocks(blocks, format, assets, "")
+    let preamble = format!(
+        "#set page(paper: {}, margin: {}pt, columns: {})\n#set text(size: {}pt)\n",
+        paper(&format.page.size),
+        format.page.margins_mm[0] * 72.0 / 25.4,
+        format.page.columns,
+        format.styles.body.size_pt.unwrap_or(11.0),
+    );
+    write_blocks(blocks, format, assets, "", &preamble)
 }
 
 fn write_blocks(
@@ -377,6 +391,7 @@ fn write_blocks(
     format: &FormatProfile,
     assets: &[(String, PathBuf)],
     macros: &str,
+    preamble: &str,
 ) -> TypstSource {
     let mut writer = Writer {
         text: String::new(),
@@ -385,15 +400,8 @@ fn write_blocks(
         disk_assets: assets,
         macros: macros.to_string(),
     };
-    let page = format!(
-        "#set page(paper: {}, margin: {}pt, columns: {})\n#set text(size: {}pt)\n",
-        paper(&format.page.size),
-        format.page.margins_mm[0] * 72.0 / 25.4,
-        format.page.columns,
-        format.styles.body.size_pt.unwrap_or(11.0),
-    );
     writer.push("#import \"@preview/mitex:0.2.7\": mi, mitex\n", None);
-    writer.push(&page, None);
+    writer.push(preamble, None);
     let mut footnotes: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
     for block in blocks {
@@ -421,6 +429,112 @@ fn write_blocks(
         assets: referenced,
         extra_files: Vec::new(),
     }
+}
+
+/// Page setup, type styles, heading rules, running header/footer and the
+/// watermark from the format profile and document metadata.
+fn page_preamble(response: &CompileResponse, format: &FormatProfile) -> String {
+    let title = &response.semantic.title;
+    let author = crate::metadata_string(&response.metadata, "author").unwrap_or_default();
+    let language =
+        crate::metadata_string(&response.metadata, "language").unwrap_or_else(|| "en".to_string());
+    let mut out = format!(
+        "#set document(title: {}, author: {})\n",
+        typst_string(title),
+        typst_string(&author)
+    );
+    let mut text = format!("#set text(lang: {}", typst_string(&language));
+    if let Some(font) = &format.styles.body.font {
+        text.push_str(&format!(", font: {}", typst_string(font)));
+    }
+    text.push_str(&format!(
+        ", size: {}pt)\n",
+        format.styles.body.size_pt.unwrap_or(11.0)
+    ));
+    out.push_str(&text);
+    out.push_str(&format!(
+        "#set page(paper: {}, flipped: {}, margin: {}pt, columns: {})\n",
+        paper(&format.page.size),
+        format.page.orientation == "landscape",
+        format.page.margins_mm[0] * 72.0 / 25.4,
+        format.page.columns
+    ));
+    let heading_styles = [
+        (1, &format.styles.h1),
+        (2, &format.styles.h2),
+        (3, &format.styles.h3),
+        (4, &format.styles.h4),
+        (5, &format.styles.h5),
+        (6, &format.styles.h6),
+    ];
+    for (level, style) in heading_styles {
+        if let Some(size) = style.size_pt {
+            out.push_str(&format!(
+                "#show heading.where(level: {level}): it => {{ set text(size: {size}pt); it }}\n"
+            ));
+        }
+    }
+    let layout = |key: &str| {
+        response
+            .metadata
+            .get("layout")
+            .and_then(|layout| layout.get(key))
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string)
+    };
+    if let Some(header) = layout("header") {
+        out.push_str(&format!(
+            "#set page(header: context [#pdf.artifact[{}]])\n",
+            running_content(&header, response)
+        ));
+    }
+    if let Some(footer) = layout("footer") {
+        out.push_str(&format!(
+            "#set page(footer: context [#pdf.artifact[{}]])\n",
+            running_content(&footer, response)
+        ));
+    }
+    if let Some(watermark) = layout("watermark") {
+        out.push_str(&format!(
+            "#set page(background: [#place(center + horizon, text(size: 64pt, fill: luma(230), [#pdf.artifact[{}]]))])\n",
+            running_content(&watermark, response)
+        ));
+    }
+    out
+}
+
+/// Replace `{{page}}`, `{{pages}}`, `{{title}}`, `{{status}}` and
+/// `{{classification}}` with Typst content; everything else stays literal.
+fn running_content(template: &str, response: &CompileResponse) -> String {
+    let mut out = String::new();
+    let mut rest = template;
+    while let Some(start) = rest.find("{{") {
+        let after = &rest[start + 2..];
+        let Some(end) = after.find("}}") else {
+            break;
+        };
+        out.push_str(&format!("#S({})", typst_string(&rest[..start])));
+        match after[..end].trim() {
+            "page" => out.push_str("#context counter(page).display()"),
+            "pages" => out.push_str("#context counter(page).final().first()"),
+            "title" => out.push_str(&format!("#S({})", typst_string(&response.semantic.title))),
+            "status" => out.push_str(&format!("#S({})", typst_string(&response.semantic.status))),
+            "classification" => out.push_str(&format!(
+                "#S({})",
+                typst_string(
+                    &crate::metadata_string(&response.metadata, "classification")
+                        .unwrap_or_default()
+                )
+            )),
+            other => {
+                let literal = ["{{", other, "}}"].join("");
+                out.push_str(&format!("#S({})", typst_string(&literal)));
+            }
+        }
+        rest = &after[end + 2..];
+    }
+    out.push_str(&format!("#S({})", typst_string(rest)));
+    out
 }
 
 fn typst_table_cell(
