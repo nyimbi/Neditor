@@ -560,6 +560,13 @@ fn render_latex_inlines(inlines: &[InlineNode]) -> String {
             InlineNode::FootnoteReference { key, .. } => {
                 format!("\\footnote{{{}}}", latex_escape(key))
             }
+            InlineNode::Math { tex, display } => {
+                if *display {
+                    format!("$\\displaystyle {tex}$")
+                } else {
+                    format!("${tex}$")
+                }
+            }
         })
         .collect::<String>()
 }

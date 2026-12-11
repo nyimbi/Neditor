@@ -122,6 +122,7 @@ mod typst_tests;
 
 mod export_tests;
 
+mod math_tests;
 mod media_export_tests;
 mod performance_tests;
 mod redaction_tests;

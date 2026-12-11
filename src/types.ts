@@ -33,6 +33,7 @@ export interface SemanticDocument {
   }>;
   figures: number;
   equations: number;
+  math: string[];
   citations: string[];
   citation_references: Array<{
     key: string;

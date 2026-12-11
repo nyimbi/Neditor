@@ -105,6 +105,7 @@ export interface RenderedAssets {
   6. Fill `semantic.math` in document order.
 - **Tests:** `src-tauri/src/tests/math_tests.rs`: `costs $5 and $10` has no math; `$a_1$` keeps the underscore; math inside code stays literal; `\[x\]` becomes display math; labelled block keeps its id
 - **Accept:** cargo tests pass; `rg latex_to_html src-tauri/src` prints nothing
+- **Done:** 2026-12-11
 
 ### P02.2 Render preview math through one KaTeX wrapper with macros
 - **Milestone:** M7

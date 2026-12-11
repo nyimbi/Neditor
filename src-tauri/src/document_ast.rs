@@ -106,6 +106,10 @@ pub(crate) enum InlineNode {
         number: usize,
         raw: String,
     },
+    Math {
+        tex: String,
+        display: bool,
+    },
 }
 
 #[derive(Debug, Serialize)]
@@ -731,6 +735,54 @@ fn parse_inline_nodes(text: &str) -> Vec<InlineNode> {
     nodes
 }
 
+struct ParsedMath {
+    start: usize,
+    end: usize,
+    tex: String,
+    display: bool,
+}
+
+/// `$x$` or `$$x$$`, not escaped, not spanning a blank line.
+fn parse_math_inline(text: &str) -> Option<ParsedMath> {
+    let mut index = 0usize;
+    let bytes = text.as_bytes();
+    while index < bytes.len() {
+        if bytes[index] != b'$' {
+            index += 1;
+            continue;
+        }
+        if index > 0 && bytes[index - 1] == b'\\' {
+            index += 1;
+            continue;
+        }
+        let display = text[index..].starts_with("$$");
+        let open = if display { 2 } else { 1 };
+        let marker = if display { "$$" } else { "$" };
+        let body_start = index + open;
+        let Some(close) = text[body_start..].find(marker) else {
+            return None;
+        };
+        let body = &text[body_start..body_start + close];
+        // `$` opens only before non-space and closes only after non-space,
+        // so prose like "costs $5 and $10" is not math.
+        if body.trim().is_empty()
+            || body.starts_with(char::is_whitespace)
+            || body.ends_with(char::is_whitespace)
+            || body.contains("\n\n")
+        {
+            index += open;
+            continue;
+        }
+        return Some(ParsedMath {
+            start: index,
+            end: body_start + close + open,
+            tex: body.to_string(),
+            display,
+        });
+    }
+    None
+}
+
 fn earliest_inline_node(text: &str) -> Option<(usize, usize, InlineNode)> {
     let mut candidates = Vec::new();
     if let Some(strong) = parse_wrapped_inline(text, "**", "**") {
@@ -750,6 +802,16 @@ fn earliest_inline_node(text: &str) -> Option<(usize, usize, InlineNode)> {
             InlineNode::Link {
                 text: link.text,
                 url: link.url,
+            },
+        ));
+    }
+    if let Some(math) = parse_math_inline(text) {
+        candidates.push((
+            math.start,
+            math.end,
+            InlineNode::Math {
+                tex: math.tex,
+                display: math.display,
             },
         ));
     }

@@ -170,10 +170,27 @@ pub(crate) fn markdown_to_html(
                 }
             }
             Event::DisplayMath(text) => {
+                let escaped = escape_html(&text);
                 events.push(Event::Html(
-                    format!("<span class=\"math math-display\"{}>", attributes()).into(),
+                    format!(
+                        "<span class=\"math-rendered math-display\" data-katex=\"{escaped}\" data-katex-display{}>",
+                        attributes()
+                    )
+                    .into(),
                 ));
-                events.push(Event::Html(escape_html(&text).into()));
+                events.push(Event::Html(escaped.into()));
+                events.push(Event::Html("</span>".into()));
+            }
+            Event::InlineMath(text) => {
+                let escaped = escape_html(&text);
+                events.push(Event::Html(
+                    format!(
+                        "<span class=\"math-rendered\" data-katex=\"{escaped}\"{}>",
+                        attributes()
+                    )
+                    .into(),
+                ));
+                events.push(Event::Html(escaped.into()));
                 events.push(Event::Html("</span>".into()));
             }
             other => events.push(other),

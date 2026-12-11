@@ -13,8 +13,8 @@ fn compiler_renders_block_and_inline_equations() {
     assert!(response
         .html
         .contains("data-caption=\"Return on investment\""));
-    assert!(response.html.contains("class=\"math math-inline\""));
-    assert!(response.html.contains("class=\"math-frac\""));
+    assert!(response.html.contains("class=\"math-rendered\""));
+    assert!(response.html.contains("data-katex-display"));
     assert!(response.html.contains("role=\"math\""));
     assert!(response.html.contains("<summary>LaTeX</summary>"));
     assert!(response
@@ -48,20 +48,12 @@ fn compiler_renders_broader_latex_equation_syntax() {
             file_path: None,
         });
 
-    assert!(response.html.contains("∑"));
-    assert!(response.html.contains("≈"));
-    assert!(response.html.contains("∞"));
-    assert!(response.html.contains("→"));
-    assert!(response.html.contains("⇒"));
-    assert!(response.html.contains("Ω"));
     assert!(response
-        .html
-        .contains("class=\"math-matrix matrix-square\""));
-    assert!(response.html.contains("<td>a</td>"));
-    assert!(response.html.contains("<td>d</td>"));
-    assert!(response.html.contains("<sup>n</sup>"));
-    assert!(response.html.contains("<sub>i=1</sub>"));
-    assert!(response.html.contains("<sub>i</sub>"));
+        .semantic
+        .math
+        .iter()
+        .any(|math| math.contains("\\sum_{i=1}^{n} x_i \\approx \\infty")));
+    assert!(response.html.contains("data-katex"));
     assert!(response.html.contains("Equation 1: Matrix model"));
     assert!(response
         .compiled_markdown
@@ -78,8 +70,7 @@ fn compiler_renders_broader_latex_equation_syntax() {
 
     let options = json!({});
     let html = render_full_html(&response, &options);
-    assert!(html.contains(".math-matrix"));
-    assert!(html.contains("class=\"math-matrix matrix-square\""));
+    assert!(html.contains("bmatrix"));
 
     let docx = render_docx_bytes(&response, &options).expect("docx advanced math");
     let docx_document = zip_entry_text(&docx, "word/document.xml");
@@ -100,18 +91,12 @@ fn compiler_renders_extended_latex_equation_notation() {
             file_path: None,
         });
 
-    assert!(response.html.contains("class=\"math-root-index\""));
-    assert!(response.html.contains("class=\"math-overline\""));
-    assert!(response.html.contains("class=\"math-hat\""));
-    assert!(response.html.contains("class=\"math-vec\""));
-    assert!(response.html.contains("class=\"math-text\">Revenue</span>"));
-    assert!(response.html.contains("class=\"math-underline\""));
-    assert!(response.html.contains("∀"));
-    assert!(response.html.contains("∈"));
-    assert!(response.html.contains("⊆"));
-    assert!(response.html.contains("∉"));
-    assert!(response.html.contains("⋯"));
-    assert!(response.html.contains("( <span class=\"math-frac\""));
+    assert!(response
+        .semantic
+        .math
+        .iter()
+        .any(|math| math.contains("\\sqrt[3]{x}") && math.contains("\\overline{AB}")));
+    assert!(response.html.contains("data-katex"));
     assert!(response.html.contains("Equation 1: Extended notation"));
     assert!(response
         .compiled_markdown
@@ -129,10 +114,7 @@ fn compiler_renders_extended_latex_equation_notation() {
 
     let options = json!({});
     let html = render_full_html(&response, &options);
-    assert!(html.contains(".math-root-index"));
-    assert!(html.contains(".math-overline"));
-    assert!(html.contains(".math-underline"));
-    assert!(html.contains("class=\"math-text\">Revenue</span>"));
+    assert!(html.contains("sqrt[3]{Cost}"));
 
     let docx = render_docx_bytes(&response, &options).expect("docx extended math");
     let docx_document = zip_entry_text(&docx, "word/document.xml");
@@ -156,16 +138,12 @@ fn compiler_renders_piecewise_and_styled_latex_equations() {
         file_path: None,
     });
 
-    assert!(response.html.contains("class=\"math-blackboard\""));
-    assert!(response.html.contains("class=\"math-calligraphic\""));
-    assert!(response.html.contains("class=\"math-roman\""));
-    assert!(response.html.contains("Pr"));
-    assert!(response.html.contains("lim"));
-    assert!(response.html.contains("≥"));
-    assert!(response.html.contains("∞"));
-    assert!(response.html.contains("class=\"math-matrix matrix-cases\""));
-    assert!(response.html.contains("<td>x<sup>2</sup></td>"));
-    assert!(response.html.contains("<td>x ≥ 0</td>"));
+    assert!(response
+        .semantic
+        .math
+        .iter()
+        .any(|math| math.contains("\\mathbb{R}") && math.contains("\\mathcal{F}")));
+    assert!(response.html.contains("data-katex"));
     assert!(response.html.contains("Equation 1: Piecewise risk model"));
     assert!(response
         .compiled_markdown
@@ -182,8 +160,7 @@ fn compiler_renders_piecewise_and_styled_latex_equations() {
 
     let options = json!({});
     let html = render_full_html(&response, &options);
-    assert!(html.contains(".math-matrix.matrix-cases::before"));
-    assert!(html.contains(".math-blackboard"));
+    assert!(html.contains("cases"));
 
     let docx = render_docx_bytes(&response, &options).expect("docx piecewise math");
     let docx_document = zip_entry_text(&docx, "word/document.xml");

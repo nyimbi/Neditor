@@ -408,7 +408,11 @@ fn compile_inner(
         footnote_markdown.clone()
     };
     let equation_markdown = if enabled {
-        render_equations(&figure_markdown, &source_context, 1)
+        render_equations(
+            &crate::rich_blocks::normalize_tex_delimiters(&figure_markdown),
+            &source_context,
+            1,
+        )
     } else {
         figure_markdown.clone()
     };
@@ -561,6 +565,7 @@ fn compile_inner(
         app_version: env!("CARGO_PKG_VERSION").to_string(),
     };
     let table_summaries = collect_table_summaries(&document_ast);
+    let math = collect_math(&document_ast.blocks);
     let semantic = SemanticDocument {
         title,
         status,
@@ -570,6 +575,7 @@ fn compile_inner(
         table_summaries,
         figures: count_ast_figures(&document_ast),
         equations: count_ast_equations(&document_ast),
+        math,
         citations,
         citation_references,
         duplicate_bibliography_keys,
@@ -617,4 +623,23 @@ fn apply_transforms(
             render_transform(name, body, fence_options, options, diagnostics)
         },
     )
+}
+
+/// Math in document order: inline math in paragraphs, then equation blocks.
+fn collect_math(blocks: &[DocumentBlock]) -> Vec<String> {
+    let mut out = Vec::new();
+    for block in blocks {
+        match block {
+            DocumentBlock::Paragraph { inlines, .. } => {
+                for inline in inlines {
+                    if let crate::document_ast::InlineNode::Math { tex, .. } = inline {
+                        out.push(tex.clone());
+                    }
+                }
+            }
+            DocumentBlock::Equation { text, .. } => out.push(text.trim().to_string()),
+            _ => {}
+        }
+    }
+    out
 }

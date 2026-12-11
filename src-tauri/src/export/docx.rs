@@ -937,6 +937,7 @@ fn docx_paragraph_from_inlines(
                 docx_citation_run(raw, keys, bibliography_keys)
             }
             InlineNode::FootnoteReference { number, .. } => docx_footnote_reference_run(*number),
+            InlineNode::Math { tex, .. } => docx_text_run_with_properties(tex, ""),
             InlineNode::Strong { text } => docx_text_run_with_properties(text, "<w:b/>"),
             InlineNode::Emphasis { text } => docx_text_run_with_properties(text, "<w:i/>"),
             InlineNode::Code { text } => {

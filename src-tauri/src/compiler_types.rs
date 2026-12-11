@@ -55,6 +55,8 @@ pub(crate) struct SemanticDocument {
     pub(crate) table_summaries: Vec<TableSummary>,
     pub(crate) figures: usize,
     pub(crate) equations: usize,
+    /// Math in document order.
+    pub(crate) math: Vec<String>,
     pub(crate) citations: Vec<String>,
     pub(crate) citation_references: Vec<CitationReference>,
     pub(crate) duplicate_bibliography_keys: Vec<String>,

@@ -340,7 +340,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P01.1 | Add the Dialect type and gate parser options and passes (done) | F05 |
 | P01.2 | Render wiki links from parser events and match the editor grammar | P01.1 |
 | P01.3 | Add the CommonMark conformance test | P01.1 |
-| P02.1 | Parse math with pulldown and delete the Rust TeX renderer | P01.1 |
+| P02.1 | Parse math with pulldown and delete the Rust TeX renderer (done) | P01.1 |
 | P02.2 | Render preview math through one KaTeX wrapper with macros | P02.1 |
 | P02.3 | Send MathML to HTML and EPUB exports | P02.2 |
 | P02.4 | Convert MathML to OMML | P02.3 |
