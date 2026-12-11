@@ -21,6 +21,7 @@ pub(crate) fn inject_generated_sections(
     index_entries: &[IndexEntry],
     bibliography: &[BibliographyEntry],
     glossary: &BTreeMap<String, String>,
+    csl_bibliography: Option<&[String]>,
 ) -> String {
     let mut output = text.to_string();
     let toc_marker_present = generated_section_marker_requested(&output, "[TOC]");
@@ -80,7 +81,10 @@ pub(crate) fn inject_generated_sections(
         }
     }
     if generated_section_marker_requested(&output, "[BIBLIOGRAPHY]") {
-        let references = render_bibliography_entries(bibliography, citation_style(metadata));
+        let references = match csl_bibliography {
+            Some(entries) => entries.join("\n"),
+            None => render_bibliography_entries(bibliography, citation_style(metadata)),
+        };
         output = replace_generated_marker(
             &output,
             "[BIBLIOGRAPHY]",

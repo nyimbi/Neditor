@@ -439,6 +439,7 @@ Formatting moves to the `hayagriva` CSL processor. The parsers in `bibliography.
   5. Golden test: 20 entries across `apa`, `chicago-author-date`, `ieee`, `mla`, `vancouver`. Review every difference from the old output in the PR description and commit the new goldens. Assert each canonical CSL name resolves in the archive or is listed in a fallback constant.
 - **Tests:** `citation_csl_tests.rs`: goldens; style resolution order; legacy switch; missing key left as written with a diagnostic
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked citation` passes
+- **Done:** 2026-12-11
 
 ### G07.3 Add the citation picker
 - **Milestone:** M5

@@ -261,3 +261,221 @@ pub(crate) fn to_library(entries: &[BibliographyEntry]) -> (hayagriva::Library, 
     }
     (library, failed)
 }
+
+/// Fully rendered CSL output: one string per citation bracket, in document
+/// order, and the bibliography entries in style order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct CslRendered {
+    pub citations: Vec<String>,
+    pub bibliography: Vec<String>,
+}
+
+/// Whether compile options ask for the legacy formatter.
+pub(crate) fn legacy_requested(options: Option<&Value>) -> bool {
+    options
+        .and_then(|options| options.get("citationEngine"))
+        .and_then(Value::as_str)
+        == Some("legacy")
+}
+
+/// Resolve a CSL style specification.
+///
+/// A `.csl` path inside the workspace wins, then a style installed by id
+/// (handled by the caller's style list), then the archived style for a
+/// canonical CSL name such as `apa` or `chicago-author-date`.
+pub(crate) fn resolve_style(
+    spec: &str,
+    workspace: Option<&std::path::Path>,
+) -> Option<hayagriva::citationberg::IndependentStyle> {
+    let spec = spec.trim();
+    if spec.is_empty() {
+        return None;
+    }
+    if spec.ends_with(".csl") {
+        let root = workspace?;
+        let root = std::fs::canonicalize(root).ok()?;
+        let given = std::path::Path::new(spec);
+        let path = if given.is_absolute() {
+            given.to_path_buf()
+        } else {
+            root.join(given)
+        };
+        let path = std::fs::canonicalize(path).ok()?;
+        if !path.starts_with(&root) {
+            return None;
+        }
+        let xml = std::fs::read_to_string(path).ok()?;
+        return match hayagriva::citationberg::Style::from_xml(&xml) {
+            Ok(hayagriva::citationberg::Style::Independent(style)) => Some(style),
+            _ => None,
+        };
+    }
+    match hayagriva::archive::ArchivedStyle::by_name(spec)?.get() {
+        hayagriva::citationberg::Style::Independent(style) => Some(style),
+        _ => None,
+    }
+}
+
+fn to_markdown(children: &hayagriva::ElemChildren) -> String {
+    use hayagriva::citationberg::{FontStyle, FontWeight};
+    let mut out = String::new();
+    for child in &children.0 {
+        match child {
+            hayagriva::ElemChild::Text(text) => {
+                let mut piece = text.text.clone();
+                if text.formatting.font_style == FontStyle::Italic {
+                    piece = format!("*{piece}*");
+                }
+                if text.formatting.font_weight == FontWeight::Bold {
+                    piece = format!("**{piece}**");
+                }
+                out.push_str(&piece);
+            }
+            hayagriva::ElemChild::Elem(elem) => out.push_str(&to_markdown(&elem.children)),
+            hayagriva::ElemChild::Markup(markup) => out.push_str(markup),
+            hayagriva::ElemChild::Link { text, url } => {
+                out.push_str(&format!("[{}]({url})", text.text));
+            }
+            hayagriva::ElemChild::Transparent { .. } => {}
+        }
+    }
+    out
+}
+
+/// Render citations and the bibliography with a CSL style.
+pub(crate) fn render_csl(
+    library: &hayagriva::Library,
+    references: &[crate::bibliography::CitationReference],
+    style: &hayagriva::citationberg::IndependentStyle,
+) -> CslRendered {
+    use hayagriva::citationberg::taxonomy::Locator;
+    use hayagriva::{BibliographyDriver, BibliographyRequest, CitationItem, CitationRequest};
+    use hayagriva::{LocatorPayload, SpecificLocator};
+
+    let entries: std::collections::HashMap<&str, &hayagriva::Entry> =
+        library.iter().map(|entry| (entry.key(), entry)).collect();
+    let locales = hayagriva::archive::locales();
+    let mut driver = BibliographyDriver::new();
+
+    // References from one bracket share its line and raw content.
+    let mut start = 0usize;
+    for end in 1..=references.len() {
+        let boundary = end == references.len()
+            || references[end].line != references[end - 1].line
+            || references[end].raw != references[end - 1].raw;
+        if !boundary {
+            continue;
+        }
+        let bracket = &references[start..end];
+        start = end;
+        let mut items = Vec::new();
+        for reference in bracket {
+            let Some(entry) = entries.get(reference.key.as_str()) else {
+                continue;
+            };
+            let mut item = CitationItem::with_entry(*entry);
+            if let Some(locator) = reference.locator.as_deref() {
+                item.locator = Some(SpecificLocator(
+                    Locator::Custom,
+                    LocatorPayload::Str(locator),
+                ));
+            }
+            items.push(item);
+        }
+        if !items.is_empty() {
+            driver.citation(CitationRequest::from_items(items, style, &locales));
+        }
+    }
+
+    let rendered = driver.finish(BibliographyRequest::new(
+        style,
+        Some(hayagriva::citationberg::LocaleCode::en_us()),
+        &locales,
+    ));
+    CslRendered {
+        citations: rendered
+            .citations
+            .iter()
+            .map(|citation| to_markdown(&citation.citation))
+            .collect(),
+        bibliography: rendered
+            .bibliography
+            .map(|bibliography| {
+                bibliography
+                    .items
+                    .iter()
+                    .map(|item| to_markdown(&item.content))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    }
+}
+
+/// Replace each `[@...]` bracket outside code with the next rendered
+/// citation. A bracket with no rendered citation is left as written and
+/// reported.
+pub(crate) fn apply_citations(markdown: &str, citations: &[String]) -> (String, Vec<String>) {
+    let mut rendered = citations.iter();
+    let mut missing = Vec::new();
+    let mut out = String::new();
+    let mut fence: Option<String> = None;
+    for line in markdown.lines() {
+        if let Some(marker) = &fence {
+            out.push_str(line);
+            out.push('\n');
+            if line.trim_start().starts_with(marker.as_str()) {
+                fence = None;
+            }
+            continue;
+        }
+        if let Some(marker) = crate::compiler_support::fenced_code_marker(line) {
+            fence = Some(marker);
+            out.push_str(line);
+            out.push('\n');
+            continue;
+        }
+        out.push_str(&replace_bracket_citations(
+            line,
+            &mut rendered,
+            &mut missing,
+        ));
+        out.push('\n');
+    }
+    if !markdown.ends_with('\n') {
+        out.pop();
+    }
+    (out, missing)
+}
+
+fn replace_bracket_citations(
+    line: &str,
+    rendered: &mut std::slice::Iter<'_, String>,
+    missing: &mut Vec<String>,
+) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(open) = rest.find('[') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        let Some(close) = after.find(']') else {
+            out.push_str(&rest[open..]);
+            return out;
+        };
+        let inside = &after[..close];
+        let bracket = &rest[open..open + close + 2];
+        if inside.contains('@') {
+            match rendered.next() {
+                Some(citation) if !citation.is_empty() => out.push_str(citation),
+                _ => {
+                    missing.push(bracket.to_string());
+                    out.push_str(bracket);
+                }
+            }
+        } else {
+            out.push_str(bracket);
+        }
+        rest = &after[close + 1..];
+    }
+    out.push_str(rest);
+    out
+}

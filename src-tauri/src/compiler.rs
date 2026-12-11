@@ -4,12 +4,14 @@ use crate::{
         duplicate_bibliography_keys, render_citations,
     },
     calculations::{collect_calculations, formula_dependency_edges},
+    citations_csl,
     compile_options::apply_compile_options,
     compiler_support::{citation_style, collect_fence_bodies, collect_glossary, extract_headings},
     compiler_types::{
         export_progress_steps, export_readiness_summary, CompileRequest, CompileResponse,
         CompileWithOptionsRequest, ExportManifest, SemanticDocument, SourceMapEntry,
     },
+    diag,
     diagnostics::DocumentDiagnostic,
     document_ast::{
         attach_source_ranges, attach_transform_artifacts, build_document_ast, AstDocumentMetadata,
@@ -169,6 +171,25 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
     let glossary = collect_glossary(&interpolated);
     let citation_references = collect_citation_references(&interpolated);
     let citations = citation_keys_from_references(&citation_references);
+    // CSL rendering is used when the style resolves and the engine is not
+    // explicitly legacy; the native styles keep the old formatter.
+    let csl_style = if citations_csl::legacy_requested(options) {
+        None
+    } else {
+        citations_csl::resolve_style(citation_style(&metadata), root_path.as_deref())
+    };
+    let csl_library = csl_style
+        .as_ref()
+        .map(|_| citations_csl::to_library(&bibliography).0)
+        .filter(|library| library.iter().next().is_some());
+    let csl_rendered = match (&csl_style, &csl_library) {
+        (Some(style), Some(library)) => Some(citations_csl::render_csl(
+            library,
+            &citation_references,
+            style,
+        )),
+        _ => None,
+    };
     let labels = collect_labels(&interpolated, &headings, &source_map, &mut diagnostics);
     let cross_references =
         collect_cross_references(&interpolated, &labels, &source_map, &mut diagnostics);
@@ -206,6 +227,9 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
         &index_entries,
         &bibliography,
         &glossary,
+        csl_rendered
+            .as_ref()
+            .map(|rendered| rendered.bibliography.as_slice()),
     );
     let index_marker_markdown = strip_index_markers(&with_toc);
     let transform_options =
@@ -216,11 +240,27 @@ fn compile_inner(request: CompileRequest, options: Option<&Value>) -> CompileRes
         &transform_options,
         &mut diagnostics,
     );
-    let citation_markdown = render_citations(
-        &transformed_markdown,
-        &bibliography,
-        citation_style(&metadata),
-    );
+    let citation_markdown = match &csl_rendered {
+        Some(rendered) => {
+            let (markdown, missing) =
+                citations_csl::apply_citations(&transformed_markdown, &rendered.citations);
+            for bracket in missing {
+                diagnostics.push(diag(
+                    "warning",
+                    format!("Citation could not be rendered: {bracket}"),
+                    None,
+                    None,
+                    Some("Add the missing entry to the bibliography."),
+                ));
+            }
+            markdown
+        }
+        None => render_citations(
+            &transformed_markdown,
+            &bibliography,
+            citation_style(&metadata),
+        ),
+    };
     let table_formula_markdown =
         evaluate_markdown_table_formulas(&citation_markdown, &mut diagnostics);
     validate_image_paths(

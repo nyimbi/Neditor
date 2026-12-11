@@ -208,7 +208,7 @@ fn compile_options_supply_csl_alias_default_citation_style() {
                 text: "Claim [@porter1985].\n\n```bibtex\n@book{porter1985,\n title={Competitive Advantage},\n author={Porter},\n year={1985}\n}\n```".to_string(),
                 file_path: None,
             },
-            &json!({ "defaultCitationStyle": "apa" }),
+            &json!({ "defaultCitationStyle": "apa", "citationEngine": "legacy" }),
         );
 
     assert_eq!(
@@ -258,20 +258,20 @@ fn compiler_warns_and_falls_back_for_unsupported_csl_style() {
 
 #[test]
 fn compiler_maps_common_csl_style_aliases_to_native_renderers() {
-    let apa = compile(CompileRequest {
+    let apa = compile_with_options(CompileRequest {
             text: "---\ntitle: APA Alias\nstatus: approved\napprovedBy: QA\ncslStyle: apa\n---\n# APA Alias\nClaim [@porter1985].\n\n```bibtex\n@book{porter1985,\n title={Competitive Advantage},\n author={Porter},\n year={1985}\n}\n```\n[BIBLIOGRAPHY]".to_string(),
             file_path: None,
-        });
+        }, &json!({ "citationEngine": "legacy" }));
     assert!(apa.html.contains("(Porter 1985)"));
     assert!(!apa
         .diagnostics
         .iter()
         .any(|diagnostic| diagnostic.message.contains("Unsupported citation style")));
 
-    let ieee = compile(CompileRequest {
+    let ieee = compile_with_options(CompileRequest {
             text: "---\ntitle: IEEE Alias\nstatus: approved\napprovedBy: QA\ncitationStyle: ieee\n---\n# IEEE Alias\nClaim [@porter1985].\n\n```bibtex\n@book{porter1985,\n title={Competitive Advantage},\n author={Porter},\n year={1985}\n}\n```\n[BIBLIOGRAPHY]".to_string(),
             file_path: None,
-        });
+        }, &json!({ "citationEngine": "legacy" }));
     assert!(ieee.html.contains("[1]"));
     assert!(ieee.html.contains("[1] <strong>porter1985</strong>"));
     assert!(!ieee
@@ -288,10 +288,13 @@ fn compiler_preserves_common_citation_style_intent_in_bibliographies() {
         )
     };
 
-    let apa = compile(CompileRequest {
-        text: source("apa"),
-        file_path: None,
-    });
+    let apa = compile_with_options(
+        CompileRequest {
+            text: source("apa"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(apa.html.contains("(Porter 1985, p. 42)"));
     assert!(
         apa.compiled_markdown
@@ -300,28 +303,37 @@ fn compiler_preserves_common_citation_style_intent_in_bibliographies() {
         apa.compiled_markdown
     );
 
-    let chicago = compile(CompileRequest {
-        text: source("chicago-author-date"),
-        file_path: None,
-    });
+    let chicago = compile_with_options(
+        CompileRequest {
+            text: source("chicago-author-date"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(chicago.html.contains("(Porter 1985, p. 42)"));
     assert!(chicago
         .compiled_markdown
         .contains("- **porter1985**. Porter, Michael E. 1985. Competitive Advantage."));
 
-    let mla = compile(CompileRequest {
-        text: source("mla"),
-        file_path: None,
-    });
+    let mla = compile_with_options(
+        CompileRequest {
+            text: source("mla"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(mla.html.contains("(Porter, p. 42)"));
     assert!(mla
         .compiled_markdown
         .contains("- **porter1985**. Porter, Michael E. <em>Competitive Advantage</em>. 1985."));
 
-    let ieee = compile(CompileRequest {
-        text: source("ieee"),
-        file_path: None,
-    });
+    let ieee = compile_with_options(
+        CompileRequest {
+            text: source("ieee"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(ieee.html.contains("[1, p. 42]"));
     assert!(
         ieee.compiled_markdown
@@ -330,10 +342,13 @@ fn compiler_preserves_common_citation_style_intent_in_bibliographies() {
         ieee.compiled_markdown
     );
 
-    let vancouver = compile(CompileRequest {
-        text: source("vancouver"),
-        file_path: None,
-    });
+    let vancouver = compile_with_options(
+        CompileRequest {
+            text: source("vancouver"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(vancouver.html.contains("[1, p. 42]"));
     assert!(vancouver
         .compiled_markdown
@@ -355,10 +370,13 @@ fn compiler_preserves_scientific_and_medical_csl_alias_intent() {
         )
     };
 
-    let nature = compile(CompileRequest {
-        text: source("nature"),
-        file_path: None,
-    });
+    let nature = compile_with_options(
+        CompileRequest {
+            text: source("nature"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(nature.html.contains("[1, sec. 2]"));
     assert!(
         nature.compiled_markdown.contains(
@@ -368,10 +386,13 @@ fn compiler_preserves_scientific_and_medical_csl_alias_intent() {
         nature.compiled_markdown
     );
 
-    let ama = compile(CompileRequest {
-        text: source("ama"),
-        file_path: None,
-    });
+    let ama = compile_with_options(
+        CompileRequest {
+            text: source("ama"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(ama.html.contains("[1, sec. 2]"));
     assert!(
         ama.compiled_markdown.contains(
@@ -381,10 +402,13 @@ fn compiler_preserves_scientific_and_medical_csl_alias_intent() {
         ama.compiled_markdown
     );
 
-    let elsevier = compile(CompileRequest {
-        text: source("elsevier-vancouver"),
-        file_path: None,
-    });
+    let elsevier = compile_with_options(
+        CompileRequest {
+            text: source("elsevier-vancouver"),
+            file_path: None,
+        },
+        &json!({ "citationEngine": "legacy" }),
+    );
     assert!(elsevier.html.contains("[1, sec. 2]"));
     assert!(
         elsevier.compiled_markdown.contains(
@@ -507,10 +531,10 @@ fn compiler_loads_csl_json_object_variants_with_full_author_dates() {
 
 #[test]
 fn compiler_uses_rich_csl_json_publication_metadata_in_native_styles() {
-    let response = compile(CompileRequest {
+    let response = compile_with_options(CompileRequest {
             text: "---\ntitle: Rich CSL\nstatus: approved\napprovedBy: QA\ncitationStyle: nature\n---\n# Rich CSL\nClaim [@doe2026].\n\n```bibliography\n[\n  {\n    \"id\": \"doe2026\",\n    \"type\": \"article-journal\",\n    \"title\": \"Evidence Based Reports\",\n    \"author\": [{\"given\": \"Jane\", \"family\": \"Doe\"}, {\"given\": \"John\", \"family\": \"Smith\"}],\n    \"editor\": [{\"literal\": \"Standards Desk\"}],\n    \"issued\": {\"date-parts\": [[2026, 5, 21]]},\n    \"container-title\": \"Business Evidence Review\",\n    \"volume\": \"4\",\n    \"issue\": \"2\",\n    \"page\": \"10--18\",\n    \"DOI\": \"https://doi.org/10.1000/example\",\n    \"URL\": \"https://example.test/evidence\"\n  }\n]\n```\n[BIBLIOGRAPHY]\n".to_string(),
             file_path: None,
-        });
+        }, &json!({ "citationEngine": "legacy" }));
 
     assert_eq!(response.bibliography.len(), 1);
     let entry = &response.bibliography[0];
@@ -840,11 +864,11 @@ fn csl_style_harvard_renders_author_date_with_comma_and_initials() {
 fn csl_style_chicago_notes_renders_numeric_with_full_name_bibliography() {
     // Chicago notes-bibliography: numeric in-text, inverted first author,
     // article titles in double quotes, journal details with "no." for issue.
-    let response = compile(CompileRequest {
+    let response = compile_with_options(CompileRequest {
         text: "---\ntitle: Chicago Notes\nstatus: approved\napprovedBy: QA\ncitationStyle: chicago-notes\n---\n# Chicago Notes\nClaim [@doe2026, p. 12].\n\n```bibtex\n@article{doe2026,\n title={Evidence Based Reports},\n author={Doe, Jane and Smith, John},\n year={2026},\n journal={Business Evidence Review},\n volume={4},\n number={2},\n pages={10--18},\n doi={10.1000/example}\n}\n```\n[BIBLIOGRAPHY]\n"
             .to_string(),
         file_path: None,
-    });
+    }, &json!({ "citationEngine": "legacy" }));
 
     assert!(response.html.contains("[1, p. 12]"), "{}", response.html);
     assert!(

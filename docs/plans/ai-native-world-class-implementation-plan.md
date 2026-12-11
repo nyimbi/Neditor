@@ -298,7 +298,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G06.4 | Apply grounding modes to runs | G06.2, G06.3, G05.2, I04 |
 | G06.5 | Add the advisory support check | G06.4 |
 | G07.1 | Convert bibliography entries to hayagriva (done) | F02 |
-| G07.2 | Render with CSL styles | G07.1 |
+| G07.2 | Render with CSL styles (done) | G07.1 |
 | G07.3 | Add the citation picker | F06, F04, G07.2, G05.2 |
 | G07.4 | Show cited, uncited and missing entries | G07.3 |
 | G07.5 | Import Zotero CSV and PDF annotations | G07.4, G03.1 |
