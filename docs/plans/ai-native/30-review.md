@@ -90,6 +90,7 @@ The marker sits on its own line directly after the block that contains the quote
   6. Legacy markers (no id) parse as before; they get an id the first time their thread is edited and anchor to the preceding block.
 - **Tests:** `tests/review-markers.test.ts` and `review_provenance_tests.rs` read `markers.json`: id round trip; body containing the word resolved stays unresolved; pipe and `-->` sanitised; legacy marker
 - **Accept:** `pnpm run test:unit` and `cargo test --manifest-path src-tauri/Cargo.toml --locked review` give the same parse for every fixture row
+- **Done:** 2026-12-11
 
 ### C02.2 Define threads and reconcile marker with sidecar
 - **Milestone:** M4

@@ -13,6 +13,7 @@ pub(crate) struct ReviewComment {
     pub(crate) has_author: bool,
     #[serde(skip_serializing)]
     pub(crate) has_created_at: bool,
+    pub(crate) id: Option<String>,
     pub(crate) state: String,
     pub(crate) text: String,
 }
@@ -72,21 +73,26 @@ pub(crate) fn parse_review_comment(line: usize, content: &str) -> ReviewComment 
     let mut created_at = String::new();
     let mut has_author = false;
     let mut has_created_at = false;
-    let mut state = if content.contains("resolved") {
-        "resolved"
-    } else {
-        "unresolved"
-    }
-    .to_string();
-    let mut text_parts = Vec::new();
+    let mut id: Option<String> = None;
+    let mut state = "unresolved".to_string();
+    let mut text_parts: Vec<String> = Vec::new();
+    let mut in_body = false;
 
-    for part in content
-        .split('|')
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-    {
+    for part in content.split('|').map(str::trim) {
+        if in_body {
+            text_parts.push(part.to_string());
+            continue;
+        }
+        if part.is_empty() {
+            continue;
+        }
         if part == "resolved" || part == "unresolved" {
             state = part.to_string();
+        } else if let Some(value) = part
+            .strip_prefix("id:")
+            .or_else(|| part.strip_prefix("id="))
+        {
+            id = Some(value.trim().to_string()).filter(|value| !value.is_empty());
         } else if let Some(value) = part
             .strip_prefix("author:")
             .or_else(|| part.strip_prefix("author="))
@@ -102,6 +108,9 @@ pub(crate) fn parse_review_comment(line: usize, content: &str) -> ReviewComment 
             created_at = value.trim().to_string();
             has_created_at = true;
         } else {
+            // The first unrecognised field starts the body; everything
+            // after it is body too, even when it looks like a field.
+            in_body = true;
             text_parts.push(part.to_string());
         }
     }
@@ -114,6 +123,7 @@ pub(crate) fn parse_review_comment(line: usize, content: &str) -> ReviewComment 
         created_at,
         has_author,
         has_created_at,
+        id,
         state,
         text: text_parts.join(" | "),
     }

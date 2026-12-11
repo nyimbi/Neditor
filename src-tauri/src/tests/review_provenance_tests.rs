@@ -217,3 +217,42 @@ fn document_ast_accepts_ai_provenance_block_name_aliases() {
     assert_eq!(ast_source.date, "2026-05-19T09:00:00Z");
     assert_eq!(ast_source.prompt_summary, "Alias prompt");
 }
+
+#[derive(serde::Deserialize)]
+struct MarkerRow {
+    marker: String,
+    parsed: MarkerParsed,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MarkerParsed {
+    state: String,
+    id: Option<String>,
+    author: String,
+    created_at: String,
+    text: String,
+}
+
+#[test]
+fn parse_review_comment_matches_the_shared_fixture() {
+    let rows: Vec<MarkerRow> =
+        serde_json::from_str(include_str!("../../../tests/fixtures/review/markers.json"))
+            .expect("markers fixture");
+    assert!(!rows.is_empty());
+    for row in rows {
+        let content = row
+            .marker
+            .trim()
+            .strip_prefix("<!-- comment:")
+            .expect("comment marker")
+            .strip_suffix("-->")
+            .expect("closed marker");
+        let parsed = crate::review::parse_review_comment(1, content);
+        assert_eq!(parsed.state, row.parsed.state, "{}", row.marker);
+        assert_eq!(parsed.id, row.parsed.id, "{}", row.marker);
+        assert_eq!(parsed.author, row.parsed.author, "{}", row.marker);
+        assert_eq!(parsed.created_at, row.parsed.created_at, "{}", row.marker);
+        assert_eq!(parsed.text, row.parsed.text, "{}", row.marker);
+    }
+}

@@ -88,7 +88,8 @@ import {
   finishPreviewCompileState,
   type CompileErrorKind,
 } from "../lib/previewCompileState";
-import { appendChangeNoteMarker, appendReviewCommentMarker, resolveReviewCommentAtLine } from "../lib/reviewMarkers";
+import { appendChangeNoteMarker, insertReviewCommentMarker, resolveReviewCommentAtLine, reviewCommentMarker } from "../lib/reviewMarkers";
+import { uuid7 } from "../lib/ids";
 import {
   applyTransformProbeFailureState,
   applyTransformProbeSuccessState,
@@ -1901,7 +1902,12 @@ export const useDocumentsStore = defineStore("documents", {
     },
     insertReviewComment(text: string) {
       const createdAt = new Date().toISOString();
-      this.updateText(this.activeId, appendReviewCommentMarker(this.activeDocument.text, text, createdAt));
+      const marker = reviewCommentMarker(text, createdAt, uuid7());
+      const change = insertReviewCommentMarker(this.activeDocument.text, this.activeDocument.text.length, marker);
+      this.updateText(
+        this.activeId,
+        this.activeDocument.text.slice(0, change.from) + change.insert + this.activeDocument.text.slice(change.from),
+      );
       this.statusMessage = "Inserted review comment";
     },
     insertChangeNote(text: string) {

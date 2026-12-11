@@ -1,0 +1,42 @@
+[
+  {
+    "marker": "<!-- comment: unresolved | id: 0192ab | author: ada | at: 2026-01-02T03:04:05Z | Please tighten this paragraph. -->",
+    "parsed": {
+      "state": "unresolved",
+      "id": "0192ab",
+      "author": "ada",
+      "createdAt": "2026-01-02T03:04:05Z",
+      "text": "Please tighten this paragraph."
+    }
+  },
+  {
+    "marker": "<!-- comment: unresolved | author: local | at: 2026-01-02 | the resolved evidence is weak -->",
+    "parsed": {
+      "state": "unresolved",
+      "id": null,
+      "author": "local",
+      "createdAt": "2026-01-02",
+      "text": "the resolved evidence is weak"
+    }
+  },
+  {
+    "marker": "<!-- comment: resolved | id: x1 | author=ada | createdAt=2026-02-03 | done | shipped -->",
+    "parsed": {
+      "state": "resolved",
+      "id": "x1",
+      "author": "ada",
+      "createdAt": "2026-02-03",
+      "text": "done | shipped"
+    }
+  },
+  {
+    "marker": "<!-- comment: id: y2 | unresolved | at: 2026-03-04 | body starts here | and continues -->",
+    "parsed": {
+      "state": "unresolved",
+      "id": "y2",
+      "author": "local",
+      "createdAt": "2026-03-04",
+      "text": "body starts here | and continues"
+    }
+  }
+]

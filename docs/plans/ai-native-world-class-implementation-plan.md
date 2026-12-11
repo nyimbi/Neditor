@@ -254,7 +254,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | --- | --- | --- |
 | C01.1 | Create and resolve text anchors | F04 |
 | C01.2 | Add the anchor corpus | C01.1 |
-| C02.1 | Parse and write comment markers with ids | F02 |
+| C02.1 | Parse and write comment markers with ids (done) | F02 |
 | C02.2 | Define threads and reconcile marker with sidecar | C01.1, C02.1 |
 | C02.3 | Load, save and move sidecars in Rust | C02.2 |
 | C02.4 | Add the review store and creation flow | C02.3 |

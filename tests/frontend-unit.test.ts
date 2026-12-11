@@ -276,8 +276,8 @@ import { buildPrintPreviewReport } from "../src/lib/printPreview.js";
 import { forgetRecentItem, rememberRecentItem } from "../src/lib/recentItems.js";
 import {
   appendChangeNoteMarker,
-  appendReviewCommentMarker,
   changeNoteMarker,
+  insertReviewCommentMarker,
   resolveReviewCommentAtLine,
   reviewCommentMarker,
 } from "../src/lib/reviewMarkers.js";
@@ -1437,18 +1437,21 @@ test("file lifecycle helpers update document state for rich file operations", ()
 test("review marker helpers append and resolve review workflow comments", () => {
   const createdAt = "2026-05-28T10:00:00.000Z";
   equal(
-    reviewCommentMarker(" Confirm budget --> owner. ", createdAt),
-    "<!-- comment: unresolved | author: local | at: 2026-05-28T10:00:00.000Z | Confirm budget -> owner. -->",
+    reviewCommentMarker(" Confirm budget --> owner. ", createdAt, "id-1"),
+    "<!-- comment: unresolved | id: id-1 | author: local | at: 2026-05-28T10:00:00.000Z | Confirm budget -> owner. -->",
   );
   equal(
     changeNoteMarker("", createdAt),
     "<!-- change: author: local | at: 2026-05-28T10:00:00.000Z | Change note -->",
   );
 
-  const commented = appendReviewCommentMarker("# Plan", "Needs legal approval", createdAt);
+  const marker = reviewCommentMarker("Needs legal approval", createdAt, "id-2");
+  const change = insertReviewCommentMarker("# Plan", "# Plan".length, marker);
+  const commented =
+    "# Plan".slice(0, change.from) + change.insert + "# Plan".slice(change.from);
   equal(
     commented,
-    "# Plan\n\n<!-- comment: unresolved | author: local | at: 2026-05-28T10:00:00.000Z | Needs legal approval -->\n",
+    "# Plan\n<!-- comment: unresolved | id: id-2 | author: local | at: 2026-05-28T10:00:00.000Z | Needs legal approval -->\n",
   );
   equal(
     appendChangeNoteMarker("# Plan", "Updated scope", createdAt),
@@ -1456,8 +1459,8 @@ test("review marker helpers append and resolve review workflow comments", () => 
   );
 
   equal(
-    resolveReviewCommentAtLine(commented, 3),
-    "# Plan\n\n<!-- comment: resolved | author: local | at: 2026-05-28T10:00:00.000Z | Needs legal approval -->\n",
+    resolveReviewCommentAtLine(commented, 2),
+    "# Plan\n<!-- comment: resolved | id: id-2 | author: local | at: 2026-05-28T10:00:00.000Z | Needs legal approval -->\n",
   );
   equal(resolveReviewCommentAtLine("# Plan\n\nNo review marker", 3), null);
   equal(resolveReviewCommentAtLine("<!-- comment: resolved | author: local | at: now | Done -->", 1), null);

@@ -3573,7 +3573,8 @@ test("manages review comments and change notes from the review panel", async ({ 
 
   const commentRow = page.locator(".snapshot-row").filter({ hasText: "Confirm finance source." });
   await commentRow.getByRole("button", { name: "Resolve" }).click();
-  await expect.poll(() => editorText(page)).toContain("<!-- comment: resolved | author: local");
+  await expect.poll(() => editorText(page)).toContain("<!-- comment: resolved | id: ");
+  await expect.poll(() => editorText(page)).toContain("| author: local");
   await expect(commentRow).toContainText("resolved");
   await expect(page.locator(".snapshot-row").filter({ hasText: "draft | 0 unresolved | 1 resolved" })).toBeVisible();
 });
