@@ -385,6 +385,7 @@ A change to `PROMPT_VERSION`, chunking or ranking includes before and after resu
   2. A remote destination without `--allow-remote` exits non-zero with `ai.remoteBlocked`. Errors print the `IpcError` JSON and exit 1.
 - **Tests:** `#[cfg(test)]` in `ai/cli.rs` against a local `tiny_http` server: events emitted; remote blocked; key absent from output
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes
+- **Done:** 2026-12-11
 
 ### Q02.3 Add the runner with the edit and continue suites
 - **Milestone:** M3

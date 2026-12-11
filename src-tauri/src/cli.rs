@@ -654,6 +654,7 @@ pub(crate) fn run_cli_with_args_and_stdin(
         "export-profiles" | "delivery-profiles" => {
             run_export_profiles_command(&args[2..], stdin_text)
         }
+        "ai-generate" => crate::ai::cli::run_ai_generate(&args[2..], stdin_text),
         "inspect" => run_inspect_command(&args[2..], stdin_text),
         "validate" | "check" => run_validate_command(&args[2..], stdin_text),
         "quality" | "qa" | "review" => run_quality_command(&args[2..], stdin_text),
