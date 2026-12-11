@@ -62,6 +62,9 @@ Selectors follow the W3C Web Annotation model. While a document is open, anchors
   3. Fail on `wrong > 0`. Print the missed count; missing a recoverable case is allowed.
 - **Tests:** `tests/review-anchor-corpus.test.ts`: zero confident wrong placements; every kind present
 - **Accept:** `pnpm run test:unit` prints the three counts with `wrong: 0`
+- **Done:** 2026-12-11
+
+Corpus result: `correct: 48, missed: 12, wrong: 0`.
 
 ## C02 Storage
 

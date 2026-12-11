@@ -1,0 +1,824 @@
+[
+  {
+    "id": "insert-above-001",
+    "kind": "insert-above",
+    "before": "Filler paragraph. \n\nThe key finding number 0 is stable.\n\nTail 0.",
+    "after": "A brand new opening paragraph 0.\n\nFiller paragraph. \n\nThe key finding number 0 is stable.\n\nTail 0.",
+    "quote": {
+      "from": 20,
+      "to": 55
+    },
+    "expected": {
+      "from": 54,
+      "to": 89
+    }
+  },
+  {
+    "id": "insert-above-002",
+    "kind": "insert-above",
+    "before": "Filler paragraph. Filler paragraph. \n\nThe key finding number 1 is stable.\n\nTail 1.",
+    "after": "A brand new opening paragraph 1.\n\nFiller paragraph. Filler paragraph. \n\nThe key finding number 1 is stable.\n\nTail 1.",
+    "quote": {
+      "from": 38,
+      "to": 73
+    },
+    "expected": {
+      "from": 72,
+      "to": 107
+    }
+  },
+  {
+    "id": "insert-above-003",
+    "kind": "insert-above",
+    "before": "Filler paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 2 is stable.\n\nTail 2.",
+    "after": "A brand new opening paragraph 2.\n\nFiller paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 2 is stable.\n\nTail 2.",
+    "quote": {
+      "from": 56,
+      "to": 91
+    },
+    "expected": {
+      "from": 90,
+      "to": 125
+    }
+  },
+  {
+    "id": "insert-above-004",
+    "kind": "insert-above",
+    "before": "Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 3 is stable.\n\nTail 3.",
+    "after": "A brand new opening paragraph 3.\n\nFiller paragraph. Filler paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 3 is stable.\n\nTail 3.",
+    "quote": {
+      "from": 74,
+      "to": 109
+    },
+    "expected": {
+      "from": 108,
+      "to": 143
+    }
+  },
+  {
+    "id": "insert-above-005",
+    "kind": "insert-above",
+    "before": "Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 4 is stable.\n\nTail 4.",
+    "after": "A brand new opening paragraph 4.\n\nFiller paragraph. Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 4 is stable.\n\nTail 4.",
+    "quote": {
+      "from": 92,
+      "to": 127
+    },
+    "expected": {
+      "from": 126,
+      "to": 161
+    }
+  },
+  {
+    "id": "insert-above-006",
+    "kind": "insert-above",
+    "before": "Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 5 is stable.\n\nTail 5.",
+    "after": "A brand new opening paragraph 5.\n\nFiller paragraph. Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. Filler paragraph. \n\nThe key finding number 5 is stable.\n\nTail 5.",
+    "quote": {
+      "from": 110,
+      "to": 145
+    },
+    "expected": {
+      "from": 144,
+      "to": 179
+    }
+  },
+  {
+    "id": "delete-above-007",
+    "kind": "delete-above",
+    "before": "Opening 0.\n\nThe measured result 0 holds.\n\nA paragraph that will be deleted 0.\n\nEnd.",
+    "after": "Opening 0.\n\nThe measured result 0 holds.\n\nEnd.",
+    "quote": {
+      "from": 12,
+      "to": 40
+    },
+    "expected": {
+      "from": 12,
+      "to": 40
+    }
+  },
+  {
+    "id": "delete-above-008",
+    "kind": "delete-above",
+    "before": "Opening 1.\n\nThe measured result 1 holds.\n\nA paragraph that will be deleted 1.\n\nEnd.",
+    "after": "Opening 1.\n\nThe measured result 1 holds.\n\nEnd.",
+    "quote": {
+      "from": 12,
+      "to": 40
+    },
+    "expected": {
+      "from": 12,
+      "to": 40
+    }
+  },
+  {
+    "id": "delete-above-009",
+    "kind": "delete-above",
+    "before": "Opening 2.\n\nThe measured result 2 holds.\n\nA paragraph that will be deleted 2.\n\nEnd.",
+    "after": "Opening 2.\n\nThe measured result 2 holds.\n\nEnd.",
+    "quote": {
+      "from": 12,
+      "to": 40
+    },
+    "expected": {
+      "from": 12,
+      "to": 40
+    }
+  },
+  {
+    "id": "delete-above-010",
+    "kind": "delete-above",
+    "before": "Opening 3.\n\nThe measured result 3 holds.\n\nA paragraph that will be deleted 3.\n\nEnd.",
+    "after": "Opening 3.\n\nThe measured result 3 holds.\n\nEnd.",
+    "quote": {
+      "from": 12,
+      "to": 40
+    },
+    "expected": {
+      "from": 12,
+      "to": 40
+    }
+  },
+  {
+    "id": "delete-above-011",
+    "kind": "delete-above",
+    "before": "Opening 4.\n\nThe measured result 4 holds.\n\nA paragraph that will be deleted 4.\n\nEnd.",
+    "after": "Opening 4.\n\nThe measured result 4 holds.\n\nEnd.",
+    "quote": {
+      "from": 12,
+      "to": 40
+    },
+    "expected": {
+      "from": 12,
+      "to": 40
+    }
+  },
+  {
+    "id": "delete-above-012",
+    "kind": "delete-above",
+    "before": "Opening 5.\n\nThe measured result 5 holds.\n\nA paragraph that will be deleted 5.\n\nEnd.",
+    "after": "Opening 5.\n\nThe measured result 5 holds.\n\nEnd.",
+    "quote": {
+      "from": 12,
+      "to": 40
+    },
+    "expected": {
+      "from": 12,
+      "to": 40
+    }
+  },
+  {
+    "id": "reflow-013",
+    "kind": "reflow",
+    "before": "Para A 0.\n\nword word word word word word word word word word word word word word word word word word word word KEY SENTENCE 0 word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "after": "Para A 0.\n\nword word word word word word word word word word word word word word word word word word word word KEY SENTENCE 0\nword word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "quote": {
+      "from": 111,
+      "to": 125
+    },
+    "expected": {
+      "from": 111,
+      "to": 125
+    }
+  },
+  {
+    "id": "reflow-014",
+    "kind": "reflow",
+    "before": "Para A 1.\n\nword word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 1 word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "after": "Para A 1.\n\nword word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 1\nword word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "quote": {
+      "from": 116,
+      "to": 130
+    },
+    "expected": {
+      "from": 116,
+      "to": 130
+    }
+  },
+  {
+    "id": "reflow-015",
+    "kind": "reflow",
+    "before": "Para A 2.\n\nword word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 2 word word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "after": "Para A 2.\n\nword word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 2\nword word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "quote": {
+      "from": 121,
+      "to": 135
+    },
+    "expected": {
+      "from": 121,
+      "to": 135
+    }
+  },
+  {
+    "id": "reflow-016",
+    "kind": "reflow",
+    "before": "Para A 3.\n\nword word word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 3 word word word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "after": "Para A 3.\n\nword word word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 3\nword word word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "quote": {
+      "from": 126,
+      "to": 140
+    },
+    "expected": {
+      "from": 126,
+      "to": 140
+    }
+  },
+  {
+    "id": "reflow-017",
+    "kind": "reflow",
+    "before": "Para A 4.\n\nword word word word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 4 word word word word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "after": "Para A 4.\n\nword word word word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 4\nword word word word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "quote": {
+      "from": 131,
+      "to": 145
+    },
+    "expected": {
+      "from": 131,
+      "to": 145
+    }
+  },
+  {
+    "id": "reflow-018",
+    "kind": "reflow",
+    "before": "Para A 5.\n\nword word word word word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 5 word word word word word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "after": "Para A 5.\n\nword word word word word word word word word word word word word word word word word word word word word word word word word KEY SENTENCE 5\nword word word word word word word word word word word word word word word word word word word word word word word word word \n\nTail.",
+    "quote": {
+      "from": 136,
+      "to": 150
+    },
+    "expected": {
+      "from": 136,
+      "to": 150
+    }
+  },
+  {
+    "id": "duplicate-quote-019",
+    "kind": "duplicate-quote",
+    "before": "First section 0.\n\nThe repeated sentence 0.\n\nSecond section 0.\n\nThe repeated sentence 0.",
+    "after": "New intro 0.\n\nFirst section 0.\n\nThe repeated sentence 0.\n\nSecond section 0.\n\nThe repeated sentence 0.",
+    "quote": {
+      "from": 63,
+      "to": 87
+    },
+    "expected": {
+      "from": 77,
+      "to": 101
+    }
+  },
+  {
+    "id": "duplicate-quote-020",
+    "kind": "duplicate-quote",
+    "before": "First section 1.\n\nThe repeated sentence 1.\n\nSecond section 1.\n\nThe repeated sentence 1.",
+    "after": "New intro 1.\n\nFirst section 1.\n\nThe repeated sentence 1.\n\nSecond section 1.\n\nThe repeated sentence 1.",
+    "quote": {
+      "from": 63,
+      "to": 87
+    },
+    "expected": {
+      "from": 77,
+      "to": 101
+    }
+  },
+  {
+    "id": "duplicate-quote-021",
+    "kind": "duplicate-quote",
+    "before": "First section 2.\n\nThe repeated sentence 2.\n\nSecond section 2.\n\nThe repeated sentence 2.",
+    "after": "New intro 2.\n\nFirst section 2.\n\nThe repeated sentence 2.\n\nSecond section 2.\n\nThe repeated sentence 2.",
+    "quote": {
+      "from": 63,
+      "to": 87
+    },
+    "expected": {
+      "from": 77,
+      "to": 101
+    }
+  },
+  {
+    "id": "duplicate-quote-022",
+    "kind": "duplicate-quote",
+    "before": "First section 3.\n\nThe repeated sentence 3.\n\nSecond section 3.\n\nThe repeated sentence 3.",
+    "after": "New intro 3.\n\nFirst section 3.\n\nThe repeated sentence 3.\n\nSecond section 3.\n\nThe repeated sentence 3.",
+    "quote": {
+      "from": 63,
+      "to": 87
+    },
+    "expected": {
+      "from": 77,
+      "to": 101
+    }
+  },
+  {
+    "id": "duplicate-quote-023",
+    "kind": "duplicate-quote",
+    "before": "First section 4.\n\nThe repeated sentence 4.\n\nSecond section 4.\n\nThe repeated sentence 4.",
+    "after": "New intro 4.\n\nFirst section 4.\n\nThe repeated sentence 4.\n\nSecond section 4.\n\nThe repeated sentence 4.",
+    "quote": {
+      "from": 63,
+      "to": 87
+    },
+    "expected": {
+      "from": 77,
+      "to": 101
+    }
+  },
+  {
+    "id": "duplicate-quote-024",
+    "kind": "duplicate-quote",
+    "before": "First section 5.\n\nThe repeated sentence 5.\n\nSecond section 5.\n\nThe repeated sentence 5.",
+    "after": "New intro 5.\n\nFirst section 5.\n\nThe repeated sentence 5.\n\nSecond section 5.\n\nThe repeated sentence 5.",
+    "quote": {
+      "from": 63,
+      "to": 87
+    },
+    "expected": {
+      "from": 77,
+      "to": 101
+    }
+  },
+  {
+    "id": "one-word-edit-025",
+    "kind": "one-word-edit",
+    "before": "Context 0.\n\nThe price is 100 dollars.\n\nMore context.",
+    "after": "Context 0.\n\nThe price is 200 dollars.\n\nMore context.",
+    "quote": {
+      "from": 12,
+      "to": 37
+    },
+    "expected": {
+      "from": 12,
+      "to": 37
+    }
+  },
+  {
+    "id": "one-word-edit-026",
+    "kind": "one-word-edit",
+    "before": "Context 1.\n\nThe price is 101 dollars.\n\nMore context.",
+    "after": "Context 1.\n\nThe price is 201 dollars.\n\nMore context.",
+    "quote": {
+      "from": 12,
+      "to": 37
+    },
+    "expected": {
+      "from": 12,
+      "to": 37
+    }
+  },
+  {
+    "id": "one-word-edit-027",
+    "kind": "one-word-edit",
+    "before": "Context 2.\n\nThe price is 102 dollars.\n\nMore context.",
+    "after": "Context 2.\n\nThe price is 202 dollars.\n\nMore context.",
+    "quote": {
+      "from": 12,
+      "to": 37
+    },
+    "expected": {
+      "from": 12,
+      "to": 37
+    }
+  },
+  {
+    "id": "one-word-edit-028",
+    "kind": "one-word-edit",
+    "before": "Context 3.\n\nThe price is 103 dollars.\n\nMore context.",
+    "after": "Context 3.\n\nThe price is 203 dollars.\n\nMore context.",
+    "quote": {
+      "from": 12,
+      "to": 37
+    },
+    "expected": {
+      "from": 12,
+      "to": 37
+    }
+  },
+  {
+    "id": "one-word-edit-029",
+    "kind": "one-word-edit",
+    "before": "Context 4.\n\nThe price is 104 dollars.\n\nMore context.",
+    "after": "Context 4.\n\nThe price is 204 dollars.\n\nMore context.",
+    "quote": {
+      "from": 12,
+      "to": 37
+    },
+    "expected": {
+      "from": 12,
+      "to": 37
+    }
+  },
+  {
+    "id": "one-word-edit-030",
+    "kind": "one-word-edit",
+    "before": "Context 5.\n\nThe price is 105 dollars.\n\nMore context.",
+    "after": "Context 5.\n\nThe price is 205 dollars.\n\nMore context.",
+    "quote": {
+      "from": 12,
+      "to": 37
+    },
+    "expected": {
+      "from": 12,
+      "to": 37
+    }
+  },
+  {
+    "id": "heading-rename-031",
+    "kind": "heading-rename",
+    "before": "# Old heading 0\n\nThe body under heading 0.",
+    "after": "# Renamed heading 0\n\nThe body under heading 0.",
+    "quote": {
+      "from": 17,
+      "to": 42
+    },
+    "expected": {
+      "from": 21,
+      "to": 46
+    }
+  },
+  {
+    "id": "heading-rename-032",
+    "kind": "heading-rename",
+    "before": "# Old heading 1\n\nThe body under heading 1.",
+    "after": "# Renamed heading 1\n\nThe body under heading 1.",
+    "quote": {
+      "from": 17,
+      "to": 42
+    },
+    "expected": {
+      "from": 21,
+      "to": 46
+    }
+  },
+  {
+    "id": "heading-rename-033",
+    "kind": "heading-rename",
+    "before": "# Old heading 2\n\nThe body under heading 2.",
+    "after": "# Renamed heading 2\n\nThe body under heading 2.",
+    "quote": {
+      "from": 17,
+      "to": 42
+    },
+    "expected": {
+      "from": 21,
+      "to": 46
+    }
+  },
+  {
+    "id": "heading-rename-034",
+    "kind": "heading-rename",
+    "before": "# Old heading 3\n\nThe body under heading 3.",
+    "after": "# Renamed heading 3\n\nThe body under heading 3.",
+    "quote": {
+      "from": 17,
+      "to": 42
+    },
+    "expected": {
+      "from": 21,
+      "to": 46
+    }
+  },
+  {
+    "id": "heading-rename-035",
+    "kind": "heading-rename",
+    "before": "# Old heading 4\n\nThe body under heading 4.",
+    "after": "# Renamed heading 4\n\nThe body under heading 4.",
+    "quote": {
+      "from": 17,
+      "to": 42
+    },
+    "expected": {
+      "from": 21,
+      "to": 46
+    }
+  },
+  {
+    "id": "heading-rename-036",
+    "kind": "heading-rename",
+    "before": "# Old heading 5\n\nThe body under heading 5.",
+    "after": "# Renamed heading 5\n\nThe body under heading 5.",
+    "quote": {
+      "from": 17,
+      "to": 42
+    },
+    "expected": {
+      "from": 21,
+      "to": 46
+    }
+  },
+  {
+    "id": "move-to-another-section-037",
+    "kind": "move-to-another-section",
+    "before": "# Section A 0\n\nThe moved paragraph 0.\n\n# Section B 0\n",
+    "after": "# Section A 0\n\n# Section B 0\n\nThe moved paragraph 0.",
+    "quote": {
+      "from": 15,
+      "to": 37
+    },
+    "expected": {
+      "from": 30,
+      "to": 52
+    }
+  },
+  {
+    "id": "move-to-another-section-038",
+    "kind": "move-to-another-section",
+    "before": "# Section A 1\n\nThe moved paragraph 1.\n\n# Section B 1\n",
+    "after": "# Section A 1\n\n# Section B 1\n\nThe moved paragraph 1.",
+    "quote": {
+      "from": 15,
+      "to": 37
+    },
+    "expected": {
+      "from": 30,
+      "to": 52
+    }
+  },
+  {
+    "id": "move-to-another-section-039",
+    "kind": "move-to-another-section",
+    "before": "# Section A 2\n\nThe moved paragraph 2.\n\n# Section B 2\n",
+    "after": "# Section A 2\n\n# Section B 2\n\nThe moved paragraph 2.",
+    "quote": {
+      "from": 15,
+      "to": 37
+    },
+    "expected": {
+      "from": 30,
+      "to": 52
+    }
+  },
+  {
+    "id": "move-to-another-section-040",
+    "kind": "move-to-another-section",
+    "before": "# Section A 3\n\nThe moved paragraph 3.\n\n# Section B 3\n",
+    "after": "# Section A 3\n\n# Section B 3\n\nThe moved paragraph 3.",
+    "quote": {
+      "from": 15,
+      "to": 37
+    },
+    "expected": {
+      "from": 30,
+      "to": 52
+    }
+  },
+  {
+    "id": "move-to-another-section-041",
+    "kind": "move-to-another-section",
+    "before": "# Section A 4\n\nThe moved paragraph 4.\n\n# Section B 4\n",
+    "after": "# Section A 4\n\n# Section B 4\n\nThe moved paragraph 4.",
+    "quote": {
+      "from": 15,
+      "to": 37
+    },
+    "expected": {
+      "from": 30,
+      "to": 52
+    }
+  },
+  {
+    "id": "move-to-another-section-042",
+    "kind": "move-to-another-section",
+    "before": "# Section A 5\n\nThe moved paragraph 5.\n\n# Section B 5\n",
+    "after": "# Section A 5\n\n# Section B 5\n\nThe moved paragraph 5.",
+    "quote": {
+      "from": 15,
+      "to": 37
+    },
+    "expected": {
+      "from": 30,
+      "to": 52
+    }
+  },
+  {
+    "id": "deletion-of-quote-043",
+    "kind": "deletion-of-quote",
+    "before": "Keep this 0.\n\nThis sentence disappears 0.\n\nKeep that.",
+    "after": "Keep this 0.\n\nKeep that.",
+    "quote": {
+      "from": 14,
+      "to": 41
+    },
+    "expected": null
+  },
+  {
+    "id": "deletion-of-quote-044",
+    "kind": "deletion-of-quote",
+    "before": "Keep this 1.\n\nThis sentence disappears 1.\n\nKeep that.",
+    "after": "Keep this 1.\n\nKeep that.",
+    "quote": {
+      "from": 14,
+      "to": 41
+    },
+    "expected": null
+  },
+  {
+    "id": "deletion-of-quote-045",
+    "kind": "deletion-of-quote",
+    "before": "Keep this 2.\n\nThis sentence disappears 2.\n\nKeep that.",
+    "after": "Keep this 2.\n\nKeep that.",
+    "quote": {
+      "from": 14,
+      "to": 41
+    },
+    "expected": null
+  },
+  {
+    "id": "deletion-of-quote-046",
+    "kind": "deletion-of-quote",
+    "before": "Keep this 3.\n\nThis sentence disappears 3.\n\nKeep that.",
+    "after": "Keep this 3.\n\nKeep that.",
+    "quote": {
+      "from": 14,
+      "to": 41
+    },
+    "expected": null
+  },
+  {
+    "id": "deletion-of-quote-047",
+    "kind": "deletion-of-quote",
+    "before": "Keep this 4.\n\nThis sentence disappears 4.\n\nKeep that.",
+    "after": "Keep this 4.\n\nKeep that.",
+    "quote": {
+      "from": 14,
+      "to": 41
+    },
+    "expected": null
+  },
+  {
+    "id": "deletion-of-quote-048",
+    "kind": "deletion-of-quote",
+    "before": "Keep this 5.\n\nThis sentence disappears 5.\n\nKeep that.",
+    "after": "Keep this 5.\n\nKeep that.",
+    "quote": {
+      "from": 14,
+      "to": 41
+    },
+    "expected": null
+  },
+  {
+    "id": "cjk-049",
+    "kind": "cjk",
+    "before": "前面的段落 0。\n\n这是第0个关键发现。\n\n后面的段落。",
+    "after": "新的开头 0。\n\n前面的段落 0。\n\n这是第0个关键发现。\n\n后面的段落。",
+    "quote": {
+      "from": 10,
+      "to": 20
+    },
+    "expected": {
+      "from": 19,
+      "to": 29
+    }
+  },
+  {
+    "id": "cjk-050",
+    "kind": "cjk",
+    "before": "前面的段落 1。\n\n这是第1个关键发现。\n\n后面的段落。",
+    "after": "新的开头 1。\n\n前面的段落 1。\n\n这是第1个关键发现。\n\n后面的段落。",
+    "quote": {
+      "from": 10,
+      "to": 20
+    },
+    "expected": {
+      "from": 19,
+      "to": 29
+    }
+  },
+  {
+    "id": "cjk-051",
+    "kind": "cjk",
+    "before": "前面的段落 2。\n\n这是第2个关键发现。\n\n后面的段落。",
+    "after": "新的开头 2。\n\n前面的段落 2。\n\n这是第2个关键发现。\n\n后面的段落。",
+    "quote": {
+      "from": 10,
+      "to": 20
+    },
+    "expected": {
+      "from": 19,
+      "to": 29
+    }
+  },
+  {
+    "id": "cjk-052",
+    "kind": "cjk",
+    "before": "前面的段落 3。\n\n这是第3个关键发现。\n\n后面的段落。",
+    "after": "新的开头 3。\n\n前面的段落 3。\n\n这是第3个关键发现。\n\n后面的段落。",
+    "quote": {
+      "from": 10,
+      "to": 20
+    },
+    "expected": {
+      "from": 19,
+      "to": 29
+    }
+  },
+  {
+    "id": "cjk-053",
+    "kind": "cjk",
+    "before": "前面的段落 4。\n\n这是第4个关键发现。\n\n后面的段落。",
+    "after": "新的开头 4。\n\n前面的段落 4。\n\n这是第4个关键发现。\n\n后面的段落。",
+    "quote": {
+      "from": 10,
+      "to": 20
+    },
+    "expected": {
+      "from": 19,
+      "to": 29
+    }
+  },
+  {
+    "id": "cjk-054",
+    "kind": "cjk",
+    "before": "前面的段落 5。\n\n这是第5个关键发现。\n\n后面的段落。",
+    "after": "新的开头 5。\n\n前面的段落 5。\n\n这是第5个关键发现。\n\n后面的段落。",
+    "quote": {
+      "from": 10,
+      "to": 20
+    },
+    "expected": {
+      "from": 19,
+      "to": 29
+    }
+  },
+  {
+    "id": "emoji-055",
+    "kind": "emoji",
+    "before": "Before emoji 0.\n\n🚀 launch note 0 stays.\n\nAfter emoji.",
+    "after": "An inserted line 0.\n\nBefore emoji 0.\n\n🚀 launch note 0 stays.\n\nAfter emoji.",
+    "quote": {
+      "from": 17,
+      "to": 40
+    },
+    "expected": {
+      "from": 38,
+      "to": 61
+    }
+  },
+  {
+    "id": "emoji-056",
+    "kind": "emoji",
+    "before": "Before emoji 1.\n\n🚀 launch note 1 stays.\n\nAfter emoji.",
+    "after": "An inserted line 1.\n\nBefore emoji 1.\n\n🚀 launch note 1 stays.\n\nAfter emoji.",
+    "quote": {
+      "from": 17,
+      "to": 40
+    },
+    "expected": {
+      "from": 38,
+      "to": 61
+    }
+  },
+  {
+    "id": "emoji-057",
+    "kind": "emoji",
+    "before": "Before emoji 2.\n\n🚀 launch note 2 stays.\n\nAfter emoji.",
+    "after": "An inserted line 2.\n\nBefore emoji 2.\n\n🚀 launch note 2 stays.\n\nAfter emoji.",
+    "quote": {
+      "from": 17,
+      "to": 40
+    },
+    "expected": {
+      "from": 38,
+      "to": 61
+    }
+  },
+  {
+    "id": "emoji-058",
+    "kind": "emoji",
+    "before": "Before emoji 3.\n\n🚀 launch note 3 stays.\n\nAfter emoji.",
+    "after": "An inserted line 3.\n\nBefore emoji 3.\n\n🚀 launch note 3 stays.\n\nAfter emoji.",
+    "quote": {
+      "from": 17,
+      "to": 40
+    },
+    "expected": {
+      "from": 38,
+      "to": 61
+    }
+  },
+  {
+    "id": "emoji-059",
+    "kind": "emoji",
+    "before": "Before emoji 4.\n\n🚀 launch note 4 stays.\n\nAfter emoji.",
+    "after": "An inserted line 4.\n\nBefore emoji 4.\n\n🚀 launch note 4 stays.\n\nAfter emoji.",
+    "quote": {
+      "from": 17,
+      "to": 40
+    },
+    "expected": {
+      "from": 38,
+      "to": 61
+    }
+  },
+  {
+    "id": "emoji-060",
+    "kind": "emoji",
+    "before": "Before emoji 5.\n\n🚀 launch note 5 stays.\n\nAfter emoji.",
+    "after": "An inserted line 5.\n\nBefore emoji 5.\n\n🚀 launch note 5 stays.\n\nAfter emoji.",
+    "quote": {
+      "from": 17,
+      "to": 40
+    },
+    "expected": {
+      "from": 38,
+      "to": 61
+    }
+  }
+]
