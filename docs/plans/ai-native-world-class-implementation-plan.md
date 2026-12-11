@@ -225,7 +225,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | I04.1 | Compute hunks and plan a safe apply (done) | I01.1, F04 |
 | I06.1 | Append run records in Rust (done) | R01 |
 | Q01.1 | Sanitise preview HTML and pin the image policy (done) | F02 |
-| Q02.1 | Define the case format and deterministic checks | F02 |
+| Q02.1 | Define the case format and deterministic checks (done) | F02 |
 | Q02.2 | Add the ned ai-generate command | R01, R02, R04, L10 |
 | S01.1 | Implement redact() in TypeScript and Rust (done) | F02 |
 | I02.2 | Build the context bundle (done) | I02.1, I01.1, S01.1, F04 |

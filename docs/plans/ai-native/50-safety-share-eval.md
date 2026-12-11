@@ -369,6 +369,7 @@ A change to `PROMPT_VERSION`, chunking or ranking includes before and after resu
   2. `parseCase(line)` rejects unknown keys and check types. `runCheck(check, { original, output })` for `lengthRatio` (`min`, `max`, by words), `keepNumbers`, `keepCitations`, `noPreamble` (output does not start with `Here`, `Sure`, `Certainly`, `Below` or an outer fence), `contains` and `notContains` (`value`).
 - **Tests:** `tests/eval-checks.test.ts`: pass and fail case per check; unknown key rejected
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### Q02.2 Add the ned ai-generate command
 - **Milestone:** M3
