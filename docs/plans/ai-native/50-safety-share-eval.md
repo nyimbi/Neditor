@@ -227,6 +227,7 @@ A packet is a zip built from an include list: only files named by the options en
   3. `SnapshotListItem` gains `release: Option<Value>`. `delete_snapshot` refuses a release unless the request has `confirm_release: true`.
 - **Tests:** `#[cfg(test)]` in `snapshot.rs`: release survives pruning at `max_count` 3; delete refused without the flag
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked snapshot` passes
+- **Done:** 2026-12-11
 
 ### S04.2 Compare by block, then by character
 - **Milestone:** M6

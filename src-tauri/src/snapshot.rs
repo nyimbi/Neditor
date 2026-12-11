@@ -41,6 +41,8 @@ pub(crate) struct SnapshotDeleteRequest {
     snapshot_path: String,
     file_path: Option<String>,
     storage: Option<String>,
+    #[serde(default)]
+    confirm_release: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -54,6 +56,7 @@ pub(crate) struct SnapshotListItem {
     status: Option<String>,
     author: Option<String>,
     include_graph_hash: Option<String>,
+    release: Option<Value>,
 }
 
 #[derive(Debug, Serialize)]
@@ -68,62 +71,69 @@ pub(crate) fn create_snapshot(
     app: tauri::AppHandle,
     request: SnapshotRequest,
 ) -> Result<SnapshotResponse, String> {
-    let source_hash = sha256_hex(request.text.as_bytes());
     let workspace_id = snapshot_workspace_id(request.file_path.as_deref());
-    let label = request
-        .label
-        .unwrap_or_else(|| "snapshot".to_string())
-        .chars()
-        .filter(|ch| ch.is_ascii_alphanumeric() || *ch == '-' || *ch == '_')
-        .collect::<String>();
-    let timestamp = Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
     let root = snapshot_root(
         &app,
         request.file_path.as_deref(),
         &workspace_id,
         request.storage.as_deref(),
     )?;
-    fs::create_dir_all(&root).map_err(|err| err.to_string())?;
     if snapshot_storage_is_project_local(request.storage.as_deref()) {
         ensure_project_snapshot_gitignore(request.file_path.as_deref())?;
     }
-    // Enforce snapshot count limit: prune oldest when over 200 to prevent unbounded growth.
+    let label = request
+        .label
+        .unwrap_or_else(|| "snapshot".to_string())
+        .chars()
+        .filter(|ch| ch.is_ascii_alphanumeric() || *ch == '-' || *ch == '_')
+        .collect::<String>();
+    write_snapshot(
+        &root,
+        &request.text,
+        request.file_path.as_deref(),
+        &label,
+        Value::Null,
+    )
+}
+
+/// Write one snapshot pair atomically and prune old auto-snapshots.
+/// `extra` fields are merged into the metadata JSON (for releases).
+fn write_snapshot(
+    root: &Path,
+    text: &str,
+    file_path: Option<&str>,
+    label: &str,
+    extra: Value,
+) -> Result<SnapshotResponse, String> {
+    let source_hash = sha256_hex(text.as_bytes());
+    fs::create_dir_all(root).map_err(|err| err.to_string())?;
+    // Enforce snapshot count limit: prune oldest when over 200 to prevent
+    // unbounded growth. Releases are never pruned.
     const MAX_SNAPSHOTS: usize = 200;
-    if let Ok(entries) = fs::read_dir(&root) {
-        let mut md_files: Vec<_> = entries
-            .filter_map(Result::ok)
-            .filter(|e| e.path().extension().and_then(|x| x.to_str()) == Some("md"))
-            .collect();
-        if md_files.len() >= MAX_SNAPSHOTS {
-            md_files.sort_by_key(|e| {
-                e.metadata()
-                    .and_then(|m| m.modified())
-                    .unwrap_or(std::time::SystemTime::UNIX_EPOCH)
-            });
-            let remove_count = (md_files.len() + 1).saturating_sub(MAX_SNAPSHOTS);
-            for entry in md_files.into_iter().take(remove_count) {
-                let _ = fs::remove_file(entry.path());
-                let _ = fs::remove_file(entry.path().with_extension("json"));
-            }
-        }
-    }
+    enforce_snapshot_cap(root, MAX_SNAPSHOTS)?;
+    let timestamp = Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
     let snapshot_path = root.join(format!("{timestamp}-{label}.md"));
     let metadata_path = root.join(format!("{timestamp}-{label}.json"));
     // Write atomically: use temp files + rename so a crash cannot leave a partial snapshot.
     let tmp_md = snapshot_path.with_extension("md.tmp");
     let tmp_json = metadata_path.with_extension("json.tmp");
-    fs::write(&tmp_md, request.text.as_bytes()).map_err(|err| err.to_string())?;
-    let document_metadata = snapshot_document_metadata(&request.text);
-    let metadata = json!({
+    fs::write(&tmp_md, text.as_bytes()).map_err(|err| err.to_string())?;
+    let document_metadata = snapshot_document_metadata(text);
+    let mut metadata = json!({
         "hash": source_hash,
         "createdAt": Utc::now().to_rfc3339(),
-        "sourcePath": request.file_path,
+        "sourcePath": file_path,
         "label": label,
         "documentVersion": document_metadata.document_version,
         "status": document_metadata.status,
         "author": document_metadata.author,
         "includeGraphHash": document_metadata.include_graph_hash
     });
+    if let (Value::Object(metadata), Value::Object(extra)) = (&mut metadata, extra) {
+        for (key, value) in extra {
+            metadata.insert(key, value);
+        }
+    }
     fs::write(
         &tmp_json,
         serde_json::to_vec_pretty(&metadata).map_err(|err| err.to_string())?,
@@ -143,12 +153,47 @@ pub(crate) fn create_snapshot(
         return Err(format!("Cannot commit snapshot metadata: {e}"));
     }
     // Prune old auto-snapshots so the directory does not grow without bound.
-    let _ = prune_old_snapshots(&root, DEFAULT_SNAPSHOT_MAX_COUNT);
+    let _ = prune_old_snapshots(root, DEFAULT_SNAPSHOT_MAX_COUNT);
     Ok(SnapshotResponse {
         snapshot_path: path_to_string(&snapshot_path),
         metadata_path: path_to_string(&metadata_path),
         hash: source_hash,
     })
+}
+
+fn is_release_sidecar(path: &Path) -> bool {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .map(|value| value.get("release").is_some())
+        .unwrap_or(false)
+}
+
+/// Remove the oldest non-release snapshot pairs until at most `max` remain.
+fn enforce_snapshot_cap(root: &Path, max: usize) -> Result<(), String> {
+    let Ok(entries) = fs::read_dir(root) else {
+        return Ok(());
+    };
+    let mut md_files: Vec<_> = entries
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path().extension().and_then(|x| x.to_str()) == Some("md"))
+        .filter(|entry| !is_release_sidecar(&entry.path().with_extension("json")))
+        .collect();
+    if md_files.len() < max {
+        return Ok(());
+    }
+    md_files.sort_by_key(|entry| {
+        entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH)
+    });
+    let remove_count = (md_files.len() + 1).saturating_sub(max);
+    for entry in md_files.into_iter().take(remove_count) {
+        let _ = fs::remove_file(entry.path());
+        let _ = fs::remove_file(entry.path().with_extension("json"));
+    }
+    Ok(())
 }
 
 /// Default maximum number of auto-snapshots retained per workspace directory.
@@ -169,6 +214,7 @@ pub(crate) fn prune_old_snapshots(root: &Path, max_count: usize) -> Result<usize
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
         .filter(|path| path.extension().and_then(|e| e.to_str()) == Some("json"))
+        .filter(|path| !is_release_sidecar(path))
         .collect();
     if json_paths.len() <= max_count {
         return Ok(0);
@@ -255,6 +301,7 @@ pub(crate) fn list_snapshots(
                 .get("includeGraphHash")
                 .and_then(Value::as_str)
                 .map(ToString::to_string),
+            release: metadata.get("release").cloned(),
         });
     }
     items.sort_by(|left, right| right.created_at.cmp(&left.created_at));
@@ -310,18 +357,80 @@ pub(crate) fn delete_snapshot(
         );
     }
     let metadata_path = snapshot_path.with_extension("json");
+    delete_snapshot_pair(&snapshot_path, &metadata_path, request.confirm_release)
+}
+
+/// Delete a snapshot pair. A release needs `confirm_release`.
+fn delete_snapshot_pair(
+    snapshot_path: &Path,
+    metadata_path: &Path,
+    confirm_release: bool,
+) -> Result<(), String> {
+    if is_release_sidecar(metadata_path) && !confirm_release {
+        return Err("This snapshot is a release. Pass confirm_release to delete it.".to_string());
+    }
     // Remove both files; ignore "not found" errors for each independently.
-    if let Err(err) = fs::remove_file(&snapshot_path) {
+    if let Err(err) = fs::remove_file(snapshot_path) {
         if err.kind() != std::io::ErrorKind::NotFound {
             return Err(err.to_string());
         }
     }
-    if let Err(err) = fs::remove_file(&metadata_path) {
+    if let Err(err) = fs::remove_file(metadata_path) {
         if err.kind() != std::io::ErrorKind::NotFound {
             return Err(err.to_string());
         }
     }
     Ok(())
+}
+
+/// A release is a snapshot whose metadata carries a `release` object.
+#[derive(Debug, Deserialize)]
+pub(crate) struct ReleaseRequest {
+    text: String,
+    file_path: Option<String>,
+    name: String,
+    kind: String,
+    front_matter: Value,
+    format_profile: Option<String>,
+    export_manifest: Option<Value>,
+    storage: Option<String>,
+}
+
+const RELEASE_KINDS: &[&str] = &["draft", "review", "final", "sent", "published"];
+
+#[tauri::command]
+pub(crate) fn create_release(
+    app: tauri::AppHandle,
+    request: ReleaseRequest,
+) -> Result<SnapshotResponse, String> {
+    if !RELEASE_KINDS.contains(&request.kind.as_str()) {
+        return Err(format!("Unknown release kind: {}.", request.kind));
+    }
+    let workspace_id = snapshot_workspace_id(request.file_path.as_deref());
+    let root = snapshot_root(
+        &app,
+        request.file_path.as_deref(),
+        &workspace_id,
+        request.storage.as_deref(),
+    )?;
+    if snapshot_storage_is_project_local(request.storage.as_deref()) {
+        ensure_project_snapshot_gitignore(request.file_path.as_deref())?;
+    }
+    let release = json!({
+        "name": request.name,
+        "kind": request.kind,
+        "sha256": sha256_hex(request.text.as_bytes()),
+        "frontMatter": request.front_matter,
+        "formatProfile": request.format_profile,
+        "exportManifest": request.export_manifest,
+    });
+    write_snapshot(
+        &root,
+        &request.text,
+        request.file_path.as_deref(),
+        &format!("release-{}", request.kind),
+        json!({ "release": release }),
+    )
 }
 
 fn restore_snapshot_from_root(
@@ -392,6 +501,7 @@ fn same_snapshot_source(source_path: &str, active_file_path: &str) -> bool {
 mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
+    use tempfile::TempDir;
 
     fn temp_root(prefix: &str) -> PathBuf {
         let unique = SystemTime::now()
@@ -536,5 +646,79 @@ mod tests {
         let removed = prune_old_snapshots(&root, 5).expect("prune no-op");
         assert_eq!(removed, 0);
         fs::remove_dir_all(root).expect("clean prune noop test");
+    }
+
+    fn pair(root: &Path, name: &str, release: bool) {
+        fs::write(root.join(format!("{name}.md")), "text").unwrap();
+        let metadata = if release {
+            json!({ "release": { "name": name, "kind": "final", "sha256": "abc" } })
+        } else {
+            json!({ "hash": name })
+        };
+        fs::write(root.join(format!("{name}.json")), metadata.to_string()).unwrap();
+    }
+
+    #[test]
+    fn release_survives_pruning() {
+        let dir = TempDir::new().unwrap();
+        pair(dir.path(), "20260101T000000Z-release-final", true);
+        for day in 2..=6 {
+            pair(dir.path(), &format!("2026010{day}T000000Z-auto"), false);
+        }
+        let removed = prune_old_snapshots(dir.path(), 3).unwrap();
+        assert_eq!(removed, 2);
+        assert!(dir
+            .path()
+            .join("20260101T000000Z-release-final.json")
+            .exists());
+        assert!(dir
+            .path()
+            .join("20260101T000000Z-release-final.md")
+            .exists());
+        let remaining = fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.path().extension().and_then(|e| e.to_str()) == Some("json"))
+            .count();
+        assert_eq!(remaining, 4, "one release plus three autos");
+    }
+
+    #[test]
+    fn release_is_not_counted_toward_the_cap() {
+        let dir = TempDir::new().unwrap();
+        pair(dir.path(), "20260101T000000Z-release-final", true);
+        for day in 2..=4 {
+            pair(dir.path(), &format!("2026010{day}T000000Z-auto"), false);
+        }
+        // Three autos and one release: the cap of 3 prunes one auto immediately.
+        enforce_snapshot_cap(dir.path(), 3).unwrap();
+        assert!(dir
+            .path()
+            .join("20260101T000000Z-release-final.json")
+            .exists());
+        assert!(!dir.path().join("20260102T000000Z-auto.json").exists());
+    }
+
+    #[test]
+    fn delete_refuses_a_release_without_the_flag() {
+        let dir = TempDir::new().unwrap();
+        pair(dir.path(), "release", true);
+        let md = dir.path().join("release.md");
+        let json = dir.path().join("release.json");
+        let error = delete_snapshot_pair(&md, &json, false).unwrap_err();
+        assert!(error.contains("release"), "{error}");
+        assert!(md.exists() && json.exists());
+        delete_snapshot_pair(&md, &json, true).unwrap();
+        assert!(!md.exists() && !json.exists());
+    }
+
+    #[test]
+    fn delete_removes_a_normal_snapshot_without_the_flag() {
+        let dir = TempDir::new().unwrap();
+        pair(dir.path(), "auto", false);
+        let md = dir.path().join("auto.md");
+        let json = dir.path().join("auto.json");
+        delete_snapshot_pair(&md, &json, false).unwrap();
+        assert!(!md.exists() && !json.exists());
     }
 }

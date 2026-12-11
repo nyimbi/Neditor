@@ -177,7 +177,7 @@ use publish_send::publish_send;
 use readability::analyze_readability;
 use rfp_import::import_rfp_source;
 use search::search_workspace;
-use snapshot::{create_snapshot, list_snapshots, restore_snapshot};
+use snapshot::{create_release, create_snapshot, list_snapshots, restore_snapshot};
 use task_aggregator::collect_workspace_tasks;
 use tauri::{
     menu::{Menu, MenuItemBuilder, SubmenuBuilder},
@@ -323,6 +323,7 @@ pub fn run() {
             prepare_local_agent_handoff,
             import_local_agent_response,
             create_snapshot,
+            create_release,
             list_snapshots,
             restore_snapshot,
             get_git_status,
