@@ -464,6 +464,7 @@ Model calls go through `ai_generate` with `json_schema`; for providers without s
   4. `ComplianceMatrix` props: `{ rows: { requirement: RfpRequirement; covered; sectionId; evidenceQuote; gap }[] }`; events: `jump(sectionId)`. A `no` row with `disqualificationRisk` is a blocker `aiPass` item, other gaps are warnings.
 - **Tests:** `tests/review-compliance.test.ts`: section ranking; missing quote downgrades; blocker mapping
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ## C07 Memory
 
