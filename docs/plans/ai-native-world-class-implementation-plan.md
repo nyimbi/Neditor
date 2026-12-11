@@ -307,7 +307,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G03.4 | Embed pending chunks (done) | G03.2, L06.1, L08 |
 | G04.2 | Add vector and link lists (done) | G04.1, G03.4 |
 | G04.3 | Add the optional reranker (done) | G04.2, L09 |
-| G04.4 | Measure retrieval quality and latency | G04.2, Q02.3 |
+| G04.4 | Measure retrieval quality and latency (done) | G04.2, Q02.3 |
 | L06.2 | Search images by text | L06.1, G01, G03, F06.4 |
 | Q02.7 | Choose the embedding default from retrieval results | G04.4, L06.1 |
 | Q02.8 | Add the grounded and RFP suites | Q02.3, G06, I02.4 |

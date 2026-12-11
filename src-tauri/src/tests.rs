@@ -128,6 +128,7 @@ mod media_export_tests;
 mod memory_store_tests;
 mod performance_tests;
 mod redaction_tests;
+mod retrieval_eval_tests;
 mod review_provenance_tests;
 mod review_store_tests;
 mod source_position_tests;

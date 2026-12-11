@@ -228,6 +228,9 @@ Hit { id: i64, path: String, title: String, headingPath: String, startLine: u32,
   4. A second test, `#[ignore]`, indexes 50,000 synthetic chunks and requires `ai_search` p95 under 150 ms, excluding query embedding. A failing benchmark is the only reason to revisit exhaustive vector search.
 - **Tests:** `retrieval_eval_tests.rs`: recall floor; latency benchmark
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked --release retrieval_eval -- --include-ignored --nocapture` prints recall@8, MRR and p95 and passes
+- **Done:** 2026-12-11
+
+Measured: `recall@8 1.000, MRR 1.000 over 100 queries` (lexical) and `ai_search p95 24.14 ms over 100 queries` on 50,000 chunks.
 
 ## G05 Sources panel
 
