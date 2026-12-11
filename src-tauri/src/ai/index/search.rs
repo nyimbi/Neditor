@@ -347,10 +347,64 @@ fn link_list(index: &Index, query: &SearchQuery) -> Result<Vec<i64>, IpcError> {
     lexical_list(index, &query.query, Some(&allowed))
 }
 
+/// Reorder the top 20 fused chunks by the reranker's scores. On a timeout
+/// (1.5 s) or any error the fused order is kept and `false` is returned.
+async fn apply_rerank(
+    index: &Index,
+    fused: &mut [Fused],
+    query_text: &str,
+    runtime: &dyn LocalRuntime,
+    model: &str,
+) -> bool {
+    let count = fused.len().min(20);
+    if count == 0 {
+        return false;
+    }
+    let mut texts = Vec::with_capacity(count);
+    for entry in &fused[..count] {
+        let text: String =
+            match index
+                .conn
+                .query_row("SELECT text FROM chunks WHERE id = ?1", [entry.id], |r| {
+                    r.get(0)
+                }) {
+                Ok(text) => text,
+                Err(_) => return false,
+            };
+        texts.push(text);
+    }
+    let scores = tokio::time::timeout(
+        Duration::from_millis(1500),
+        runtime.rerank(model, query_text, &texts),
+    )
+    .await;
+    let scores = match scores {
+        Ok(Ok(scores)) if scores.len() == count => scores,
+        _ => return false,
+    };
+    let original: Vec<Fused> = fused[..count].to_vec();
+    let mut order: Vec<(f32, usize)> = scores
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(i, score)| (score, i))
+        .collect();
+    order.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.1.cmp(&b.1))
+    });
+    for (slot, (_, i)) in order.iter().enumerate() {
+        fused[slot] = original[*i].clone();
+    }
+    true
+}
+
 pub(crate) async fn search(
     index: &Index,
     query: &SearchQuery,
     embedder: Option<(&dyn LocalRuntime, &str)>,
+    reranker: Option<(&dyn LocalRuntime, &str)>,
 ) -> Result<SearchResponse, IpcError> {
     let mut lists = vec![(ListKind::Lexical, lexical_list(index, &query.query, None)?)];
     let mut mode = "lexical";
@@ -362,7 +416,13 @@ pub(crate) async fn search(
     if !link.is_empty() {
         lists.push((ListKind::Link, link));
     }
-    let fused = fuse(&lists);
+    let mut fused = fuse(&lists);
+    let mut reranked = false;
+    if query.rerank {
+        if let Some((runtime, model)) = reranker {
+            reranked = apply_rerank(index, &mut fused, &query.query, runtime, model).await;
+        }
+    }
     let limit = limit_of(query);
     let mut hits = Vec::new();
     let mut per_file: HashMap<String, usize> = HashMap::new();
@@ -419,8 +479,8 @@ pub(crate) async fn search(
     }
     Ok(SearchResponse {
         hits,
-        mode: "lexical".to_string(),
-        reranked: false,
+        mode: mode.to_string(),
+        reranked,
     })
 }
 
@@ -491,7 +551,7 @@ mod tests {
             "Other",
             "the widget appears in the body only",
         );
-        let response = search(&index, &query("widget"), None).await.unwrap();
+        let response = search(&index, &query("widget"), None, None).await.unwrap();
         assert_eq!(response.hits[0].id, title_hit);
     }
 
@@ -507,7 +567,7 @@ mod tests {
             "alpha AND",
             "^beta",
         ] {
-            let response = search(&index, &query(text), None)
+            let response = search(&index, &query(text), None, None)
                 .await
                 .expect("query does not error");
             let _ = response;
@@ -521,7 +581,7 @@ mod tests {
             add(&index, "a.md", &format!("H{i}"), "T", "shared word");
         }
         add(&index, "b.md", "B", "T", "shared word");
-        let response = search(&index, &query("shared"), None).await.unwrap();
+        let response = search(&index, &query("shared"), None, None).await.unwrap();
         let from_a = response.hits.iter().filter(|h| h.path == "a.md").count();
         assert_eq!(from_a, 3);
     }
@@ -534,7 +594,7 @@ mod tests {
         let mut q = query("target");
         q.current_path = Some("a.md".into());
         q.heading_path = Some("Intro".into());
-        let response = search(&index, &q, None).await.unwrap();
+        let response = search(&index, &q, None, None).await.unwrap();
         assert!(response.hits.iter().all(|h| h.heading_path != "Intro"));
         assert!(response.hits.iter().any(|h| h.heading_path == "Next"));
     }
@@ -608,7 +668,7 @@ mod tests {
         let mut q = query("shared");
         q.workspace_root = root.to_string_lossy().to_string();
         q.linked_paths = vec!["b.md".into()];
-        let response = search(&index, &q, None).await.unwrap();
+        let response = search(&index, &q, None, None).await.unwrap();
         let b = response
             .hits
             .iter()
@@ -624,7 +684,7 @@ mod tests {
         let mut outside = query("shared");
         outside.workspace_root = root.to_string_lossy().to_string();
         outside.linked_paths = vec!["../outside.md".into()];
-        let plain = search(&index, &outside, None).await.unwrap();
+        let plain = search(&index, &outside, None, None).await.unwrap();
         assert!(plain.hits.iter().all(|h| h.ranks.link.is_none()));
     }
 
@@ -632,9 +692,193 @@ mod tests {
     async fn no_active_set_gives_lexical_mode() {
         let (_dir, index) = setup();
         add(&index, "a.md", "A", "A", "alpha");
-        let response = search(&index, &query("alpha"), None).await.unwrap();
+        let response = search(&index, &query("alpha"), None, None).await.unwrap();
         assert_eq!(response.mode, "lexical");
-        let empty = search(&index, &query("zzz"), None).await.unwrap();
+        let empty = search(&index, &query("zzz"), None, None).await.unwrap();
         assert_eq!(empty.mode, "lexical");
+    }
+
+    mod rerank_tests {
+        use super::*;
+        use crate::ai::local::health::Health;
+        use crate::ai::local::locality::RuntimeKind;
+        use crate::ai::local::registry::LocalModel;
+        use crate::ai::local::runtime::{unsupported, Features, LocalRuntime, Runtime};
+        use crate::ai::providers::ProviderAdapter;
+        use crate::ai::types::Role;
+        use std::sync::{Arc, Mutex};
+        use tiny_http::{Header, Response, Server};
+
+        struct RerankStub {
+            runtime: Runtime,
+        }
+
+        fn start(delay: std::time::Duration) -> (RerankStub, Arc<Mutex<usize>>) {
+            let server = Server::http("127.0.0.1:0").expect("rerank stub");
+            let base = format!("http://{}", server.server_addr());
+            let calls = Arc::new(Mutex::new(0usize));
+            let counter = calls.clone();
+            std::thread::spawn(move || {
+                for mut request in server.incoming_requests() {
+                    let mut body = String::new();
+                    let _ = std::io::Read::read_to_string(request.as_reader(), &mut body);
+                    *counter.lock().unwrap() += 1;
+                    std::thread::sleep(delay);
+                    let n = serde_json::from_str::<serde_json::Value>(&body)
+                        .ok()
+                        .and_then(|v| {
+                            v.get("documents")
+                                .and_then(|d| d.as_array())
+                                .map(|a| a.len())
+                        })
+                        .unwrap_or(0);
+                    let results: Vec<serde_json::Value> = (0..n)
+                        .map(|i| {
+                            serde_json::json!({ "index": i, "relevance_score": (i + 1) as f32 })
+                        })
+                        .collect();
+                    let payload = serde_json::json!({ "results": results }).to_string();
+                    let header =
+                        Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap();
+                    let _ = request.respond(Response::from_string(payload).with_header(header));
+                }
+            });
+            let stub = RerankStub {
+                runtime: Runtime {
+                    id: base.clone(),
+                    kind: RuntimeKind::Omlx,
+                    base: reqwest::Url::parse(&base).unwrap(),
+                    version: None,
+                    features: Features {
+                        rerank: true,
+                        ..Default::default()
+                    },
+                },
+            };
+            (stub, calls)
+        }
+
+        #[async_trait::async_trait]
+        impl LocalRuntime for RerankStub {
+            fn info(&self) -> &Runtime {
+                &self.runtime
+            }
+
+            async fn models(&self) -> Result<Vec<LocalModel>, IpcError> {
+                Err(unsupported("models"))
+            }
+
+            async fn probe(&self, _model: &str, _role: Role) -> Health {
+                Health {
+                    ok: false,
+                    error: Some("not used".into()),
+                    output: None,
+                }
+            }
+
+            fn adapter(&self, _role: Role) -> Box<dyn ProviderAdapter> {
+                panic!("adapter is not used by rerank tests")
+            }
+
+            async fn embed(
+                &self,
+                _model: &str,
+                _inputs: &[serde_json::Value],
+                _dimensions: Option<u32>,
+            ) -> Result<Vec<Vec<f32>>, IpcError> {
+                Err(unsupported("embed"))
+            }
+
+            async fn rerank(
+                &self,
+                _model: &str,
+                query: &str,
+                documents: &[String],
+            ) -> Result<Vec<f32>, IpcError> {
+                let response = reqwest::Client::new()
+                    .post(format!("{}/v1/rerank", self.runtime.base))
+                    .json(&serde_json::json!({ "query": query, "documents": documents }))
+                    .send()
+                    .await
+                    .map_err(|e| IpcError::new("ai.network", e.to_string()))?;
+                let value: serde_json::Value = response
+                    .json()
+                    .await
+                    .map_err(|e| IpcError::new("ai.badResponse", e.to_string()))?;
+                let mut scores = vec![0f32; documents.len()];
+                for result in value
+                    .get("results")
+                    .and_then(|r| r.as_array())
+                    .into_iter()
+                    .flatten()
+                {
+                    if let (Some(index), Some(score)) = (
+                        result.get("index").and_then(|v| v.as_u64()),
+                        result.get("relevance_score").and_then(|v| v.as_f64()),
+                    ) {
+                        if let Some(slot) = scores.get_mut(index as usize) {
+                            *slot = score as f32;
+                        }
+                    }
+                }
+                Ok(scores)
+            }
+
+            async fn unload(&self, _model: &str) -> Result<(), IpcError> {
+                Err(unsupported("unload"))
+            }
+        }
+
+        fn rerank_query(text: &str) -> SearchQuery {
+            let mut q = query(text);
+            q.rerank = true;
+            q
+        }
+
+        #[tokio::test]
+        async fn rerank_reorders_the_top_hits() {
+            let (_dir, index) = setup();
+            add(&index, "a.md", "A", "A", "shared one");
+            add(&index, "b.md", "B", "B", "shared two");
+            add(&index, "c.md", "C", "C", "shared three");
+            let (stub, calls) = start(Duration::from_millis(0));
+            let plain = search(&index, &query("shared"), None, None).await.unwrap();
+            let reranked = search(
+                &index,
+                &rerank_query("shared"),
+                None,
+                Some((&stub, "model")),
+            )
+            .await
+            .unwrap();
+            assert_eq!(*calls.lock().unwrap(), 1);
+            assert!(reranked.reranked);
+            let plain_ids: Vec<i64> = plain.hits.iter().map(|h| h.id).collect();
+            let reranked_ids: Vec<i64> = reranked.hits.iter().map(|h| h.id).collect();
+            assert_ne!(plain_ids, reranked_ids);
+            assert_eq!(
+                reranked_ids,
+                plain_ids.iter().rev().copied().collect::<Vec<_>>()
+            );
+        }
+
+        #[tokio::test]
+        async fn stalled_reranker_falls_back_within_two_seconds() {
+            let (_dir, index) = setup();
+            add(&index, "a.md", "A", "A", "shared one");
+            add(&index, "b.md", "B", "B", "shared two");
+            let (stub, _calls) = start(Duration::from_secs(3));
+            let started = std::time::Instant::now();
+            let response = search(
+                &index,
+                &rerank_query("shared"),
+                None,
+                Some((&stub, "model")),
+            )
+            .await
+            .unwrap();
+            assert!(started.elapsed() < std::time::Duration::from_secs(2));
+            assert!(!response.reranked);
+        }
     }
 }

@@ -211,6 +211,7 @@ Hit { id: i64, path: String, title: String, headingPath: String, startLine: u32,
   3. It is marked recommended in settings only after Q02 results show it raises recall@8.
 - **Tests:** `#[cfg(test)]` in `search.rs` with `tiny_http`: reorder applied; stalled server falls back within 2 s
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked ai::index::search` passes
+- **Done:** 2026-12-11
 
 ### G04.4 Measure retrieval quality and latency
 - **Milestone:** M5

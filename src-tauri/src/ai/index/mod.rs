@@ -236,6 +236,54 @@ fn index_dir(app: &tauri::AppHandle, root: &str) -> Result<std::path::PathBuf, I
         .map_err(|e| IpcError::new("index.open", e.to_string()))
 }
 
+fn local_runtime(
+    base: &str,
+    kind: crate::ai::local::locality::RuntimeKind,
+) -> Option<Box<dyn crate::ai::local::runtime::LocalRuntime>> {
+    use crate::ai::local::locality::RuntimeKind;
+    let url = reqwest::Url::parse(base).ok()?;
+    Some(match kind {
+        RuntimeKind::Ollama => Box::new(crate::ai::local::ollama_runtime::OllamaRuntime::new(url)),
+        RuntimeKind::Omlx => Box::new(crate::ai::local::omlx_runtime::OmlxRuntime::new(url)),
+        other => Box::new(crate::ai::local::openai_runtime::OpenAiRuntime::new(
+            other, url,
+        )),
+    })
+}
+
+/// Pick a healthy local reranking model from the detected runtimes.
+async fn resolve_rerank_target(
+    detected: &[(String, crate::ai::local::locality::RuntimeKind)],
+    trusted_urls: &[String],
+) -> Option<(Box<dyn crate::ai::local::runtime::LocalRuntime>, String)> {
+    use crate::ai::local::locality::{classify_locality, Locality, ModelFacts};
+    use crate::ai::local::registry::LocalModelHealth;
+    for (base, kind) in detected {
+        let Some(runtime) = local_runtime(base, *kind) else {
+            continue;
+        };
+        if !runtime.info().features.rerank {
+            continue;
+        }
+        let trusted = trusted_urls.iter().any(|entry| entry == base);
+        let locality =
+            classify_locality(&runtime.info().base, *kind, &ModelFacts::default(), trusted);
+        if !matches!(locality, Locality::Local) {
+            continue;
+        }
+        let Ok(models) = runtime.models().await else {
+            continue;
+        };
+        if let Some(model) = models
+            .into_iter()
+            .find(|model| !matches!(model.health, LocalModelHealth::Error(_)))
+        {
+            return Some((runtime, model.name));
+        }
+    }
+    None
+}
+
 /// Pick a healthy local embedding model from the detected runtimes.
 async fn resolve_embedding_target(
     detected: &[(String, crate::ai::local::locality::RuntimeKind)],
@@ -247,21 +295,9 @@ async fn resolve_embedding_target(
 )> {
     use crate::ai::local::locality::{classify_locality, Locality, ModelFacts};
     use crate::ai::local::registry::{Capability, LocalModelHealth};
-    use crate::ai::local::runtime::LocalRuntime;
     for (base, kind) in detected {
-        let Ok(url) = reqwest::Url::parse(base) else {
+        let Some(runtime) = local_runtime(base, *kind) else {
             continue;
-        };
-        let runtime: Box<dyn LocalRuntime> = match kind {
-            crate::ai::local::locality::RuntimeKind::Ollama => {
-                Box::new(crate::ai::local::ollama_runtime::OllamaRuntime::new(url))
-            }
-            crate::ai::local::locality::RuntimeKind::Omlx => {
-                Box::new(crate::ai::local::omlx_runtime::OmlxRuntime::new(url))
-            }
-            other => Box::new(crate::ai::local::openai_runtime::OpenAiRuntime::new(
-                *other, url,
-            )),
         };
         let trusted = trusted_urls.iter().any(|entry| entry == base);
         let locality =
@@ -479,7 +515,15 @@ pub(crate) async fn ai_search(
                 model.as_str(),
             )
         });
-        tauri::async_runtime::block_on(search::search(&index, &query, embedder))
+        let rerank_target =
+            tauri::async_runtime::block_on(resolve_rerank_target(&detected, &trusted_urls));
+        let reranker = rerank_target.as_ref().map(|(runtime, model)| {
+            (
+                runtime.as_ref() as &dyn crate::ai::local::runtime::LocalRuntime,
+                model.as_str(),
+            )
+        });
+        tauri::async_runtime::block_on(search::search(&index, &query, embedder, reranker))
     })
     .await
     .map_err(|e| IpcError::new("index.query", e.to_string()))?
