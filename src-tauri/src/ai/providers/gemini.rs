@@ -8,7 +8,7 @@ use crate::{
     ipc_error::IpcError,
 };
 
-use super::ProviderAdapter;
+use super::{image_inputs, require_vision, ProviderAdapter};
 
 fn bad_response(message: impl Into<String>) -> IpcError {
     IpcError::new("ai.badResponse", message)
@@ -16,6 +16,7 @@ fn bad_response(message: impl Into<String>) -> IpcError {
 
 pub(crate) struct GeminiAdapter {
     done: bool,
+    vision: Option<bool>,
 }
 
 /// The generateContent body, split out so tests can compare it directly.
@@ -69,13 +70,20 @@ fn stop_kind(reason: &str) -> StopKind {
 
 impl GeminiAdapter {
     pub(crate) fn new() -> Self {
-        Self { done: false }
+        Self {
+            done: false,
+            vision: None,
+        }
     }
 }
 
 impl ProviderAdapter for GeminiAdapter {
     fn framing(&self) -> Framing {
         Framing::Sse
+    }
+
+    fn note_model_vision(&mut self, supports_vision: Option<bool>) {
+        self.vision = supports_vision;
     }
 
     fn build(
@@ -85,6 +93,8 @@ impl ProviderAdapter for GeminiAdapter {
         request: &GenerateRequest,
         key: Option<&ApiKey>,
     ) -> Result<reqwest::RequestBuilder, IpcError> {
+        require_vision(request, self.vision)?;
+        image_inputs(request)?;
         let path = format!(
             "/v1beta/models/{}:streamGenerateContent?alt=sse",
             request.model

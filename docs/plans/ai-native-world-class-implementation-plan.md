@@ -376,7 +376,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | V02.2 | Prepare the input image and save assets in Rust | P02.4 |
 | V02.3 | Stream a trace from a runtime | R01, R02, L10, V02.2 |
 | V02.4 | Register the tracer role, its probe and the setup recipes | L03, L12, V02.1, V02.3 |
-| V02.5 | Send image blocks to every provider | R01, R02, L03 |
+| V02.5 | Send image blocks to every provider (done) | R01, R02, L03 |
 | V02.6 | Build the review dialog and sanitiser | V02.1, V02.2, V02.3, V02.4, V02.5, I04 |
 | V02.7 | Add the entry points | V02.6, F06 |
 | V03.1 | Edit one label in place | V02.7 |

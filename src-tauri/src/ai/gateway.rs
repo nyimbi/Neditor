@@ -285,6 +285,7 @@ async fn attempt_once(
     if request.provider == ProviderKind::Ollama {
         let facts = crate::ai::local::client::ollama_facts(base, &request.model).await;
         adapter.note_model_thinking(facts.thinking);
+        adapter.note_model_vision(facts.shown.then_some(facts.vision));
     }
     let client = http::client();
     let pending = adapter.build(&client, base, request, key)?.send();

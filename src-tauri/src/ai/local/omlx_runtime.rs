@@ -48,6 +48,7 @@ pub(crate) fn model_facts_from_status(entry: &Value) -> ModelFacts {
         distributed,
         thinking: false,
         tools: false,
+        vision: true,
     }
 }
 

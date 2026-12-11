@@ -8,7 +8,7 @@ use crate::{
     ipc_error::IpcError,
 };
 
-use super::ProviderAdapter;
+use super::{image_inputs, require_vision, ProviderAdapter};
 
 const ANTHROPIC_VERSION: &str = "2026-10-21";
 
@@ -39,6 +39,7 @@ pub(crate) struct AnthropicAdapter {
     done: bool,
     stop_reason: Option<String>,
     tool_calls: Vec<PendingToolCall>,
+    vision: Option<bool>,
 }
 
 fn history_messages(history: &[Turn]) -> Vec<Value> {
@@ -95,7 +96,17 @@ pub(crate) fn request_body(request: &GenerateRequest) -> Value {
                 "text": format!("[source {id}] {title}\n{text}"),
             })),
             UserBlock::Text { text } => content.push(json!({ "type": "text", "text": text })),
-            UserBlock::Image { .. } => {}
+            UserBlock::Image {
+                media_type,
+                data_base64,
+            } => content.push(json!({
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": media_type,
+                    "data": data_base64,
+                },
+            })),
         }
     }
     let mut messages = history_messages(&request.history);
@@ -140,6 +151,7 @@ impl AnthropicAdapter {
             done: false,
             stop_reason: None,
             tool_calls: Vec::new(),
+            vision: None,
         }
     }
 
@@ -170,6 +182,10 @@ impl ProviderAdapter for AnthropicAdapter {
         Framing::Sse
     }
 
+    fn note_model_vision(&mut self, supports_vision: Option<bool>) {
+        self.vision = supports_vision;
+    }
+
     fn build(
         &self,
         client: &reqwest::Client,
@@ -177,16 +193,8 @@ impl ProviderAdapter for AnthropicAdapter {
         request: &GenerateRequest,
         key: Option<&ApiKey>,
     ) -> Result<reqwest::RequestBuilder, IpcError> {
-        if request
-            .user
-            .iter()
-            .any(|block| matches!(block, UserBlock::Image { .. }))
-        {
-            return Err(IpcError::new(
-                "ai.request",
-                "Image input is not supported yet.",
-            ));
-        }
+        require_vision(request, self.vision)?;
+        image_inputs(request)?;
         let url = base.join("/v1/messages").map_err(|error| {
             IpcError::new("ai.request", format!("Invalid provider endpoint: {error}"))
         })?;

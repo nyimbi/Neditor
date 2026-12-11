@@ -8,7 +8,7 @@ use crate::{
     ipc_error::IpcError,
 };
 
-use super::ProviderAdapter;
+use super::{image_inputs, require_vision, ProviderAdapter};
 
 fn bad_response(message: impl Into<String>) -> IpcError {
     IpcError::new("ai.badResponse", message)
@@ -25,6 +25,7 @@ pub(crate) struct OpenAiCompatAdapter {
     done: bool,
     finish_reason: Option<String>,
     tool_calls: Vec<PendingToolCall>,
+    vision: Option<bool>,
 }
 
 fn user_content(request: &GenerateRequest) -> Vec<Value> {
@@ -130,6 +131,7 @@ impl OpenAiCompatAdapter {
             done: false,
             finish_reason: None,
             tool_calls: Vec::new(),
+            vision: None,
         }
     }
 
@@ -160,6 +162,10 @@ impl ProviderAdapter for OpenAiCompatAdapter {
         Framing::Sse
     }
 
+    fn note_model_vision(&mut self, supports_vision: Option<bool>) {
+        self.vision = supports_vision;
+    }
+
     fn build(
         &self,
         client: &reqwest::Client,
@@ -167,6 +173,8 @@ impl ProviderAdapter for OpenAiCompatAdapter {
         request: &GenerateRequest,
         key: Option<&ApiKey>,
     ) -> Result<reqwest::RequestBuilder, IpcError> {
+        require_vision(request, self.vision)?;
+        image_inputs(request)?;
         let url = base.join("/v1/chat/completions").map_err(|error| {
             IpcError::new("ai.request", format!("Invalid provider endpoint: {error}"))
         })?;

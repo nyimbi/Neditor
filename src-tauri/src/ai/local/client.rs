@@ -97,6 +97,7 @@ async fn fetch(base: &reqwest::Url, model: &str) -> Result<ModelFacts, ()> {
     };
     facts.thinking = has_capability("thinking");
     facts.tools = has_capability("tools");
+    facts.vision = has_capability("vision");
     if facts.remote_host.is_none() {
         facts.remote_host = show
             .get("remote_host")

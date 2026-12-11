@@ -10,7 +10,7 @@ use crate::{
     ipc_error::IpcError,
 };
 
-use super::ProviderAdapter;
+use super::{image_inputs, require_vision, ProviderAdapter};
 
 const CONTEXT_BUCKETS: [u32; 6] = [4096, 8192, 16384, 32768, 65536, 131072];
 const THINK_OPEN: &str = "<think";
@@ -140,6 +140,7 @@ pub(crate) struct OllamaAdapter {
     in_think: bool,
     pending: String,
     model_thinking: bool,
+    vision: Option<bool>,
     estimated_input: std::cell::Cell<u32>,
 }
 
@@ -161,6 +162,7 @@ impl OllamaAdapter {
             pending: String::new(),
             model_thinking: false,
             estimated_input: std::cell::Cell::new(0),
+            vision: None,
         }
     }
 
@@ -203,6 +205,10 @@ impl ProviderAdapter for OllamaAdapter {
         Framing::Ndjson
     }
 
+    fn note_model_vision(&mut self, supports_vision: Option<bool>) {
+        self.vision = supports_vision;
+    }
+
     fn build(
         &self,
         client: &reqwest::Client,
@@ -210,6 +216,8 @@ impl ProviderAdapter for OllamaAdapter {
         request: &GenerateRequest,
         key: Option<&ApiKey>,
     ) -> Result<reqwest::RequestBuilder, IpcError> {
+        require_vision(request, self.vision)?;
+        image_inputs(request)?;
         let url = base
             .join(if request.raw {
                 "/api/generate"

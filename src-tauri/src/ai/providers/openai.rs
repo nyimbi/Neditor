@@ -8,7 +8,7 @@ use crate::{
     ipc_error::IpcError,
 };
 
-use super::ProviderAdapter;
+use super::{image_inputs, require_vision, ProviderAdapter};
 
 fn bad_response(message: impl Into<String>) -> IpcError {
     IpcError::new("ai.badResponse", message)
@@ -16,6 +16,7 @@ fn bad_response(message: impl Into<String>) -> IpcError {
 
 pub(crate) struct OpenAiAdapter {
     done: bool,
+    vision: Option<bool>,
 }
 
 /// The Responses API body, split out so tests can compare it directly.
@@ -88,13 +89,20 @@ pub(crate) fn request_body(request: &GenerateRequest) -> Value {
 
 impl OpenAiAdapter {
     pub(crate) fn new() -> Self {
-        Self { done: false }
+        Self {
+            done: false,
+            vision: None,
+        }
     }
 }
 
 impl ProviderAdapter for OpenAiAdapter {
     fn framing(&self) -> Framing {
         Framing::Sse
+    }
+
+    fn note_model_vision(&mut self, supports_vision: Option<bool>) {
+        self.vision = supports_vision;
     }
 
     fn build(
@@ -104,6 +112,8 @@ impl ProviderAdapter for OpenAiAdapter {
         request: &GenerateRequest,
         key: Option<&ApiKey>,
     ) -> Result<reqwest::RequestBuilder, IpcError> {
+        require_vision(request, self.vision)?;
+        image_inputs(request)?;
         let url = base.join("/v1/responses").map_err(|error| {
             IpcError::new("ai.request", format!("Invalid provider endpoint: {error}"))
         })?;

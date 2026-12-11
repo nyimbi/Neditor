@@ -179,6 +179,7 @@ When both PRs are in a llama.cpp release, a follow-up requires that release and 
   3. A model without the vision capability returns `ai.request` before sending.
 - **Tests:** `src-tauri/src/tests/ai_image_input_tests.rs`: one body assertion per provider; oversize rejected
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ### V02.6 Build the review dialog and sanitiser
 - **Milestone:** M7

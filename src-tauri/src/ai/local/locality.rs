@@ -25,6 +25,7 @@ pub struct ModelFacts {
     pub distributed: bool,
     pub thinking: bool,
     pub tools: bool,
+    pub vision: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
