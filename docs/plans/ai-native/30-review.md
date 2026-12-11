@@ -411,6 +411,7 @@ Model calls go through `ai_generate` with `json_schema`; for providers without s
   3. `readiness`: compiler error diagnostics (blocker), broken links from diagnostics (warning), `{{todo` (warning), pending suggestions (blocker). `accessibility`: images with empty alt text (warning), heading level jumps of more than one (warning), links whose text is `here`, `link` or a bare URL (info). Neither calls a model.
 - **Tests:** `tests/review-passes.test.ts`: one case per rule; clean document returns nothing
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### C06.4 Run model review passes
 - **Milestone:** M4
