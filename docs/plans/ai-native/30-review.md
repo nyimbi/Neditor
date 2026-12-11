@@ -153,6 +153,7 @@ The marker sits on its own line directly after the block that contains the quote
   5. `review_move` rewrites `docPath`; `copy` is true for Save As.
 - **Tests:** `review_store_tests.rs`: round trip; `..` and symlink escape rejected; stale hash rejected; corrupt JSON preserved; rename moves, Save As copies
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked review_store` passes
+- **Done:** 2026-12-11
 
 ### C02.4 Add the review store and creation flow
 - **Milestone:** M4

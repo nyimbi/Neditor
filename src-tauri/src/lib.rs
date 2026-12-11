@@ -67,6 +67,7 @@ mod readability;
 mod redaction;
 mod references;
 mod review;
+mod review_store;
 mod rfp_import;
 mod rich_blocks;
 mod search;
@@ -271,6 +272,9 @@ pub fn run() {
             index_status,
             index_cancel,
             ai_search,
+            review_store::review_load,
+            review_store::review_save,
+            review_store::review_move,
             ai_generate_image,
             ai_cancel,
             ai_set_key,

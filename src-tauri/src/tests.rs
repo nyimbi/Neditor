@@ -125,6 +125,7 @@ mod media_export_tests;
 mod performance_tests;
 mod redaction_tests;
 mod review_provenance_tests;
+mod review_store_tests;
 mod source_position_tests;
 
 fn zip_entry_text(bytes: &[u8], path: &str) -> String {

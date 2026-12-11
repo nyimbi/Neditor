@@ -1,0 +1,28 @@
+{
+  "loadRequest": { "workspaceRoot": "/workspace", "docPath": "/workspace/docs/plan.md" },
+  "loadResponse": {
+    "file": {
+      "version": 1,
+      "docPath": "docs/plan.md",
+      "threads": [],
+      "memory": [],
+      "dismissed": []
+    },
+    "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "saveRequest": {
+    "workspaceRoot": "/workspace",
+    "docPath": "/workspace/docs/plan.md",
+    "file": { "version": 1, "docPath": "docs/plan.md", "threads": [], "memory": [], "dismissed": [] },
+    "expectedHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "saveResponse": {
+    "hash": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+  },
+  "moveRequest": {
+    "workspaceRoot": "/workspace",
+    "fromPath": "/workspace/docs/plan.md",
+    "toPath": "/workspace/docs/plan-copy.md",
+    "copy": true
+  }
+}
