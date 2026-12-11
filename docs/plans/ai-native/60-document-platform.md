@@ -195,6 +195,7 @@ export interface RenderedAssets {
   3. On `Unsupported` or a missing asset, write the TeX in a monospace run and add a warning naming the element and source line.
 - **Tests:** `src-tauri/src/tests/math_tests.rs`: DOCX `word/document.xml` has `m:oMathPara` for a labelled equation and `m:oMath` inline; unsupported element falls back with one warning
 - **Accept:** cargo tests pass; the fixture DOCX opens in Word or LibreOffice with editable equations
+- **Done:** 2026-12-11
 
 ## P03 Dialect and math regression corpus
 

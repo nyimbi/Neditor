@@ -474,7 +474,7 @@ fn render_docx_document(
                 continue;
             }
         }
-        let block_xml = render_docx_block(block, media, hyperlinks, &bibliography_keys);
+        let block_xml = render_docx_block(block, media, hyperlinks, &bibliography_keys, options);
         if let Some(flow) = pending_flow.take() {
             body.push_str(&docx_apply_flow_properties(block_xml, &flow));
         } else {
@@ -496,7 +496,7 @@ fn render_docx_document(
     }
     let final_section = docx_section_properties(&current_section, &page_layout);
     format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>{body}{final_section}</w:body></w:document>"#
+        r#"<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>{body}{final_section}</w:body></w:document>"#
     )
 }
 
@@ -727,6 +727,7 @@ fn render_docx_block(
     media: &[ExportMedia],
     hyperlinks: &[ExportHyperlink],
     bibliography_keys: &[&str],
+    options: &Value,
 ) -> String {
     match block {
         DocumentBlock::Heading {
@@ -736,7 +737,7 @@ fn render_docx_block(
             ..
         } => docx_heading_with_bookmark(*level, text, Some(anchor)),
         DocumentBlock::Paragraph { text, inlines, .. } => {
-            docx_paragraph_from_inlines(text, inlines, hyperlinks, bibliography_keys)
+            docx_paragraph_from_inlines(text, inlines, hyperlinks, bibliography_keys, options)
         }
         DocumentBlock::List { ordered, items, .. } => docx_list(*ordered, items),
         DocumentBlock::TaskList { items, .. } => docx_task_list(items),
@@ -782,8 +783,18 @@ fn render_docx_block(
         }
         DocumentBlock::Figure { .. } => docx_figure(block, media),
         DocumentBlock::Equation {
-            id, caption, text, ..
-        } => docx_bookmarked_paragraph(&equation_export_line(id, text, caption), id.as_deref()),
+            id,
+            caption,
+            text,
+            line,
+            ..
+        } => docx_equation_block(
+            options,
+            id.as_deref(),
+            text,
+            caption.as_deref().unwrap_or(""),
+            *line,
+        ),
         DocumentBlock::Layout { directive, .. } if directive == "page-break" => docx_page_break(),
         DocumentBlock::Layout {
             directive,
@@ -870,6 +881,55 @@ fn docx_paragraph(text: &str) -> String {
     )
 }
 
+/// MathML for this TeX from the rendered assets, converted to OMML.
+fn docx_omml(options: &Value, tex: &str, display: bool) -> Result<String, String> {
+    let assets = RenderedAssets::from_options(options);
+    let hash = math_hash(tex.trim(), display);
+    let mathml = assets
+        .get(&hash)
+        .ok_or_else(|| "math was not rendered".to_string())?;
+    mathml_to_omml(mathml).map_err(|error| format!("{error:?}"))
+}
+
+fn docx_math_run(options: &Value, tex: &str, display: bool) -> String {
+    match docx_omml(options, tex, display) {
+        Ok(omml) => omml,
+        Err(_) => docx_text_run_with_properties(tex, r#"<w:rStyle w:val="Code"/>"#),
+    }
+}
+
+fn docx_equation_block(
+    options: &Value,
+    id: Option<&str>,
+    tex: &str,
+    caption: &str,
+    line: usize,
+) -> String {
+    let bookmark_start = id.map(docx_bookmark_start).unwrap_or_default();
+    let bookmark_end = id.map(docx_bookmark_end).unwrap_or_default();
+    let body = match docx_omml(options, tex, true) {
+        Ok(omml) => format!(
+            r#"<w:p><w:pPr><w:widowControl/></w:pPr>{bookmark_start}<m:oMathPara>{omml}</m:oMathPara>{bookmark_end}</w:p>"#
+        ),
+        Err(reason) => {
+            let fallback =
+                equation_export_line(&id.map(str::to_string), tex, &Some(caption.to_string()));
+            format!(
+                r#"<w:p><w:pPr><w:widowControl/></w:pPr>{bookmark_start}<w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t xml:space="preserve">{}</w:t></w:r>{bookmark_end}<w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve"> [math warning: {} at line {}]</w:t></w:r></w:p>"#,
+                escape_xml(&fallback),
+                escape_xml(&reason),
+                line
+            )
+        }
+    };
+    let caption_paragraph = if caption.trim().is_empty() {
+        String::new()
+    } else {
+        docx_paragraph(caption)
+    };
+    format!("{body}{caption_paragraph}")
+}
+
 fn docx_bookmarked_paragraph(text: &str, bookmark: Option<&str>) -> String {
     let bookmark_start = bookmark.map(docx_bookmark_start).unwrap_or_default();
     let bookmark_end = bookmark.map(docx_bookmark_end).unwrap_or_default();
@@ -924,6 +984,7 @@ fn docx_paragraph_from_inlines(
     inlines: &[InlineNode],
     hyperlinks: &[ExportHyperlink],
     bibliography_keys: &[&str],
+    options: &Value,
 ) -> String {
     if inlines.is_empty() {
         return docx_paragraph(fallback_text);
@@ -937,7 +998,7 @@ fn docx_paragraph_from_inlines(
                 docx_citation_run(raw, keys, bibliography_keys)
             }
             InlineNode::FootnoteReference { number, .. } => docx_footnote_reference_run(*number),
-            InlineNode::Math { tex, .. } => docx_text_run_with_properties(tex, ""),
+            InlineNode::Math { tex, display } => docx_math_run(options, tex, *display),
             InlineNode::Strong { text } => docx_text_run_with_properties(text, "<w:b/>"),
             InlineNode::Emphasis { text } => docx_text_run_with_properties(text, "<w:i/>"),
             InlineNode::Code { text } => {

@@ -88,3 +88,47 @@ fn injected_mathml_is_rejected() {
     assert!(out.contains(">x</span>"));
     assert!(!out.contains("<script"));
 }
+
+#[test]
+fn docx_embeds_omml_for_equations_and_inline_math() {
+    use crate::export::{math_hash, render_docx_bytes};
+    let response = compile_text("Inline $x^2$ math.\n\n$$\ny = 1\n$$ {#eq:one}\n");
+    let inline = math_hash("x^2", false);
+    let block = math_hash("y = 1", true);
+    let options = json!({
+        "renderedAssets": {
+            inline: "<math><msup><mi>x</mi><mn>2</mn></msup></math>",
+            block: "<math><mi>y</mi><mo>=</mo><mn>1</mn></math>",
+        }
+    });
+    let docx = render_docx_bytes(&response, &options).expect("docx");
+    let document = zip_entry_text(&docx, "word/document.xml");
+    assert!(
+        document.contains("xmlns:m="),
+        "the math namespace is declared"
+    );
+    assert!(
+        document.contains("<m:oMathPara>"),
+        "a labelled equation is a math paragraph"
+    );
+    assert!(
+        document.contains("<m:oMath>"),
+        "inline math is an inline math element"
+    );
+}
+
+#[test]
+fn docx_falls_back_with_one_warning_for_unsupported_math() {
+    use crate::export::{math_hash, render_docx_bytes};
+    let response = compile_text("$$\ny = 1\n$$ {#eq:bad}\n");
+    let hash = math_hash("y = 1", true);
+    let options = json!({
+        "renderedAssets": { hash: "<math><merror><mi>y</mi></merror></math>" }
+    });
+    let docx = render_docx_bytes(&response, &options).expect("docx");
+    let document = zip_entry_text(&docx, "word/document.xml");
+    assert!(document.contains("[math warning:"));
+    assert!(document.contains("merror"));
+    assert_eq!(document.matches("[math warning:").count(), 1);
+    assert!(!document.contains("<m:oMathPara>"));
+}
