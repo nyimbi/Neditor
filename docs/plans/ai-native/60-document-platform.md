@@ -181,6 +181,7 @@ export interface RenderedAssets {
 
 - **Tests:** `#[cfg(test)]` in `omml.rs`: one case per table row with literal MathML input and expected OMML; `\sum_{i=1}^n i = x` ends the nary body before `=`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked omml` passes
+- **Done:** 2026-12-11
 
 ### P02.5 Put OMML into DOCX
 - **Milestone:** M7

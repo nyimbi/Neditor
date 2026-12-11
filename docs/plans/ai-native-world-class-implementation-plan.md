@@ -343,7 +343,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P02.1 | Parse math with pulldown and delete the Rust TeX renderer (done) | P01.1 |
 | P02.2 | Render preview math through one KaTeX wrapper with macros (done) | P02.1 |
 | P02.3 | Send MathML to HTML and EPUB exports (done) | P02.2 |
-| P02.4 | Convert MathML to OMML | P02.3 |
+| P02.4 | Convert MathML to OMML (done) | P02.3 |
 | P02.5 | Put OMML into DOCX | P02.4 |
 | P03.1 | Add golden fixtures and the equation export smoke test | P01, P02 |
 | P04.1 | Build the line-to-offset map (done) | F05 |

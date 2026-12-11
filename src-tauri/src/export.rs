@@ -41,6 +41,9 @@ pub(crate) use latex::render_latex_bytes;
 mod typst;
 pub(crate) use typst::{typst_string, write_typst, write_typst_blocks, TypstSource};
 
+mod omml;
+pub(crate) use omml::{mathml_to_omml, OmmlError};
+
 mod rendered_assets;
 pub(crate) use rendered_assets::{apply_mathml, math_hash, safe_mathml, RenderedAssets};
 
