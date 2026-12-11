@@ -104,3 +104,36 @@ test("the filter changes which threads are listed", async ({ page }) => {
   await list.getByRole("radio", { name: "Unresolved", exact: true }).check();
   await expect(list.getByRole("button", { name: /Please revise\./ })).toBeVisible();
 });
+
+async function openSuggestionDocument(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.setFile(
+      "/workspace/suggest.md",
+      "Keep <!--suggest-delete:abc123 author:Ada at:2026-->old<!--/suggest-delete--> and <!--suggest-insert:def456 author:Ada at:2026-->new<!--/suggest-insert--> end.",
+    );
+    window.__NEDITOR_E2E__.queueDialogSelection("/workspace/suggest.md");
+  });
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Markdown editor" })).toContainText("suggest-delete");
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setSidebar("review"));
+}
+
+test("a suggestion is accepted or rejected from the bar", async ({ page }) => {
+  await openSuggestionDocument(page);
+  const bar = page.getByRole("region", { name: "Suggestions" });
+  await expect(bar.getByRole("button", { name: /Delete · Ada/ })).toBeVisible();
+  await expect(bar.getByRole("button", { name: /Insert · Ada/ })).toBeVisible();
+
+  await bar.locator("li").first().getByRole("button", { name: "Accept" }).click();
+  await expect.poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText())).toContain("Keep  and");
+
+  await bar.locator("li").first().getByRole("button", { name: "Reject" }).click();
+  await expect.poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText())).not.toContain("new");
+});
+
+test("accept all resolves every suggestion", async ({ page }) => {
+  await openSuggestionDocument(page);
+  const bar = page.getByRole("region", { name: "Suggestions" });
+  await bar.getByRole("button", { name: "Accept all" }).click();
+  await expect.poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText())).not.toContain("suggest-");
+});

@@ -31,6 +31,7 @@
       <div class="ai-review-actions">
         <button type="button" :disabled="anyConflicted" @click="acceptAllPending">Accept all</button>
         <button type="button" @click="rejectAllPending">Reject all</button>
+        <button type="button" :disabled="anyConflicted" @click="keepAllAsSuggestions">Keep as suggestion</button>
         <button type="button" @click="regenerateRun">Regenerate</button>
       </div>
     </template>
@@ -171,6 +172,11 @@ function pendingIds(): string[] {
 function acceptAllPending() {
   const record = activeRecord.value;
   if (record) void aiRun.accept(record.runId, pendingIds());
+}
+
+function keepAllAsSuggestions() {
+  const record = activeRecord.value;
+  if (record) void aiRun.keepAsSuggestion(record.runId, pendingIds());
 }
 
 function rejectAllPending() {

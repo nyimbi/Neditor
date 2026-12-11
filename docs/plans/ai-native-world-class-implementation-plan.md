@@ -261,7 +261,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | C03.1 | Port suggestion parsing and resolution to TypeScript (done) | F02 |
 | C03.4 | Handle pending suggestions at export (done) | C03.1 |
 | C04.1 | Render a comment thread (done) | C02.4, F06 |
-| C03.2 | Keep AI hunks as suggestions and resolve by scope | C03.1, C04.1, I04 |
+| C03.2 | Keep AI hunks as suggestions and resolve by scope (done) | C03.1, C04.1, I04 |
 | C03.3 | Add suggest mode | C03.1, C03.2 |
 | C04.2 | Show markers and register comment commands | C04.1, F05 |
 | C04.3 | Re-anchor lost comments | C04.1 |

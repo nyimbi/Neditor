@@ -4,6 +4,7 @@ import { outline } from "../lib/editor/structure.js";
 import { trackRange, trackedRanges, untrackRange } from "../lib/editor/trackedRanges.js";
 import { buildContext } from "../lib/ai/context.js";
 import { computeHunks, planApply } from "../lib/ai/hunks.js";
+import { suggestionMarkers } from "../lib/review/suggestions.js";
 import { buildPrompt, makeNonce } from "../lib/ai/prompts.js";
 import { structuredPrompt } from "../lib/ai/structured.js";
 import { type Issue, runDocumentIssues } from "../lib/ai/documentIssues.js";
@@ -422,6 +423,57 @@ export function useAiRun(session: EditorSession) {
     finishIfSettled(runId);
   }
 
+  /**
+   * Keep hunks as tracked suggestions: the hunk range becomes a delete marker
+   * around `before` and an insert marker around `after`, authored "AI".
+   * Conflict checks are the same as accept.
+   */
+  async function keepAsSuggestion(runId: string, hunkIds: string[]): Promise<void> {
+    const record = aiStore.runs[runId];
+    if (!record || record.state.s !== "review") return;
+    const proposal = record.state.proposal;
+    const snapshot = session.snapshot();
+    const tracked = snapshot.state.field(trackedRanges, false);
+    const changes: { from: number; to: number; insert: string }[] = [];
+    const conflicted = new Set<string>();
+    const at = new Date().toISOString();
+    for (const id of hunkIds) {
+      const hunk = proposal.hunks.find((candidate) => candidate.id === id);
+      const located = tracked?.get(id);
+      if (
+        !hunk ||
+        !located ||
+        located.touched ||
+        snapshot.state.doc.sliceString(located.from, located.to) !== hunk.before
+      ) {
+        conflicted.add(id);
+        continue;
+      }
+      try {
+        const insert =
+          (hunk.before
+            ? suggestionMarkers("delete", hunk.before, uuid7(), "AI", at)
+            : "") +
+          (hunk.after ? suggestionMarkers("insert", hunk.after, uuid7(), "AI", at) : "");
+        changes.push({ from: located.from, to: located.to, insert });
+      } catch {
+        conflicted.add(id);
+      }
+    }
+    if (changes.length > 0) {
+      session.apply({ changes, userEvent: "input.ai" });
+    }
+    untrack(hunkIds);
+    for (const id of hunkIds) {
+      safeDispatch(runId, {
+        e: "hunk",
+        id,
+        status: conflicted.has(id) ? "conflicted" : "accepted",
+      });
+    }
+    finishIfSettled(runId);
+  }
+
   function reject(runId: string, hunkIds: string[]): void {
     const record = aiStore.runs[runId];
     if (!record || record.state.s !== "review") return;
@@ -450,6 +502,7 @@ export function useAiRun(session: EditorSession) {
     start,
     cancel,
     accept,
+    keepAsSuggestion,
     reject,
     regenerate,
     issues: issueState,

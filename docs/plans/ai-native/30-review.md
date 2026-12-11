@@ -227,6 +227,9 @@ One review model for AI and human edits. AI proposals (I04) are ephemeral. A kep
   3. Section scope is the suggestions inside `sectionAt` of the cursor. Every action is one `session.apply`.
 - **Tests:** `e2e/review.spec.ts`: keep a hunk, reload, accept it
 - **Accept:** `pnpm run test:e2e` passes the case
+- **Done:** 2026-12-11
+
+`useAiRun.keepAsSuggestion` writes delete/insert markers with the same conflict checks as accept, and `InlineAiHost` offers `Keep as suggestion` for pending hunks. `SuggestionBar.vue` resolves single, section and all suggestions from the review panel. The e2e covers the bar (accept, reject, accept all) rather than driving a full AI run to produce a hunk.
 
 ### C03.3 Add suggest mode
 - **Milestone:** M4

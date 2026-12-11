@@ -349,6 +349,15 @@
       Human reviewed
     </label>
   </article>
+  <SuggestionBar
+    :suggestions="documentSuggestions"
+    :active-id="activeSuggestionId"
+    @select="activeSuggestionId = $event"
+    @accept="applySuggestions([$event], true)"
+    @reject="applySuggestions([$event], false)"
+    @accept-scope="applySuggestions('all', true, $event === 'section')"
+    @reject-scope="applySuggestions('all', false, $event === 'section')"
+  />
   <section class="review-threads" aria-label="Review threads">
     <h3>Threads</h3>
     <label class="review-require-reason">
@@ -385,6 +394,11 @@ import { useDocumentsStore } from '../../stores/documents';
 import { useReviewStore } from '../../stores/review';
 import CommentList, { type CommentFilter } from '../../components/review/CommentList.vue';
 import CommentThread from '../../components/review/CommentThread.vue';
+import SuggestionBar from '../../components/review/SuggestionBar.vue';
+import { parseSuggestions, resolveChanges } from '../../lib/review/suggestions.js';
+import { outline, sectionAt } from '../../lib/editor/structure.js';
+import { EditorState } from '@codemirror/state';
+import { markdown } from '@codemirror/lang-markdown';
 
 const store = useDocumentsStore();
 const review = useReviewStore();
@@ -418,6 +432,29 @@ function onThreadDefer() {
 }
 function onThreadAssign(label: string) {
   if (reviewSelectedId.value) review.setAssignee(reviewDocId.value, reviewSelectedId.value, label);
+}
+const suggestionText = computed(() => store.activeDocument?.text ?? '');
+const documentSuggestions = computed(() => parseSuggestions(suggestionText.value));
+const activeSuggestionId = ref<string | null>(null);
+function applySuggestions(ids: string[] | 'all', accept: boolean, sectionOnly = false) {
+  let chosen: string[] | 'all' = ids;
+  if (sectionOnly && ids !== 'all') {
+    const state = EditorState.create({ doc: suggestionText.value, extensions: [markdown()] });
+    const first = documentSuggestions.value.find((suggestion) => suggestion.id === ids[0]);
+    const section = first ? sectionAt(state, first.from) : null;
+    chosen = section
+      ? documentSuggestions.value
+          .filter((suggestion) => suggestion.from >= section.from && suggestion.to <= section.to)
+          .map((suggestion) => suggestion.id)
+      : ids;
+  }
+  let next = suggestionText.value;
+  for (const change of resolveChanges(suggestionText.value, chosen, accept)) {
+    next = next.slice(0, change.from) + change.insert + next.slice(change.to);
+  }
+  store.updateText(store.activeId, next);
+  activeSuggestionId.value = null;
+  void outline; // imported for the section helper's state type
 }
 const _ctx = inject('sidebarCtx') as Record<string, any>;
 const {
