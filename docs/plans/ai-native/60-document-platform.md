@@ -120,6 +120,7 @@ export interface RenderedAssets {
   3. Replace the `katex.renderToString` call in `App.vue` with the wrapper. On error keep the TeX visible, add class `math-error` and add a warning diagnostic at the element's `data-source-line`.
 - **Tests:** `tests/math-render.test.ts`: macro expands; `\href` is refused; recursive macro returns an error; MathML output starts with `<span class="katex"><math`
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### P02.3 Send MathML to HTML and EPUB exports
 - **Milestone:** M7

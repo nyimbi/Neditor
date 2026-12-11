@@ -1713,8 +1713,8 @@ import AgentWorkspace from './panels/AgentWorkspace.vue';
 import AiCleanupModal from './panels/AiCleanupModal.vue';
 import TrustPromptModal from './panels/TrustPromptModal.vue';
 import PresentationMode from './panels/PresentationMode.vue';
-import katex from "katex";
 import "katex/dist/katex.min.css";
+import { mathMacrosFromMetadata, renderPreviewMath } from "./lib/math/render";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { homeDir } from "@tauri-apps/api/path";
@@ -4755,8 +4755,10 @@ const previewDocumentLabel = computed(() => {
   const status = active.value.compile?.semantic.status || "draft";
   return `Rendered preview for ${title}, ${status}`;
 });
+const mathMacros = computed(() => mathMacrosFromMetadata(active.value.compile?.metadata));
+const mathDiagnostics = ref<PreviewDiagnosticItem[]>([]);
 const previewDiagnostics = computed<PreviewDiagnosticItem[]>(() => {
-  const diagnostics = active.value.compile?.diagnostics || [];
+  const diagnostics = [...(active.value.compile?.diagnostics || []), ...mathDiagnostics.value];
   return diagnostics
     .filter((diagnostic) => Boolean(diagnostic.line))
     .map((diagnostic) => ({
@@ -4771,24 +4773,18 @@ const previewHtmlWithDiagnostics = computed(() =>
 
 async function renderKatex(): Promise<void> {
   await nextTick();
-  const container = previewPane.value?.querySelector(".preview-document");
+  const container = previewPane.value?.querySelector<HTMLElement>(".preview-document");
   if (!container) return;
-  for (const el of container.querySelectorAll<HTMLElement>("[data-katex]")) {
-    const latex = el.dataset.katex ?? "";
-    if (!latex) continue;
-    const displayMode = el.hasAttribute("data-katex-display");
-    try {
-      el.innerHTML = katex.renderToString(latex, {
-        displayMode,
-        throwOnError: false,
-        output: "html",
-        trust: false,
-        strict: "ignore",
-      });
-    } catch {
-      // leave the raw LaTeX fallback text intact
-    }
-  }
+  mathDiagnostics.value = [];
+  renderPreviewMath(container, mathMacros.value, (line, message) => {
+    mathDiagnostics.value.push({
+      severity: "warning",
+      message: `Math error: ${message}`,
+      related: [],
+      line,
+      generatedLine: line || 1,
+    });
+  });
 }
 
 watch(previewHtmlWithDiagnostics, renderKatex);
