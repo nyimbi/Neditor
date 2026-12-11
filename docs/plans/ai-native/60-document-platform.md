@@ -302,6 +302,7 @@ Built-in default: A4 portrait, 25.4 mm margins, one column; body 11 pt, line hei
   2. HTML and EPUB append it after their base CSS so it wins. PreviewPane injects it with scope `.preview-content`, without `@page`.
 - **Tests:** `src-tauri/src/tests/format_tests.rs`: h2 colour appears in HTML and EPUB CSS; a font name containing `"}` stays inside the string
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
 
 ### P06.3 Write named DOCX styles
 - **Milestone:** M7

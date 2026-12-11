@@ -153,3 +153,49 @@ fn the_compiler_response_carries_the_resolved_format() {
     assert_eq!(response.format.page.size, "Letter");
     assert_eq!(response.format.page.margins_mm, [12.7, 12.7, 12.7, 12.7]);
 }
+
+#[test]
+fn format_css_emits_page_and_scoped_rules() {
+    use crate::format::{default_format_profile, format_css};
+    let mut profile = default_format_profile();
+    profile.styles.h2.color = Some("#123456".to_string());
+    profile.styles.body.font = Some("Weird\"}Font".to_string());
+    profile.page.size = "Letter".to_string();
+    profile.page.orientation = "landscape".to_string();
+
+    let unscoped = format_css(&profile, "");
+    assert!(
+        unscoped.contains("h2 { font-size: 17pt; line-height: 1.2; color: #123456 }"),
+        "{unscoped}"
+    );
+    assert!(
+        unscoped.contains("@page { size: letter landscape; margin: 25.4mm 25.4mm 25.4mm 25.4mm }"),
+        "{unscoped}"
+    );
+    // The brace stays inside the quoted font string.
+    assert!(
+        unscoped.contains(r#"font-family: "Weird\"}Font""#),
+        "{unscoped}"
+    );
+
+    let scoped = format_css(&profile, ".preview-content");
+    assert!(scoped.contains(".preview-content h2 {"), "{scoped}");
+    assert!(!scoped.contains("@page"), "{scoped}");
+}
+
+#[test]
+fn the_h2_colour_reaches_html_and_epub_css() {
+    use crate::export::{render_epub_bytes, render_full_html};
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\nformat:\n  styles:\n    h2:\n      color: \"#ff00aa\"\n---\n# T\n\n## Sub".to_string(),
+        file_path: None,
+    });
+    let html = render_full_html(&response, &json!({}));
+    assert!(
+        html.contains("#ff00aa"),
+        "HTML CSS should carry the profile"
+    );
+    let epub = render_epub_bytes(&response, &response.export_manifest, &json!({})).expect("epub");
+    let css = zip_entry_text(&epub, "OEBPS/styles/neditor.css");
+    assert!(css.contains("#ff00aa"), "EPUB CSS should carry the profile");
+}

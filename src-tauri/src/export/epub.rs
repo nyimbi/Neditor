@@ -39,8 +39,15 @@ pub(crate) fn render_epub_bytes(
 
     zip.start_file("OEBPS/styles/neditor.css", deflated)
         .map_err(|err| err.to_string())?;
-    zip.write_all(epub_css().as_bytes())
-        .map_err(|err| err.to_string())?;
+    zip.write_all(
+        format!(
+            "{}\n{}",
+            epub_css(),
+            crate::format::format_css(&response.format, "")
+        )
+        .as_bytes(),
+    )
+    .map_err(|err| err.to_string())?;
 
     zip.start_file("OEBPS/metadata/manifest.json", deflated)
         .map_err(|err| err.to_string())?;

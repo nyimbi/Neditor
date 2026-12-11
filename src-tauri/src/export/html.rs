@@ -100,6 +100,14 @@ pub(crate) fn render_full_html(response: &CompileResponse, options: &Value) -> S
     } else {
         String::new()
     };
+    let format_css = if include_styles(options) {
+        format!(
+            "<style>{}</style>",
+            crate::format::format_css(&response.format, "")
+        )
+    } else {
+        String::new()
+    };
     let rendered = RenderedAssets::from_options(options);
     let (document_html, _missing_math) = apply_mathml(&response.html, &rendered);
     let body_html = if include_syntax_highlighting(options) {
@@ -114,7 +122,7 @@ pub(crate) fn render_full_html(response: &CompileResponse, options: &Value) -> S
         escape_html(&language),
         head_metadata,
         escape_html(&response.semantic.title),
-        style_tag,
+        format!("{style_tag}\n{format_css}"),
         escape_html(&running_header),
         cover_section,
         body_html,

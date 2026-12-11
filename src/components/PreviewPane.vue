@@ -97,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, type ComputedRef, type CSSProperties, type Ref } from 'vue'
+import { computed, inject, onMounted, ref, watch, type ComputedRef, type CSSProperties, type Ref } from 'vue'
 import { useDocumentsStore } from '../stores/documents'
 import { sanitizePreview } from '../composables/sanitizePreview'
 
@@ -127,6 +127,78 @@ const ctx = inject<PreviewPaneCtx>('previewPaneCtx')!
 const registerPaneEl = inject<(el: HTMLElement | null) => void>('registerPreviewPaneEl')
 
 const sanitizedPreviewHtml = computed(() => sanitizePreview(ctx.previewHtmlWithDiagnostics.value))
+
+interface StyleFormat {
+  font?: string
+  sizePt?: number
+  lineHeight?: number
+  color?: string
+  spaceBeforePt?: number
+  spaceAfterPt?: number
+  align?: string
+}
+
+interface FormatProfile {
+  styles: Record<string, StyleFormat>
+}
+
+/** CSS for the format profile, scoped to the preview (no @page). */
+function formatCss(profile: FormatProfile, scope: string): string {
+  const prefixed = (selectors: string) =>
+    selectors
+      .split(',')
+      .map((selector) => selector.trim())
+      .map((selector) => (scope ? `${scope} ${selector}` : selector))
+      .join(', ')
+  const rule = (selectors: string, style: StyleFormat | undefined): string | null => {
+    if (!style) return null
+    const declarations: string[] = []
+    if (style.font) declarations.push(`font-family: ${JSON.stringify(style.font)}`)
+    if (style.sizePt !== undefined) declarations.push(`font-size: ${style.sizePt}pt`)
+    if (style.lineHeight !== undefined) declarations.push(`line-height: ${style.lineHeight}`)
+    if (style.color) declarations.push(`color: ${style.color}`)
+    if (style.spaceBeforePt !== undefined) declarations.push(`margin-top: ${style.spaceBeforePt}pt`)
+    if (style.spaceAfterPt !== undefined) declarations.push(`margin-bottom: ${style.spaceAfterPt}pt`)
+    if (style.align) declarations.push(`text-align: ${style.align}`)
+    return declarations.length ? `${prefixed(selectors)} { ${declarations.join('; ')} }` : null
+  }
+  const pairs: [string, string][] = [
+    ['body', 'body'],
+    ['h1', 'h1'],
+    ['h2', 'h2'],
+    ['h3', 'h3'],
+    ['h4', 'h4'],
+    ['h5', 'h5'],
+    ['h6', 'h6'],
+    ['quote', 'blockquote'],
+    ['code', 'pre, code'],
+    ['caption', 'figcaption, caption'],
+    ['footnote', '.footnotes'],
+    ['table', 'table'],
+  ]
+  return pairs
+    .map(([key, selectors]) => rule(selectors, profile.styles[key]))
+    .filter((value): value is string => Boolean(value))
+    .join('\n')
+}
+
+const previewFormatCss = computed(() => {
+  const profile = ctx.active.value?.compile?.format as FormatProfile | undefined
+  return profile ? formatCss(profile, '.preview-content') : ''
+})
+
+onMounted(() => {
+  const style = document.createElement('style')
+  style.id = 'preview-format-css'
+  document.head.appendChild(style)
+  watch(
+    previewFormatCss,
+    (css) => {
+      style.textContent = css
+    },
+    { immediate: true },
+  )
+})
 
 const {
   previewDocumentLabel,

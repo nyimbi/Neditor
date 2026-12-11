@@ -591,3 +591,104 @@ pub(crate) fn resolve_format(
         }
     }
 }
+
+/// CSS for a format profile. `scope` prefixes each selector (for example
+/// `.preview-content`); `@page` is emitted only when the scope is empty.
+pub(crate) fn format_css(profile: &FormatProfile, scope: &str) -> String {
+    let mut rules: Vec<String> = Vec::new();
+    let prefixed = |selectors: &str| -> String {
+        selectors
+            .split(',')
+            .map(str::trim)
+            .map(|selector| {
+                if scope.is_empty() {
+                    selector.to_string()
+                } else {
+                    format!("{scope} {selector}")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let style_rule = |selectors: &str, style: &StyleFormat| -> Option<String> {
+        let mut declarations: Vec<String> = Vec::new();
+        if let Some(font) = &style.font {
+            declarations.push(format!(
+                "font-family: {}",
+                serde_json::to_string(font).expect("font string")
+            ));
+        }
+        if let Some(size) = style.size_pt {
+            declarations.push(format!("font-size: {size}pt"));
+        }
+        if let Some(line_height) = style.line_height {
+            declarations.push(format!("line-height: {line_height}"));
+        }
+        if let Some(color) = &style.color {
+            declarations.push(format!("color: {color}"));
+        }
+        if let Some(before) = style.space_before_pt {
+            declarations.push(format!("margin-top: {before}pt"));
+        }
+        if let Some(after) = style.space_after_pt {
+            declarations.push(format!("margin-bottom: {after}pt"));
+        }
+        if let Some(align) = &style.align {
+            declarations.push(format!("text-align: {align}"));
+        }
+        if declarations.is_empty() {
+            None
+        } else {
+            Some(format!(
+                "{} {{ {} }}",
+                prefixed(selectors),
+                declarations.join("; ")
+            ))
+        }
+    };
+
+    let styles = &profile.styles;
+    for (selectors, style) in [
+        ("body", &styles.body),
+        ("h1", &styles.h1),
+        ("h2", &styles.h2),
+        ("h3", &styles.h3),
+        ("h4", &styles.h4),
+        ("h5", &styles.h5),
+        ("h6", &styles.h6),
+        ("blockquote", &styles.quote),
+        ("pre, code", &styles.code),
+        ("figcaption, caption", &styles.caption),
+        (".footnotes", &styles.footnote),
+        ("table", &styles.table),
+    ] {
+        if let Some(rule) = style_rule(selectors, style) {
+            rules.push(rule);
+        }
+    }
+
+    if scope.is_empty() {
+        let size = match profile.page.size.as_str() {
+            "Letter" => "letter",
+            "Legal" => "legal",
+            "A5" => "A5",
+            _ => "A4",
+        };
+        let margins = profile
+            .page
+            .margins_mm
+            .iter()
+            .map(|margin| format!("{margin}mm"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        rules.push(format!(
+            "@page {{ size: {size} {}; margin: {margins} }}",
+            if profile.page.orientation == "landscape" {
+                "landscape"
+            } else {
+                "portrait"
+            }
+        ));
+    }
+    rules.join("\n")
+}
