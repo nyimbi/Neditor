@@ -361,7 +361,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P08.4 | Write tables, figures, math and transforms | P08.3, P02.2 |
 | P08.5 | Apply page setup and run the compiler | P08.4 |
 | P08.6 | Wire the export, validate with veraPDF and switch the default | P08.5, P07.1 |
-| P09.1 | Add the large-book benchmark | none |
+| P09.1 | Add the large-book benchmark (done) | none |
 | P09.2 | Stop copying the document on every keystroke | P09.1, F04 |
 | P09.3 | Extract segment summaries | P09.1, P01.1 |
 | P09.4 | Build the global model | P09.3 |

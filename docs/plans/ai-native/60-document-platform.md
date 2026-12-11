@@ -600,6 +600,9 @@ pub(crate) struct RenderInput {
   2. The Rust test is `#[ignore]` and prints cold and one-file-changed compile times. The e2e test types 100 characters into a 20,000-word chapter and records long tasks.
 - **Tests:** the two files above
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked large_book -- --ignored --nocapture` prints baseline numbers, recorded in the pull request
+- **Done:** 2026-12-11
+
+Baseline on this machine: `large book: cold 107 ms, one file changed 101 ms` (20 chapters).
 
 ### P09.2 Stop copying the document on every keystroke
 - **Milestone:** M7

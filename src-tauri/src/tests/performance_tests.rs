@@ -435,3 +435,42 @@ fn repeated_editing_sessions_reuse_external_transform_cache() {
     fs::remove_dir_all(root).expect("clean edit cache stress dir");
     let _ = fs::remove_file(graphviz);
 }
+
+#[test]
+#[ignore = "large-book benchmark"]
+fn large_book_compile_times() {
+    let dir = tempfile::TempDir::new().expect("temp dir");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts/generate-large-book.mjs");
+    let status = std::process::Command::new("node")
+        .arg(script)
+        .arg("--out")
+        .arg(dir.path())
+        .arg("--chapters")
+        .arg("20")
+        .status()
+        .expect("run the book generator");
+    assert!(status.success());
+
+    let root = dir.path().join("book.md");
+    let file_path = Some(path_to_string(&root));
+    let text = fs::read_to_string(&root).expect("book");
+
+    let cold = Instant::now();
+    let response = compile(CompileRequest {
+        text: text.clone(),
+        file_path: file_path.clone(),
+    });
+    let cold_ms = cold.elapsed().as_millis();
+    assert!(!response.html.is_empty());
+
+    let chapter = dir.path().join("chapters/chapter-01.md");
+    let mut chapter_text = fs::read_to_string(&chapter).expect("chapter");
+    chapter_text.push_str("\n\nOne changed sentence.\n");
+    fs::write(&chapter, chapter_text).expect("write chapter");
+
+    let warm = Instant::now();
+    let _ = compile(CompileRequest { text, file_path });
+    let warm_ms = warm.elapsed().as_millis();
+
+    println!("large book: cold {cold_ms} ms, one file changed {warm_ms} ms");
+}
