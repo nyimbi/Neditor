@@ -332,7 +332,8 @@ status: human-reviewed
     let mut epub_manifest = response.export_manifest.clone();
     epub_manifest.export_target = "epub".to_string();
     epub_manifest.export_options = options.clone();
-    let epub = render_epub_bytes(&response, &epub_manifest).expect("epub audit package");
+    let epub =
+        render_epub_bytes(&response, &epub_manifest, &json!({})).expect("epub audit package");
     assert!(zip_has_entry(&epub, "mimetype"));
     assert!(zip_has_entry(&epub, "META-INF/container.xml"));
     assert!(zip_has_entry(&epub, "OEBPS/content.opf"));

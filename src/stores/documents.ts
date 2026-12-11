@@ -89,6 +89,8 @@ import {
   type CompileErrorKind,
 } from "../lib/previewCompileState";
 import { appendChangeNoteMarker, insertReviewCommentMarker, resolveReviewCommentAtLine, reviewCommentMarker } from "../lib/reviewMarkers";
+import { buildRenderedAssets, collectMathSources } from "../lib/export/renderedAssets";
+import { mathMacrosFromMetadata } from "../lib/math/render";
 import { uuid7 } from "../lib/ids";
 import {
   applyTransformProbeFailureState,
@@ -1406,6 +1408,13 @@ export const useDocumentsStore = defineStore("documents", {
         Object.assign(this, exportProgressState("Creating pre-export snapshot"));
         await this.createSnapshot("pre-export");
         Object.assign(this, exportProgressState(`Writing ${this.exportTarget.toUpperCase()} export`));
+        const compiled = await invoke<CompileResponse>("compile_document_with_options", {
+          request: { text: doc.text, file_path: doc.path, options: this.compileOptionsForActive() },
+        });
+        const renderedAssets = buildRenderedAssets(
+          collectMathSources(compiled.document_ast.blocks),
+          mathMacrosFromMetadata(compiled.metadata),
+        );
         const response = await invoke<{
           output_path: string;
           manifest_path?: string | null;
@@ -1417,7 +1426,7 @@ export const useDocumentsStore = defineStore("documents", {
             file_path: doc.path,
             target: this.exportTarget,
             output_path: path,
-            options: this.exportOptionsForActive(),
+            options: { ...this.exportOptionsForActive(), renderedAssets },
           },
         });
         Object.assign(this, applyExportSuccessState(response));

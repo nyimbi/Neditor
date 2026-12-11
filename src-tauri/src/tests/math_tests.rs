@@ -57,3 +57,34 @@ fn a_labelled_block_keeps_its_id() {
     assert_eq!(equation.as_deref(), Some("eq:test"));
     assert_eq!(response.semantic.math, vec!["x = 1"]);
 }
+
+#[test]
+fn html_and_epub_exports_carry_mathml() {
+    use crate::export::{math_hash, render_epub_bytes, render_full_html};
+    let response = compile_text("Inline $x^2$ math.\n");
+    let hash = math_hash("x^2", false);
+    let options = json!({
+        "renderedAssets": { hash: "<math><mi>x</mi><msup><mn>2</mn></msup></math>" },
+        "includeManifest": true,
+    });
+    let html = render_full_html(&response, &options);
+    assert!(html.contains("<math"), "HTML export should embed MathML");
+
+    let epub = render_epub_bytes(&response, &response.export_manifest, &options).expect("epub");
+    let content = zip_entry_text(&epub, "OEBPS/content.opf");
+    assert!(content.contains("properties=\"mathml\""), "{content}");
+    let document = zip_entry_text(&epub, "OEBPS/document.xhtml");
+    assert!(document.contains("<math"), "EPUB should embed MathML");
+}
+
+#[test]
+fn injected_mathml_is_rejected() {
+    use crate::export::{apply_mathml, math_hash, RenderedAssets};
+    let html = "<span class=\"math-rendered\" data-katex=\"x\">x</span>";
+    let hash = math_hash("x", false);
+    let options = json!({ "renderedAssets": { hash: "<math><script>alert(1)</script></math>" } });
+    let (out, missing) = apply_mathml(html, &RenderedAssets::from_options(&options));
+    assert_eq!(missing, 1);
+    assert!(out.contains(">x</span>"));
+    assert!(!out.contains("<script"));
+}

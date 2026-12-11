@@ -6,6 +6,7 @@ use crate::{
         ExportReadinessSummary, SemanticDocument,
     },
     diagnostics::{diag, DocumentDiagnostic},
+    export::RenderedAssets,
     export::{
         render_blog_publish_package_bytes, render_docx_bytes, render_epub_bytes, render_full_html,
         render_google_docs_package_bytes, render_html_slides_bytes, render_latex_bytes,
@@ -93,6 +94,17 @@ pub(crate) fn export_document(request: ExportRequest) -> Result<ExportResponse, 
         },
         &request.options,
     );
+    let mut compile_response = compile_response;
+    let rendered = RenderedAssets::from_options(&request.options);
+    if !compile_response.semantic.math.is_empty() && rendered.is_empty() {
+        compile_response.diagnostics.push(diag(
+            "warning",
+            "export.mathNotRendered: math was not rendered to MathML; the TeX was kept.",
+            None,
+            None,
+            Some("Export from the app, which renders math in the webview."),
+        ));
+    }
     let mut manifest = compile_response.export_manifest.clone();
     manifest.export_target = request.target.clone();
     manifest.export_options = request.options.clone();
@@ -154,7 +166,7 @@ pub(crate) fn export_document(request: ExportRequest) -> Result<ExportResponse, 
         "blog" | "substack" => render_blog_publish_package_bytes(&compile_response, &manifest)?,
         "latex" => render_latex_bytes(&compile_response, &manifest)?,
         "google-docs" => render_google_docs_package_bytes(&compile_response, &manifest)?,
-        "epub" => render_epub_bytes(&compile_response, &manifest)?,
+        "epub" => render_epub_bytes(&compile_response, &manifest, &request.options)?,
         other => {
             return Err(format!(
                 "Unsupported export target '{other}'. Use html, html-slides, pdf, docx, pptx, markdown-bundle, blog, substack, latex, google-docs, or epub."

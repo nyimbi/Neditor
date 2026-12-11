@@ -83,7 +83,7 @@ fn exports_contain_no_source_attributes() {
     );
 
     let manifest = response.export_manifest.clone();
-    let epub = render_epub_bytes(&response, &manifest).expect("epub export");
+    let epub = render_epub_bytes(&response, &manifest, &json!({})).expect("epub export");
     assert!(
         !String::from_utf8_lossy(&epub).contains("data-source-"),
         "epub export leaked source attributes"

@@ -41,6 +41,9 @@ pub(crate) use latex::render_latex_bytes;
 mod typst;
 pub(crate) use typst::{typst_string, write_typst, write_typst_blocks, TypstSource};
 
+mod rendered_assets;
+pub(crate) use rendered_assets::{apply_mathml, math_hash, safe_mathml, RenderedAssets};
+
 mod pptx;
 pub(crate) use pptx::render_pptx_bytes;
 

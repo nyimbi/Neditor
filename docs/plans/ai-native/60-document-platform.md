@@ -140,6 +140,7 @@ export interface RenderedAssets {
   4. HTML and EPUB replace each `data-katex` element's content with the MathML. A missing hash (CLI export) keeps the TeX and adds one warning `export.mathNotRendered`. EPUB marks the item `properties="mathml"`.
 - **Tests:** `tests/export-rendered-assets.test.ts`: hash keys preserved; failing TeX omitted. `src-tauri/src/tests/math_tests.rs`: HTML export contains `<math`; injected `<script` rejected; EPUB manifest has the property
 - **Accept:** `pnpm run test:unit` and cargo tests pass
+- **Done:** 2026-12-11
 
 ### P02.4 Convert MathML to OMML
 - **Milestone:** M7

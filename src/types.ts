@@ -142,7 +142,8 @@ export type InlineNode =
   | { kind: "code"; text: string }
   | { kind: "link"; text: string; url: string }
   | { kind: "citation"; key: string; keys: string[]; raw: string }
-  | { kind: "cross_reference"; key: string; raw: string };
+  | { kind: "cross_reference"; key: string; raw: string }
+  | { kind: "math"; tex: string; display: boolean };
 
 export type DocumentBlock =
   | { kind: "heading"; level: number; text: string; anchor: string; line: number; end_line: number; source?: DocumentSourceRange | null }

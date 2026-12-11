@@ -573,15 +573,16 @@ Reviewed content.
     let mut epub_manifest = response.export_manifest.clone();
     epub_manifest.export_target = "epub".to_string();
     epub_manifest.export_options = included;
-    let epub = render_epub_bytes(&response, &epub_manifest).expect("epub provenance package");
+    let epub =
+        render_epub_bytes(&response, &epub_manifest, &json!({})).expect("epub provenance package");
     assert!(zip_entry_text(&epub, "OEBPS/document.xhtml").contains("class=\"export-provenance\""));
     assert!(zip_entry_text(&epub, "OEBPS/metadata/document.txt").contains("AI Provenance"));
 
     let mut epub_omitted_manifest = response.export_manifest.clone();
     epub_omitted_manifest.export_target = "epub".to_string();
     epub_omitted_manifest.export_options = omitted;
-    let epub_without_appendix =
-        render_epub_bytes(&response, &epub_omitted_manifest).expect("epub without provenance");
+    let epub_without_appendix = render_epub_bytes(&response, &epub_omitted_manifest, &json!({}))
+        .expect("epub without provenance");
     assert!(
         !zip_entry_text(&epub_without_appendix, "OEBPS/document.xhtml")
             .contains("class=\"export-provenance\"")
