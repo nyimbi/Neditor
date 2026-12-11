@@ -357,7 +357,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P07.2 | Add DOCX watermark and report ignored layout | P07.1 |
 | P08.1 | Ship the Typst sidecar and vendor mitex (done) | none |
 | P08.2 | Write block elements (done) | P06.1, P08.1 |
-| P08.3 | Write inline content | P08.2, P02.1 |
+| P08.3 | Write inline content (done) | P08.2, P02.1 |
 | P08.4 | Write tables, figures, math and transforms | P08.3, P02.2 |
 | P08.5 | Apply page setup and run the compiler | P08.4 |
 | P08.6 | Wire the export, validate with veraPDF and switch the default | P08.5, P07.1 |

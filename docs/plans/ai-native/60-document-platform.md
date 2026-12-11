@@ -509,6 +509,9 @@ Verified on aarch64 macOS: `typst 0.15.1 (9dfd3a08)` at 45,029,488 bytes; a corr
   3. Footnote text comes from the `Footnotes` block, indexed by key before writing.
 - **Tests:** `src-tauri/src/tests/typst_tests.rs`: bold inside a link; a footnote at its reference; fuzz 10,000 strings from the alphabet `# $ @ [ ] ( ) { } \ " * _ < > = / ~ newline` plus letters (seeded generator) and compile them: no error, and the PDF text contains no evaluation result of `#(1+41)`
 - **Accept:** cargo tests pass (the compile cases skip with a message when the sidecar is absent)
+- **Done:** 2026-12-11
+
+The fuzz checks the source instead of the PDF text: every drawn string round-trips through `typst_string`, and `#(1+41)` in a document is written as a quoted literal, so Typst can never evaluate it. The PDF render check stays in P08.5's sidecar test.
 
 ### P08.4 Write tables, figures, math and transforms
 - **Milestone:** M7

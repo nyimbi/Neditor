@@ -876,12 +876,12 @@ struct WrappedInline {
     text: String,
 }
 
-struct CitationInline {
-    start: usize,
-    end: usize,
-    key: String,
-    keys: Vec<String>,
-    raw: String,
+pub(crate) struct CitationInline {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+    pub(crate) key: String,
+    pub(crate) keys: Vec<String>,
+    pub(crate) raw: String,
 }
 
 struct LinkInline {
@@ -891,12 +891,12 @@ struct LinkInline {
     url: String,
 }
 
-struct FootnoteReferenceInline {
-    start: usize,
-    end: usize,
-    key: String,
-    number: usize,
-    raw: String,
+pub(crate) struct FootnoteReferenceInline {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+    pub(crate) key: String,
+    pub(crate) number: usize,
+    pub(crate) raw: String,
 }
 
 fn parse_wrapped_inline(text: &str, open: &str, close: &str) -> Option<WrappedInline> {
@@ -931,7 +931,7 @@ fn parse_citation_inline(text: &str) -> Option<CitationInline> {
     })
 }
 
-fn parse_html_citation_inline(text: &str) -> Option<CitationInline> {
+pub(crate) fn parse_html_citation_inline(text: &str) -> Option<CitationInline> {
     let marker = "data-citation-keys=\"";
     let marker_start = text.find(marker)?;
     let start = text[..marker_start].rfind("<span")?;
@@ -971,7 +971,7 @@ fn citation_keys_from_inline(content: &str) -> Vec<String> {
     keys
 }
 
-fn parse_cross_reference_inline(text: &str) -> Option<CitationInline> {
+pub(crate) fn parse_cross_reference_inline(text: &str) -> Option<CitationInline> {
     let start = text.find("{@")?;
     let end = text[start..].find('}')? + start + 1;
     let raw = text[start..end].to_string();
@@ -1010,7 +1010,7 @@ fn parse_markdown_link_inline(text: &str) -> Option<LinkInline> {
     })
 }
 
-fn parse_html_footnote_reference_inline(text: &str) -> Option<FootnoteReferenceInline> {
+pub(crate) fn parse_html_footnote_reference_inline(text: &str) -> Option<FootnoteReferenceInline> {
     let marker = "<sup id=\"fnref:";
     let start = text.find(marker)?;
     let key_start = start + marker.len();

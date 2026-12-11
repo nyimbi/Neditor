@@ -40,10 +40,6 @@ pub(crate) fn typst_string(text: &str) -> String {
     out
 }
 
-fn inline(text: &str) -> String {
-    format!("#S({})", typst_string(text))
-}
-
 fn paper(size: &str) -> &'static str {
     match size {
         "Letter" => "us-letter",
@@ -92,7 +88,7 @@ impl Writer<'_> {
         }
     }
 
-    fn block(&mut self, block: &DocumentBlock) {
+    fn block(&mut self, block: &DocumentBlock, ctx: &mut crate::export::InlineContext) {
         let source = match block {
             DocumentBlock::Heading { source, line, .. }
             | DocumentBlock::Paragraph { source, line, .. }
@@ -116,10 +112,22 @@ impl Writer<'_> {
                 .or(Some((String::new(), *line))),
         };
         let text = match block {
-            DocumentBlock::Heading { level, text, .. } => {
-                format!("{} {}\n", "=".repeat((*level).clamp(1, 6)), inline(text))
+            DocumentBlock::Heading { level, text, .. } => format!(
+                "{} {}\n",
+                "=".repeat((*level).clamp(1, 6)),
+                crate::export::inline(text, ctx)
+            ),
+            DocumentBlock::Paragraph { text, inlines, .. } => {
+                let body = if inlines.is_empty() {
+                    crate::export::inline(text, ctx)
+                } else {
+                    inlines
+                        .iter()
+                        .map(|node| crate::export::inline_node(node, ctx))
+                        .collect::<String>()
+                };
+                format!("{body}\n")
             }
-            DocumentBlock::Paragraph { text, .. } => format!("{}\n", inline(text)),
             DocumentBlock::List {
                 ordered,
                 items,
@@ -135,7 +143,7 @@ impl Writer<'_> {
                             "{}{} {}\n",
                             "  ".repeat(*level as usize),
                             marker,
-                            inline(item)
+                            crate::export::inline(item, ctx)
                         )
                     })
                     .collect()
@@ -144,11 +152,14 @@ impl Writer<'_> {
                 .iter()
                 .map(|item| {
                     let mark = if item.checked { "x" } else { " " };
-                    format!("- [{}] {}\n", mark, inline(&item.text))
+                    format!("- [{}] {}\n", mark, crate::export::inline(&item.text, ctx))
                 })
                 .collect(),
             DocumentBlock::BlockQuote { text, .. } => {
-                format!("#quote(block: true)[{}]\n", inline(text))
+                format!(
+                    "#quote(block: true)[{}]\n",
+                    crate::export::inline(text, ctx)
+                )
             }
             DocumentBlock::CodeBlock { language, code, .. } => {
                 let language = language.as_deref().unwrap_or("");
@@ -158,11 +169,11 @@ impl Writer<'_> {
                 let columns = headers.len().max(1);
                 let mut cells: Vec<String> = headers
                     .iter()
-                    .map(|cell| format!("[{}]", inline(cell)))
+                    .map(|cell| format!("[{}]", crate::export::inline(cell, ctx)))
                     .collect();
                 for row in rows {
                     for cell in row {
-                        cells.push(format!("[{}]", inline(cell)));
+                        cells.push(format!("[{}]", crate::export::inline(cell, ctx)));
                     }
                 }
                 format!("#table(columns: {columns}, {})\n", cells.join(", "))
@@ -179,10 +190,11 @@ impl Writer<'_> {
                     Some((name, _)) => format!(
                         "#figure(image({}), caption: [{}])\n",
                         typst_string(name),
-                        inline(
+                        crate::export::inline(
                             caption
                                 .as_deref()
-                                .unwrap_or_else(|| alt.as_deref().unwrap_or(""))
+                                .unwrap_or_else(|| alt.as_deref().unwrap_or("")),
+                            ctx
                         )
                     ),
                     None => format!(
@@ -203,27 +215,31 @@ impl Writer<'_> {
             } => format!(
                 "#callout({}, {}, {})\n",
                 typst_string(callout_type),
-                inline(title),
-                inline(text)
+                crate::export::inline(title, ctx),
+                crate::export::inline(text, ctx)
             ),
-            DocumentBlock::Footnotes { entries, .. } => entries
-                .iter()
-                .map(|entry| format!("#footnote[{}]\n", inline(&entry.text)))
-                .collect(),
+            DocumentBlock::Footnotes { .. } => String::new(),
             DocumentBlock::ReviewComment { comment, .. } => format!(
                 "#comment({})\n",
-                inline(&format!("{}: {}", comment.author, comment.text))
+                crate::export::inline(&format!("{}: {}", comment.author, comment.text), ctx)
             ),
             DocumentBlock::ChangeNote { note, .. } => format!(
                 "#change({})\n",
-                inline(&format!("{}: {}", note.author, note.text))
+                crate::export::inline(&format!("{}: {}", note.author, note.text), ctx)
             ),
             DocumentBlock::AiSource { provenance, .. } => format!(
                 "#ai-source({})\n",
-                inline(&format!("{} {}", provenance.provider, provenance.model))
+                crate::export::inline(
+                    &format!("{} {}", provenance.provider, provenance.model),
+                    ctx
+                )
             ),
-            DocumentBlock::Transform { text, .. } => format!("{}\n", inline(text)),
-            DocumentBlock::RawHtml { html, .. } => format!("{}\n", inline(&strip_html(html))),
+            DocumentBlock::Transform { text, .. } => {
+                format!("{}\n", crate::export::inline(text, ctx))
+            }
+            DocumentBlock::RawHtml { html, .. } => {
+                format!("{}\n", crate::export::inline(&strip_html(html), ctx))
+            }
         };
         self.push(&text, source);
     }
@@ -258,8 +274,18 @@ pub(crate) fn write_typst_blocks(
         format.styles.body.size_pt.unwrap_or(11.0),
     );
     writer.push(&page, None);
+    let mut footnotes: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
     for block in blocks {
-        writer.block(block);
+        if let DocumentBlock::Footnotes { entries, .. } = block {
+            for entry in entries {
+                footnotes.insert(entry.key.clone(), entry.text.clone());
+            }
+        }
+    }
+    let mut ctx = crate::export::InlineContext::new(&footnotes);
+    for block in blocks {
+        writer.block(block, &mut ctx);
     }
     // Every referenced asset travels with the source.
     let text = writer.text.clone();

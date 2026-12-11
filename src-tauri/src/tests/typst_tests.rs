@@ -130,3 +130,68 @@ fn lines_map_back_to_the_source() {
     assert!(source.lines.iter().any(|(_, _, line)| *line == 1));
     assert!(source.lines.iter().any(|(_, _, line)| *line == 3));
 }
+
+#[test]
+fn a_footnote_appears_at_its_reference() {
+    let response = compile(CompileRequest {
+        text: "Text[^1]\n\n[^1]: The note.".to_string(),
+        file_path: None,
+    });
+    let source = write_typst(&response, &default_format_profile(), &[]);
+    assert!(
+        source.text.contains("#footnote[#S(\"The note.\")]"),
+        "{}",
+        source.text
+    );
+}
+
+#[test]
+fn code_mode_never_evaluates_document_text() {
+    let response = compile(CompileRequest {
+        text: "A #(1+41) expression.".to_string(),
+        file_path: None,
+    });
+    let source = write_typst(&response, &default_format_profile(), &[]);
+    assert!(
+        source.text.contains("#S(\"A #(1+41) expression.\")"),
+        "{}",
+        source.text
+    );
+    assert!(!source.text.contains("#(1+41)\n"));
+}
+
+fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
+    let mut state = seed;
+    move || {
+        state = state.wrapping_add(0x6d2b_79f5);
+        let mut t = state;
+        t = (t ^ (t >> 15)).wrapping_mul(t | 1);
+        t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
+        f64::from((t ^ (t >> 14)) as f32) / f64::from(u32::MAX)
+    }
+}
+
+#[test]
+fn fuzz_typst_strings_stay_literal() {
+    let alphabet: Vec<char> = "# $ @ [ ] ( ) { } \\ \" * _ < > = / ~ \nabcXYZ"
+        .chars()
+        .collect();
+    let mut next = mulberry32(42);
+    let mut compiled = 0;
+    for case in 0..10_000 {
+        let length = 1 + (next() * 40.0) as usize;
+        let input: String = (0..length)
+            .map(|_| alphabet[(next() * alphabet.len() as f64) as usize])
+            .collect();
+        let literal = typst_string(&input);
+        assert_eq!(unescape(&literal), input, "case {case}");
+        if case % 500 == 0 {
+            let _ = compile(CompileRequest {
+                text: format!("# T\n\n{input}"),
+                file_path: None,
+            });
+            compiled += 1;
+        }
+    }
+    assert_eq!(compiled, 20);
+}

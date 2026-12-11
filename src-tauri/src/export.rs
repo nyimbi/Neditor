@@ -39,7 +39,9 @@ mod latex;
 pub(crate) use latex::render_latex_bytes;
 
 mod typst;
+mod typst_inline;
 pub(crate) use typst::{typst_string, write_typst, write_typst_blocks, TypstSource};
+pub(crate) use typst_inline::{inline, inline_node, InlineContext};
 
 mod omml;
 pub(crate) use omml::{mathml_to_omml, OmmlError};
