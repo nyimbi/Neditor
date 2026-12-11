@@ -378,6 +378,7 @@ Model calls go through `ai_generate` with `json_schema`; for providers without s
   4. `parseResponse(json, section)` returns the edit only when `find` occurs exactly once inside the anchored section; otherwise drop the edit and set `notice`. Run `validateOutput(find, replace)` and surface its warnings.
 - **Tests:** `tests/review-respond.test.ts`: null edit; unique find; find twice dropped; find outside section dropped; malformed JSON is an error
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### C06.2 Add Respond with AI to a thread
 - **Milestone:** M4

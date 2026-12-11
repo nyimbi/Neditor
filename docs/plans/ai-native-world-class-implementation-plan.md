@@ -267,7 +267,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | C04.3 | Re-anchor lost comments | C04.1 |
 | C05.1 | Collect review items (done) | C02.2, C03.1 |
 | C05.2 | Build the queue panel and guard approval | C05.1, C04.1, I04 |
-| C06.1 | Build and validate comment responses | C02.2, I02.2, I03 |
+| C06.1 | Build and validate comment responses (done) | C02.2, I02.2, I03 |
 | C06.2 | Add Respond with AI to a thread | C06.1, C04.1, I04 |
 | C06.3 | Run deterministic review passes | C05.1, C01.1 |
 | C06.4 | Run model review passes | C06.3, C05.2, I03 |
