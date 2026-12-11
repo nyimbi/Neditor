@@ -126,6 +126,7 @@ The marker sits on its own line directly after the block that contains the quote
   5. `stale` is not a stored status; it is the live `Resolution`.
 - **Tests:** `tests/review-threads.test.ts`: marker only; sidecar only; state conflict both ways; edited marker body wins; multi-line body preserved
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### C02.3 Load, save and move sidecars in Rust
 - **Milestone:** M4
