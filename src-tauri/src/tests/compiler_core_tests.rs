@@ -1896,3 +1896,25 @@ fn dialect_gating_changes_what_is_rendered() {
     assert!(plain.html.contains("<h1"));
     assert!(plain.html.contains("Hello"));
 }
+
+#[test]
+fn wiki_links_render_from_parser_events() {
+    let response = compile(CompileRequest {
+        text: "# T\n\nSee [[doc-a]] and [[doc-b|the display]] and [[doc-c#Intro Section]].\n\n`[[code]]` stays code.\n".to_string(),
+        file_path: None,
+    });
+    assert!(
+        response
+            .html
+            .contains("<a class=\"wiki-link\" data-wiki-target=\"doc-a\" href=\"#\">[[doc-a]]</a>"),
+        "{}",
+        response.html
+    );
+    assert!(response.html.contains(
+        "<a class=\"wiki-link\" data-wiki-target=\"doc-b\" href=\"#\">[[the display]]</a>"
+    ));
+    assert!(response
+        .html
+        .contains("<a class=\"wiki-link\" data-wiki-target=\"doc-c#Intro Section\" href=\"#\">doc-c › Intro Section</a>"));
+    assert!(response.html.contains("<code>[[code]]</code>"));
+}

@@ -48,16 +48,24 @@ export function mathMacrosFromMetadata(metadata: unknown): Record<string, string
   return out;
 }
 
+export interface MathDiagnostic {
+  severity: "warning";
+  message: string;
+  related: string[];
+  line: number;
+  generatedLine: number;
+}
+
 /**
  * Render every `[data-katex]` element in the preview. On a KaTeX error the
- * TeX stays visible, the element gets `math-error`, and `onError` receives
- * its `data-source-line` and the message.
+ * TeX stays visible and the element gets `math-error`; one warning per error
+ * is returned, at the element's `data-source-line`.
  */
 export function renderPreviewMath(
   container: HTMLElement,
   macros: Record<string, string>,
-  onError: (line: number, message: string) => void,
-): void {
+): MathDiagnostic[] {
+  const diagnostics: MathDiagnostic[] = [];
   for (const el of container.querySelectorAll<HTMLElement>("[data-katex]")) {
     const tex = el.dataset.katex ?? "";
     if (!tex) continue;
@@ -69,7 +77,14 @@ export function renderPreviewMath(
       el.classList.add("math-error");
       el.title = result.error;
       const line = Number(el.dataset.sourceLine ?? 0);
-      onError(line, result.error);
+      diagnostics.push({
+        severity: "warning",
+        message: `Math error: ${result.error}`,
+        related: [],
+        line,
+        generatedLine: line || 1,
+      });
     }
   }
+  return diagnostics;
 }

@@ -100,9 +100,51 @@ pub(crate) fn markdown_to_html(
     let mut heading_index = 0usize;
     let mut footnote_numbers: HashMap<String, usize> = HashMap::new();
     let mut events: Vec<Event> = Vec::new();
+    // Some(true): a bracketed wiki link is open; Some(false): a hash wiki
+    // link already wrote its whole anchor, so its text is skipped.
+    let mut wiki_link: Option<bool> = None;
     for (event, range) in Parser::new_ext(markdown, options).into_offset_iter() {
         let attributes = || source.attributes(range.start, &starts);
         match event {
+            Event::Start(Tag::Link {
+                link_type: pulldown_cmark::LinkType::WikiLink { .. },
+                dest_url,
+                ..
+            }) => {
+                let target = dest_url.to_string();
+                match target.split_once('#') {
+                    Some((document, heading)) => {
+                        wiki_link = Some(false);
+                        events.push(Event::Html(
+                            format!(
+                                "<a class=\"wiki-link\" data-wiki-target=\"{}\" href=\"#\">{} › {}</a>",
+                                escape_html(&target),
+                                escape_html(document),
+                                escape_html(heading)
+                            )
+                            .into(),
+                        ));
+                    }
+                    None => {
+                        wiki_link = Some(true);
+                        events.push(Event::Html(
+                            format!(
+                                "<a class=\"wiki-link\" data-wiki-target=\"{}\" href=\"#\">[[",
+                                escape_html(&target)
+                            )
+                            .into(),
+                        ));
+                    }
+                }
+            }
+            Event::End(TagEnd::Link) => match wiki_link.take() {
+                Some(true) => events.push(Event::Html("]]</a>".into())),
+                Some(false) => {}
+                None => events.push(Event::End(TagEnd::Link)),
+            },
+            Event::Text(text) if wiki_link == Some(false) => {
+                let _ = text;
+            }
             Event::Start(tag) => {
                 // With nothing to inject, keep pulldown-cmark's own rendering
                 // (and its whitespace) exactly.
@@ -233,9 +275,7 @@ pub(crate) fn markdown_to_html(
         return html_output;
     }
     let html_with_glossary = annotate_glossary_terms(&html_output, glossary);
-    // Convert [[Document links]] to clickable anchors
-    let with_links = convert_wiki_links(&html_with_glossary);
-    format_ai_source_blocks(&with_links)
+    format_ai_source_blocks(&html_with_glossary)
 }
 
 /// Turn bare `http://`, `https://` and `www.` runs outside links and code
@@ -467,32 +507,5 @@ fn format_ai_source_blocks(html: &str) -> String {
             search_from = start + replacement.len();
         }
     }
-    out
-}
-
-fn convert_wiki_links(html: &str) -> String {
-    let mut out = String::new();
-    let mut rest = html;
-    while let Some(start) = rest.find("[[") {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 2..];
-        if let Some(end) = after.find("]]") {
-            let link_text = &after[..end];
-            let (display, target) = link_text
-                .split_once('|')
-                .map(|(t, d)| (d.trim(), t.trim()))
-                .unwrap_or((link_text, link_text));
-            out.push_str(&format!(
-                "<a class=\"wiki-link\" data-wiki-target=\"{}\" href=\"#\">[[{}]]</a>",
-                crate::escape_html(target),
-                crate::escape_html(display)
-            ));
-            rest = &after[end + 2..];
-        } else {
-            out.push_str("[[");
-            rest = after;
-        }
-    }
-    out.push_str(rest);
     out
 }

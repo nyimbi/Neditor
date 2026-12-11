@@ -1706,6 +1706,7 @@ import InlineAiHost from "./components/ai/InlineAiHost.vue";
 import { ghostTextExtension } from "./components/ai/ghostExtension";
 import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
 import { continueMarkdownList, indentMarkdownList } from "./lib/editor/markdownKeymap";
+import { dialectFromMetadata, markdownForDialect, reconfigureDialect } from "./lib/editor/dialectCompartment";
 import { reviewExtension } from "./components/ai/reviewExtension"; // eslint-disable-line
 import PreviewPane from "./components/PreviewPane.vue";
 import DocsLiveWizard from "./panels/DocsLiveWizard.vue";
@@ -1736,7 +1737,6 @@ import {
 import { codeFolding, foldAll, foldGutter, foldKeymap, unfoldAll } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
 import { blockInsertion } from "./lib/blockInsertion";
-import { buildCodeLanguages } from "./lib/languageMapping";
 import { findNext, findPrevious, openSearchPanel, searchKeymap } from "@codemirror/search";
 import { closeBrackets, closeBracketsKeymap, insertBracket } from "@codemirror/autocomplete";
 import { forceLinting, linter, lintGutter, type Diagnostic as CodeMirrorDiagnostic } from "@codemirror/lint";
@@ -4775,19 +4775,14 @@ async function renderKatex(): Promise<void> {
   await nextTick();
   const container = previewPane.value?.querySelector<HTMLElement>(".preview-document");
   if (!container) return;
-  mathDiagnostics.value = [];
-  renderPreviewMath(container, mathMacros.value, (line, message) => {
-    mathDiagnostics.value.push({
-      severity: "warning",
-      message: `Math error: ${message}`,
-      related: [],
-      line,
-      generatedLine: line || 1,
-    });
-  });
+  mathDiagnostics.value = renderPreviewMath(container, mathMacros.value);
 }
 
 watch(previewHtmlWithDiagnostics, renderKatex);
+watch(
+  () => dialectFromMetadata(active.value.compile?.metadata),
+  (dialect) => reconfigureDialect(editorView, dialect),
+);
 const compilerOutputInventory = computed<CompilerOutputInventoryItem[]>(() => {
   const compile = active.value.compile;
   const metadataKeys = Object.keys(compile?.metadata || {});
@@ -14167,7 +14162,7 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
     lintGutter(),
     history(),
     EditorState.allowMultipleSelections.of(true),
-    markdown({ codeLanguages: buildCodeLanguages() }),
+    markdownForDialect(dialectFromMetadata(active.value.compile?.metadata)),
     linter(editorDiagnostics, { delay: 150 }),
     semanticEditorDecorations,
     closeBrackets(),

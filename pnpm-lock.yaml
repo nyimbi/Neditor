@@ -62,6 +62,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.0
         version: 6.43.0
+      '@lezer/markdown':
+        specifier: ^1.6.3
+        version: 1.6.3
       '@tauri-apps/api':
         specifier: ^2
         version: 2.11.0

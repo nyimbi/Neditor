@@ -55,6 +55,7 @@ Front matter key `dialect: commonmark | gfm | neditor`; absent means `neditor`. 
   3. `App.vue` reads `dialect` from the compile response metadata and reconfigures the markdown language through a CodeMirror `Compartment` only when the value changes.
 - **Tests:** `tests/editor-dialect-extensions.test.ts`: `[[a]]` is a WikiLink node only in neditor; `$x$` is InlineMath only in neditor; `` `[[a]]` `` stays code. `src-tauri/src/tests/compiler_core_tests.rs` already covers the HTML
 - **Accept:** `pnpm run test:unit` and the cargo tests pass
+- **Done:** 2026-12-11
 
 ### P01.3 Add the CommonMark conformance test
 - **Milestone:** M7

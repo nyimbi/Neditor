@@ -12241,10 +12241,12 @@ test("extended language mapping: cpp alias resolves to C++", () => {
   }
 });
 
-test("extended language mapping: markdown() in App.vue uses codeLanguages option", () => {
+test("extended language mapping: the Markdown language uses codeLanguages option", () => {
   const app = readFileSync("src/App.vue", "utf8");
-  ok(app.includes("buildCodeLanguages"), "App.vue must call buildCodeLanguages for codeLanguages option");
-  ok(app.includes("codeLanguages:"), "markdown() call must pass codeLanguages option");
+  const compartment = readFileSync("src/lib/editor/dialectCompartment.ts", "utf8");
+  ok(app.includes("markdownForDialect"), "App.vue must configure the Markdown language");
+  ok(compartment.includes("buildCodeLanguages"), "the compartment must call buildCodeLanguages");
+  ok(compartment.includes("codeLanguages:"), "markdown() call must pass codeLanguages option");
 });
 
 // ── Boot timer ────────────────────────────────────────────────────────────────
