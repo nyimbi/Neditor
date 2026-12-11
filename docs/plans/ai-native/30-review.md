@@ -354,6 +354,7 @@ One review model for AI and human edits. AI proposals (I04) are ephemeral. A kep
   4. Document approval (`check_document_approval`, front matter `status`) stays a human action. In the guard test, feed `validateOutput` and the apply path a proposal that adds `status: approved` or `status: signed` to front matter and require it to be blocked; add that rule to the apply step in `useAiRun`.
 - **Tests:** `tests/review-approval-guard.test.ts`: AI output cannot set approval; `e2e/review.spec.ts`: accept and next over three suggestions
 - **Accept:** `pnpm run test:unit` and `pnpm run test:e2e` pass
+- **Done:** 2026-12-11
 
 ## C06 Respond and review passes
 

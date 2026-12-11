@@ -275,6 +275,30 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** The front matter status, if the text starts with front matter. */
+function frontMatterStatus(text: string): string | null {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!match) return null;
+  for (const line of match[1].split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("status:")) {
+      return trimmed.slice("status:".length).trim().replace(/^["']|["']$/g, "").toLowerCase();
+    }
+  }
+  return null;
+}
+
+/**
+ * True when the output sets an approval status the original did not have.
+ * Approval is a human action and is never taken from model output.
+ */
+export function hasApprovalChange(original: string, output: string): boolean {
+  const before = frontMatterStatus(original);
+  const after = frontMatterStatus(output);
+  if (after !== "approved" && after !== "signed") return false;
+  return before !== after;
+}
+
 export function validateOutput(input: {
   original: string;
   output: string;
@@ -303,6 +327,14 @@ export function validateOutput(input: {
     (value) => value.replace(/,/g, ""),
   )) {
     warnings.push({ code: "lostNumber", detail: `Number removed: ${number}`, blocked: false });
+  }
+
+  if (hasApprovalChange(input.original, text)) {
+    warnings.push({
+      code: "approval",
+      detail: "AI output cannot set document approval.",
+      blocked: true,
+    });
   }
 
   const linkWarnings: Warning[] = [];

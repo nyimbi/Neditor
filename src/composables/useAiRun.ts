@@ -5,6 +5,7 @@ import { trackRange, trackedRanges, untrackRange } from "../lib/editor/trackedRa
 import { buildContext } from "../lib/ai/context.js";
 import { computeHunks, planApply } from "../lib/ai/hunks.js";
 import { suggestionMarkers } from "../lib/review/suggestions.js";
+import { hasApprovalChange } from "../lib/ai/validateOutput.js";
 import { buildPrompt, makeNonce } from "../lib/ai/prompts.js";
 import { structuredPrompt } from "../lib/ai/structured.js";
 import { type Issue, runDocumentIssues } from "../lib/ai/documentIssues.js";
@@ -382,6 +383,20 @@ export function useAiRun(session: EditorSession) {
     const record = aiStore.runs[runId];
     if (!record || record.state.s !== "review") return;
     const proposal = record.state.proposal;
+    // Document approval is a human action: model output never sets it.
+    const blocked = hunkIds.filter((id) => {
+      const hunk = proposal.hunks.find((candidate) => candidate.id === id);
+      return hunk ? hasApprovalChange(hunk.before, hunk.after) : false;
+    });
+    if (blocked.length > 0) {
+      store.statusMessage = "Document approval is a human action; the AI change was blocked.";
+      for (const id of blocked) safeDispatch(runId, { e: "hunk", id, status: "conflicted" });
+      hunkIds = hunkIds.filter((id) => !blocked.includes(id));
+      if (hunkIds.length === 0) {
+        finishIfSettled(runId);
+        return;
+      }
+    }
     const snapshot = session.snapshot();
     const tracked = snapshot.state.field(trackedRanges, false);
     const plan = planApply({
@@ -444,7 +459,8 @@ export function useAiRun(session: EditorSession) {
         !hunk ||
         !located ||
         located.touched ||
-        snapshot.state.doc.sliceString(located.from, located.to) !== hunk.before
+        snapshot.state.doc.sliceString(located.from, located.to) !== hunk.before ||
+        hasApprovalChange(hunk.before, hunk.after)
       ) {
         conflicted.add(id);
         continue;

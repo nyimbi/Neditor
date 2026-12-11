@@ -358,6 +358,13 @@
     @accept-scope="applySuggestions('all', true, $event === 'section')"
     @reject-scope="applySuggestions('all', false, $event === 'section')"
   />
+  <ReviewQueue
+    :items="queueItems"
+    :active-id="queueActiveId"
+    @action="onQueueAction"
+    @accept-and-next="onQueueAcceptAndNext"
+    @select="queueActiveId = $event"
+  />
   <section class="review-threads" aria-label="Review threads">
     <h3>Threads</h3>
     <label class="review-require-reason">
@@ -395,6 +402,8 @@ import { useReviewStore } from '../../stores/review';
 import CommentList, { type CommentFilter } from '../../components/review/CommentList.vue';
 import CommentThread from '../../components/review/CommentThread.vue';
 import SuggestionBar from '../../components/review/SuggestionBar.vue';
+import ReviewQueue from '../../components/review/ReviewQueue.vue';
+import { collectReviewItems } from '../../lib/review/queue.js';
 import { parseSuggestions, resolveChanges } from '../../lib/review/suggestions.js';
 import { outline, sectionAt } from '../../lib/editor/structure.js';
 import { EditorState } from '@codemirror/state';
@@ -434,6 +443,46 @@ function onThreadAssign(label: string) {
   if (reviewSelectedId.value) review.setAssignee(reviewDocId.value, reviewSelectedId.value, label);
 }
 const suggestionText = computed(() => store.activeDocument?.text ?? '');
+const activeSections = computed(() =>
+  outline(EditorState.create({ doc: suggestionText.value, extensions: [markdown()] })),
+);
+const queueItems = computed(() =>
+  collectReviewItems({
+    doc: suggestionText.value,
+    sections: activeSections.value,
+    threads: reviewThreads.value,
+    resolutions: new Map(Object.entries(reviewResolutions.value)),
+    hunks: [],
+    suggestions: documentSuggestions.value,
+    diagnostics: (active.value?.compile?.diagnostics ?? []) as any,
+    aiFindings: [],
+    dismissed: [],
+  }),
+);
+const queueActiveId = ref<string | null>(null);
+function onQueueAction(itemId: string, action: string) {
+  const item = queueItems.value.find((entry) => entry.id === itemId);
+  if (!item) return;
+  if ((action === 'accept' || action === 'reject') && item.source === 'suggestion') {
+    applySuggestions([itemId.replace('suggestion:', '')], action === 'accept');
+  } else if (action === 'resolve' && item.source === 'comment') {
+    review.setStatus(reviewDocId.value, itemId.replace('comment:', ''), 'resolved');
+  } else if (action === 'reply' && item.source === 'comment') {
+    reviewSelectedId.value = itemId.replace('comment:', '');
+  } else if (action === 'jump' && item.source === 'comment') {
+    reviewSelectedId.value = itemId.replace('comment:', '');
+  }
+  queueActiveId.value = itemId;
+}
+function onQueueAcceptAndNext(itemId: string) {
+  // Pick the next item before accepting: the queue recomputes afterwards.
+  const index = queueItems.value.findIndex((entry) => entry.id === itemId);
+  const next =
+    queueItems.value.slice(index + 1).find((entry) => entry.status === 'open') ??
+    queueItems.value.slice(0, index).find((entry) => entry.status === 'open');
+  onQueueAction(itemId, 'accept');
+  queueActiveId.value = next?.id ?? null;
+}
 const documentSuggestions = computed(() => parseSuggestions(suggestionText.value));
 const activeSuggestionId = ref<string | null>(null);
 function applySuggestions(ids: string[] | 'all', accept: boolean, sectionOnly = false) {

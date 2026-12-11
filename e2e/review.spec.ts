@@ -137,3 +137,27 @@ test("accept all resolves every suggestion", async ({ page }) => {
   await bar.getByRole("button", { name: "Accept all" }).click();
   await expect.poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText())).not.toContain("suggest-");
 });
+
+test("accept and next moves to the next suggestion", async ({ page }) => {
+  await page.evaluate(() => {
+    window.__NEDITOR_E2E__.setFile(
+      "/workspace/three.md",
+      "One <!--suggest-insert:a1 author:Ada at:2026-->alpha<!--/suggest-insert--> two <!--suggest-insert:b2 author:Ada at:2026-->beta<!--/suggest-insert--> three <!--suggest-insert:c3 author:Ada at:2026-->gamma<!--/suggest-insert-->",
+    );
+    window.__NEDITOR_E2E__.queueDialogSelection("/workspace/three.md");
+  });
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Markdown editor" })).toContainText("suggest-insert");
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.setSidebar("review"));
+
+  const queue = page.getByRole("region", { name: "Review queue" });
+  await expect(queue).toBeVisible();
+  const rows = queue.locator(".review-queue-row");
+  await expect(rows.filter({ hasText: "alpha" })).toBeVisible();
+  await rows.filter({ hasText: "alpha" }).getByRole("button", { name: "Accept and next" }).click();
+
+  await expect
+    .poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()))
+    .not.toContain("suggest-insert:a1");
+  await expect(queue.locator(".review-queue-row.is-active")).toContainText("beta");
+});
