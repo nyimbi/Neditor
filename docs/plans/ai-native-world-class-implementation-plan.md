@@ -381,7 +381,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | V02.7 | Add the entry points | V02.6, F06 |
 | V03.1 | Edit one label in place | V02.7 |
 | V03.2 | Retrace and convert to Mermaid | V03.1, V01.4, V02.5 |
-| V04.1 | Compose the prompt and route label requests | V01.3 |
+| V04.1 | Compose the prompt and route label requests (done) | V01.3 |
 | V04.2 | Add the Generate image dialog | V04.1, V02.2, L11, I04, F06 |
 | V05.1 | Add the trace evaluation suite | Q02.3, V02.3, V02.1 |
 

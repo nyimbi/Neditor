@@ -258,6 +258,7 @@ Recommend only models whose licence allows commercial use (Z-Image-Turbo and FLU
   2. `needsLabels(request): boolean`: true when the request contains `diagram`, `flowchart`, `chart`, `graph`, `table`, `org chart`, `timeline`, `labelled`, `labeled` or a quoted string. The UI then offers V01 and does not offer raster generation for that request.
 - **Tests:** `tests/visual-image-prompt.test.ts`: Markdown removed; label words route to diagrams; no brand omits the palette line
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### V04.2 Add the Generate image dialog
 - **Milestone:** M7
