@@ -27,6 +27,7 @@ export async function installTauriMock(page: Page): Promise<void> {
     let aiDeleteCalls = 0;
     let recommendedModels: unknown[] = [];
     let storeId = 1;
+    const reviewFiles = new Map<string, string>();
 
     function hash(text: string) {
       let value = 0;
@@ -122,6 +123,26 @@ export async function installTauriMock(page: Page): Promise<void> {
       if (cmd === "plugin:dialog|confirm") return true;
       if (cmd === "plugin:dialog|message") return "Ok";
       if (cmd === "read_file") return readMockFile(args.path as string);
+      if (cmd === "review_load") {
+        const docPath = (args.request as { docPath?: string })?.docPath ?? "";
+        const text = reviewFiles.get(docPath);
+        return text ? { file: JSON.parse(text), hash: hash(text) } : { file: null, hash: null };
+      }
+      if (cmd === "review_save") {
+        const request = args.request as { docPath?: string; file?: unknown };
+        const text = JSON.stringify(request?.file ?? {});
+        reviewFiles.set(request?.docPath ?? "", text);
+        return { hash: hash(text) };
+      }
+      if (cmd === "review_move") {
+        const request = args.request as { fromPath?: string; toPath?: string; copy?: boolean };
+        const text = reviewFiles.get(request?.fromPath ?? "");
+        if (text) {
+          reviewFiles.set(request?.toPath ?? "", text);
+          if (!request?.copy) reviewFiles.delete(request?.fromPath ?? "");
+        }
+        return null;
+      }
       if (cmd === "ai_generate") {
         aiGenerateCalls += 1;
         const callNumber = aiGenerateCalls;
@@ -317,6 +338,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       queueDialogSelection(path: string | null) {
         dialogSelections.push(path);
+      },
+      setReviewFile(path: string, file: unknown) {
+        reviewFiles.set(path, JSON.stringify(file));
       },
       setFile(path: string, text: string, fileHash?: string) {
         setFile(path, text, fileHash);

@@ -276,6 +276,7 @@ One review model for AI and human edits. AI proposals (I04) are ephemeral. A kep
   3. Setting `review.requireResolveReason` (default off). The assignee is free text.
 - **Tests:** `e2e/review.spec.ts`: reply, resolve with reason, reopen, defer, filter
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
 
 ### C04.2 Show markers and register comment commands
 - **Milestone:** M4

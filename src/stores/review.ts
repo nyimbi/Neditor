@@ -109,10 +109,15 @@ export const useReviewStore = defineStore("review", {
       doc: { id: string; path: string | null; text: string; blocks?: unknown },
       workspaceRoot: string | null,
     ): Promise<void> {
-      if (!doc.path || !workspaceRoot) return;
+      if (!doc.path) return;
+      // A document opened on its own has no workspace root: use its folder.
+      const root =
+        workspaceRoot ??
+        (doc.path.includes("/") ? doc.path.slice(0, doc.path.lastIndexOf("/")) : null);
+      if (!root) return;
       const previous = this.lastPath[doc.id];
       if (previous && previous !== doc.path) {
-        await this.move(workspaceRoot, previous, doc.path, false);
+        await this.move(root, previous, doc.path, false);
       }
       this.lastPath = { ...this.lastPath, [doc.id]: doc.path };
       const blocks = (doc.blocks ?? []) as Block[];
@@ -120,7 +125,7 @@ export const useReviewStore = defineStore("review", {
         await this.load(
           doc.id,
           doc.path,
-          workspaceRoot,
+          root,
           doc.text,
           sectionsOf(doc.text),
           blocks,

@@ -349,13 +349,76 @@
       Human reviewed
     </label>
   </article>
+  <section class="review-threads" aria-label="Review threads">
+    <h3>Threads</h3>
+    <label class="review-require-reason">
+      <input v-model="reviewRequireReason" type="checkbox" /> Require a reason to resolve
+    </label>
+    <CommentList
+      :threads="reviewThreads"
+      :resolutions="reviewResolutions"
+      :filter="reviewFilter"
+      :me="reviewMe"
+      @update:filter="reviewFilter = $event"
+      @select="reviewSelectedId = $event"
+    />
+    <CommentThread
+      v-if="reviewSelectedThread"
+      :thread="reviewSelectedThread"
+      :resolution="reviewResolutions[reviewSelectedThread.id] ?? { status: 'orphaned' }"
+      :require-reason="reviewRequireReason"
+      :active="true"
+      @reply="onThreadReply"
+      @resolve="onThreadResolve"
+      @reopen="onThreadReopen"
+      @defer="onThreadDefer"
+      @assign="onThreadAssign"
+      @jump="() => {}"
+      @reattach="() => {}"
+    />
+  </section>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { useDocumentsStore } from '../../stores/documents';
+import { useReviewStore } from '../../stores/review';
+import CommentList, { type CommentFilter } from '../../components/review/CommentList.vue';
+import CommentThread from '../../components/review/CommentThread.vue';
 
 const store = useDocumentsStore();
+const review = useReviewStore();
+const reviewFilter = ref<CommentFilter>('open');
+const reviewSelectedId = ref<string | null>(null);
+const reviewRequireReason = ref(localStorage.getItem('neditor.review.requireResolveReason') === 'true');
+const reviewMe = 'local';
+const reviewDocId = computed(() => String(store.activeId));
+const reviewThreads = computed(() => review.byDoc[reviewDocId.value]?.file.threads ?? []);
+const reviewResolutions = computed(() => review.byDoc[reviewDocId.value]?.resolutions ?? {});
+const reviewSelectedThread = computed(
+  () => reviewThreads.value.find((thread) => thread.id === reviewSelectedId.value) ?? null,
+);
+watch(reviewRequireReason, (value) => {
+  localStorage.setItem('neditor.review.requireResolveReason', String(value));
+});
+function onThreadReply(body: string) {
+  if (reviewSelectedId.value) review.reply(reviewDocId.value, reviewSelectedId.value, body);
+}
+function onThreadResolve(reason: string | null) {
+  const id = reviewSelectedId.value;
+  if (!id) return;
+  review.setStatus(reviewDocId.value, id, 'resolved');
+  if (reason) review.reply(reviewDocId.value, id, `Resolved: ${reason}`);
+}
+function onThreadReopen() {
+  if (reviewSelectedId.value) review.setStatus(reviewDocId.value, reviewSelectedId.value, 'open');
+}
+function onThreadDefer() {
+  if (reviewSelectedId.value) review.setStatus(reviewDocId.value, reviewSelectedId.value, 'deferred');
+}
+function onThreadAssign(label: string) {
+  if (reviewSelectedId.value) review.setAssignee(reviewDocId.value, reviewSelectedId.value, label);
+}
 const _ctx = inject('sidebarCtx') as Record<string, any>;
 const {
   active,

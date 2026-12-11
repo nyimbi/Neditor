@@ -260,7 +260,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | C02.4 | Add the review store and creation flow (done) | C02.3 |
 | C03.1 | Port suggestion parsing and resolution to TypeScript (done) | F02 |
 | C03.4 | Handle pending suggestions at export (done) | C03.1 |
-| C04.1 | Render a comment thread | C02.4, F06 |
+| C04.1 | Render a comment thread (done) | C02.4, F06 |
 | C03.2 | Keep AI hunks as suggestions and resolve by scope | C03.1, C04.1, I04 |
 | C03.3 | Add suggest mode | C03.1, C03.2 |
 | C04.2 | Show markers and register comment commands | C04.1, F05 |
