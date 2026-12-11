@@ -162,8 +162,8 @@ use filesystem_watch::notify_event_should_emit;
 use filesystem_watch::WatchFileRequest;
 use filesystem_watch::{start_file_watcher, stop_file_watcher, watch_file, FileWatcherState};
 use git::{
-    commit_document_changes, get_git_status, git_diff, git_history, restore_git_revision,
-    tag_release,
+    commit_document_changes, get_git_status, git_diff, git_history, git_show_file,
+    restore_git_revision, tag_release,
 };
 #[cfg(test)]
 use git_support::run_git;
@@ -345,6 +345,7 @@ pub fn run() {
             get_git_status,
             git_history,
             git_diff,
+            git_show_file,
             commit_document_changes,
             tag_release,
             restore_git_revision,

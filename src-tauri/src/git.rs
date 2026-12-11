@@ -76,6 +76,27 @@ pub(crate) fn git_history(request: GitPathRequest) -> Result<Vec<GitHistoryEntry
         .collect())
 }
 
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct GitShowFileRequest {
+    pub(crate) path: String,
+    pub(crate) revision: String,
+}
+
+/// One file's content at a git revision. The revision must be 7 to 40 hex
+/// characters; git runs without a shell.
+#[tauri::command]
+pub(crate) fn git_show_file(request: GitShowFileRequest) -> Result<String, String> {
+    let revision = request.revision.trim();
+    if revision.len() < 7 || revision.len() > 40 || !revision.chars().all(|c| c.is_ascii_hexdigit())
+    {
+        return Err("Git revision must be 7 to 40 hex characters.".to_string());
+    }
+    let path = PathBuf::from(&request.path);
+    let cwd = git_cwd_for_path(&path);
+    let pathspec = git_pathspec(&path, request.path.as_str());
+    run_git(&cwd, &["show", &format!("{revision}:./{pathspec}")])
+}
+
 #[tauri::command]
 pub(crate) fn git_diff(request: GitPathRequest) -> Result<String, String> {
     let path = PathBuf::from(&request.path);

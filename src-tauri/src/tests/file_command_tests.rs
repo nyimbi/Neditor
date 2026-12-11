@@ -480,3 +480,15 @@ fn git_restore_refuses_symlink_targets() {
     fs::remove_dir_all(root).expect("clean git symlink test dir");
     fs::remove_file(outside).expect("clean outside target");
 }
+
+#[test]
+fn git_show_file_rejects_option_shaped_and_non_hex_revisions() {
+    for revision in ["--output=/tmp/x", "HEAD", "abc", "zzzzzzz"] {
+        let error = git_show_file(crate::git::GitShowFileRequest {
+            path: "/tmp/doc.md".to_string(),
+            revision: revision.to_string(),
+        })
+        .expect_err("revision should be rejected before git runs");
+        assert!(error.contains("7 to 40 hex"), "{revision}: {error}");
+    }
+}
