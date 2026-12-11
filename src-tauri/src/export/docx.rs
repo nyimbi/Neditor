@@ -96,6 +96,10 @@ pub(crate) fn render_docx_bytes(
         zip.write_all(render_docx_footnotes(response).as_bytes())
             .map_err(|err| err.to_string())?;
     }
+    zip.start_file("word/styles.xml", options)
+        .map_err(|err| err.to_string())?;
+    zip.write_all(render_docx_styles(&response.format).as_bytes())
+        .map_err(|err| err.to_string())?;
     zip.start_file("word/document.xml", options)
         .map_err(|err| err.to_string())?;
     zip.write_all(
@@ -173,7 +177,7 @@ fn render_docx_content_types(
         })
         .collect::<String>();
     format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{default_xml}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/><Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>{section_part_overrides}{comments_override}{footnotes_override}</Types>"#
+        r#"<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{default_xml}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/><Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>{section_part_overrides}{comments_override}{footnotes_override}</Types>"#
     )
 }
 
@@ -234,7 +238,7 @@ fn render_docx_document_relationships(
         ""
     };
     format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>{section_part_relationships}{comments_relationship}{footnotes_relationship}{media_relationships}{hyperlink_relationships}</Relationships>"#
+        r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>{section_part_relationships}{comments_relationship}{footnotes_relationship}{media_relationships}{hyperlink_relationships}</Relationships><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>"#
     )
 }
 
@@ -283,6 +287,7 @@ struct DocxPageLayout {
     margin_right: u32,
     margin_bottom: u32,
     margin_left: u32,
+    columns: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -1242,27 +1247,28 @@ fn docx_section_properties(
     )
 }
 
-fn docx_page_layout(response: &CompileResponse, options: &Value) -> DocxPageLayout {
-    let page_size = layout_page_size(&response.metadata);
-    let orientation = layout_orientation(&response.metadata).to_string();
+fn docx_page_layout(response: &CompileResponse, _options: &Value) -> DocxPageLayout {
+    let format = &response.format;
+    let page_size = match format.page.size.as_str() {
+        "Letter" => "letter",
+        "Legal" => "legal",
+        "A5" => "a5",
+        _ => "a4",
+    }
+    .to_string();
+    let orientation = format.page.orientation.clone();
     let (width, height) = docx_page_dimensions(&page_size, &orientation);
-    let margin = match explicit_layout_margins(&response.metadata).as_deref() {
-        Some(margins) => docx_margin_for_preset(margins),
-        None => match layout_preset(options) {
-            "compact" => 1080,
-            "presentation" => 1200,
-            _ => 1440,
-        },
-    };
+    let twips = |mm: f64| (mm * 56.6929).round() as u32;
     DocxPageLayout {
         page_size,
         orientation,
         width,
         height,
-        margin_top: margin,
-        margin_right: margin,
-        margin_bottom: margin,
-        margin_left: margin,
+        margin_top: twips(format.page.margins_mm[0]),
+        margin_right: twips(format.page.margins_mm[1]),
+        margin_bottom: twips(format.page.margins_mm[2]),
+        margin_left: twips(format.page.margins_mm[3]),
+        columns: format.page.columns as usize,
     }
 }
 
@@ -1287,6 +1293,7 @@ impl DocxSectionProperties {
             margin_right: margin.unwrap_or(base.margin_right),
             margin_bottom: margin.unwrap_or(base.margin_bottom),
             margin_left: margin.unwrap_or(base.margin_left),
+            columns: base.columns,
         }
     }
 }
@@ -1295,6 +1302,7 @@ fn docx_page_dimensions(page_size: &str, orientation: &str) -> (u32, u32) {
     let (mut width, mut height) = match page_size {
         "letter" => (12240, 15840),
         "legal" => (12240, 20160),
+        "a5" => (8391, 11906),
         _ => (11906, 16838),
     };
     if orientation == "landscape" {

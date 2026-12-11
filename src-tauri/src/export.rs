@@ -32,6 +32,9 @@ pub(crate) use html::{html_appendix_sections, render_full_html};
 mod pdf;
 pub(crate) use pdf::render_pdf_bytes;
 
+mod docx_styles;
+pub(crate) use docx_styles::render_docx_styles;
+
 mod docx;
 pub(crate) use docx::render_docx_bytes;
 

@@ -319,6 +319,7 @@ Built-in default: A4 portrait, 25.4 mm margins, one column; body 11 pt, line hei
   4. `docx_page_layout` takes page size, orientation, margins (twips = mm * 56.6929) and columns from `response.format`. A5 is 8391 by 11906.
 - **Tests:** `src-tauri/src/tests/format_tests.rs`: `styles.xml` holds the profile's h1 size; headings use `pStyle`; A5 landscape dimensions are swapped
 - **Accept:** cargo tests pass; changing `Heading1` in Word restyles every h1
+- **Done:** 2026-12-11
 
 ### P06.4 Apply PPTX theme and add the CLI command
 - **Milestone:** M7

@@ -199,3 +199,43 @@ fn the_h2_colour_reaches_html_and_epub_css() {
     let css = zip_entry_text(&epub, "OEBPS/styles/neditor.css");
     assert!(css.contains("#ff00aa"), "EPUB CSS should carry the profile");
 }
+
+#[test]
+fn docx_styles_carry_the_profile_heading_size() {
+    use crate::export::render_docx_bytes;
+    let response = compile(CompileRequest {
+        text:
+            "---\ntitle: T\nformat:\n  styles:\n    h1:\n      sizePt: 20\n---\n# Heading\n\nBody."
+                .to_string(),
+        file_path: None,
+    });
+    let docx = render_docx_bytes(&response, &json!({})).expect("docx");
+    let styles = zip_entry_text(&docx, "word/styles.xml");
+    let heading1 = styles
+        .split("w:styleId=\"Heading1\"")
+        .nth(1)
+        .and_then(|rest| rest.split("</w:style>").next())
+        .expect("Heading1 style");
+    assert!(heading1.contains(r#"<w:sz w:val="40"/>"#), "{heading1}");
+    let document = zip_entry_text(&docx, "word/document.xml");
+    assert!(document.contains(r#"<w:pStyle w:val="Heading1"/>"#));
+}
+
+#[test]
+fn docx_a5_landscape_dimensions_are_swapped() {
+    use crate::export::render_docx_bytes;
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\nformat:\n  page:\n    size: A5\n    orientation: landscape\n---\n# T"
+            .to_string(),
+        file_path: None,
+    });
+    let docx = render_docx_bytes(&response, &json!({})).expect("docx");
+    let document = zip_entry_text(&docx, "word/document.xml");
+    let section = document
+        .split("<w:pgSz")
+        .nth(1)
+        .and_then(|rest| rest.split("/>").next())
+        .expect("page size");
+    assert!(section.contains(r#"w:w="11906""#), "{section}");
+    assert!(section.contains(r#"w:h="8391""#), "{section}");
+}
