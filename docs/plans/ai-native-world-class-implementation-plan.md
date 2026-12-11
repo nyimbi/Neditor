@@ -370,7 +370,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P09.7 | Run export and indexing as cancellable background jobs | P09.6 |
 | V01.1 | Render Mermaid in the preview | P02.3 |
 | V01.2 | Include Mermaid diagrams in exports | V01.1, P08.4 |
-| V01.3 | Define visual generation output and its checks | R01 |
+| V01.3 | Define visual generation output and its checks (done) | R01 |
 | V01.4 | Add the Insert visual command | V01.1, V01.3, I04, F06, R02 |
 | V02.1 | Write the pure SVG stream and cleanup functions (done) | none |
 | V02.2 | Prepare the input image and save assets in Rust | P02.4 |

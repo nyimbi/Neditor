@@ -67,6 +67,7 @@ Unlimited-SVG **only traces**. Given a text description with no image it emits r
   5. `visualPrompt(selection, section, forcedKind?)` returns `system` (output the schema only; choose `none` when nothing is diagrammable; use only names and numbers from the source) and one user text block.
 - **Tests:** `tests/visual-spec.test.ts`: extra key rejected; `1,200` matches `1200`; invented number rejects a chart; invented label is listed
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### V01.4 Add the Insert visual command
 - **Milestone:** M7
