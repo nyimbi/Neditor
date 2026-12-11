@@ -274,8 +274,41 @@ pub(crate) fn markdown_to_html(
     if !dialect.neditor_passes() {
         return html_output;
     }
+    let html_output = wrap_embeds(&html_output);
     let html_with_glossary = annotate_glossary_terms(&html_output, glossary);
     format_ai_source_blocks(&html_with_glossary)
+}
+
+/// Wrap embedded content in a read-only container with a source link.
+fn wrap_embeds(html: &str) -> String {
+    let mut out = String::new();
+    let mut rest = html;
+    loop {
+        let Some(start) = rest.find("<!-- begin embed: ") else {
+            out.push_str(rest);
+            break;
+        };
+        let after = &rest[start + "<!-- begin embed: ".len()..];
+        let Some(end) = after.find(" -->") else {
+            out.push_str(rest);
+            break;
+        };
+        let path = &after[..end];
+        out.push_str(&rest[..start]);
+        rest = &after[end + 4..];
+        out.push_str(&format!(
+            "<div class=\"embed\" data-source-file=\"{}\"><p class=\"embed-source\"><a href=\"#\">From {}</a></p>",
+            escape_html(path),
+            escape_html(path)
+        ));
+        let end_marker = format!("<!-- end embed: {path} -->");
+        if let Some(close) = rest.find(&end_marker) {
+            out.push_str(&rest[..close]);
+            out.push_str("</div>");
+            rest = &rest[close + end_marker.len()..];
+        }
+    }
+    out
 }
 
 /// Turn bare `http://`, `https://` and `www.` runs outside links and code

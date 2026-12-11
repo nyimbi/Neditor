@@ -32,6 +32,7 @@ mod diagnostics_types;
 mod dialect;
 mod document_ast;
 mod document_compare;
+mod embeds;
 mod export;
 mod export_commands;
 mod export_media;

@@ -412,7 +412,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | X06.2 | Show hover cards | X06.1 |
 | X06.3 | Add reading aids | X06.1, I04, C05, C06, S03 |
 | X06.4 | Improve focus and comfort settings | F04 |
-| X07.1 | Resolve block ids and expand embeds | F05, P07 |
+| X07.1 | Resolve block ids and expand embeds (done) | F05, P07 |
 | X07.2 | Index links for backlinks and graph | G01, X07.1 |
 | X07.3 | Capture notes and triage the inbox | I04, F03 |
 | X07.4 | Save searches | X03.3, G01 |

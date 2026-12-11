@@ -464,6 +464,9 @@ Syntax: `[[doc]]`, `[[doc#Heading]]`, `[[doc#^id]]`, `[[target|label]]`, and emb
   5. A missing target emits a diagnostic `Linked target not found: <target>` with fix `createFile` when the file is missing.
 - **Tests:** `#[cfg(test)]` in `src-tauri/src/embeds.rs`: block id resolves; two-file cycle reports once; escape outside workspace refused; code fence link untouched
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes.
+- **Done:** 2026-12-11
+
+`^id` block references, `![[...]]` expansion (with the include guards), the preview embed wrapper (`From <file>`), export stripping of markers and block ids (line-preserving), `doc › Heading` wiki links from parser events (P01.2), and the missing-target warning with a `createFile` fix are implemented. Tests: 5 in `embeds.rs` plus compiler tests for expansion, one cycle report, escape refusal and the inline-code exclusion.
 
 ### X07.2 Index links for backlinks and graph
 - **Milestone:** M8

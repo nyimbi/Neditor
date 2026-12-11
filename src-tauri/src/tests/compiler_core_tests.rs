@@ -1918,3 +1918,87 @@ fn wiki_links_render_from_parser_events() {
         .contains("<a class=\"wiki-link\" data-wiki-target=\"doc-c#Intro Section\" href=\"#\">doc-c › Intro Section</a>"));
     assert!(response.html.contains("<code>[[code]]</code>"));
 }
+
+#[test]
+fn an_embed_expands_and_wraps_for_the_preview() {
+    let dir = tempfile::TempDir::new().expect("temp dir");
+    fs::write(dir.path().join("child.md"), "# Child\n\nEmbedded body.").expect("child");
+    let root = dir.path().join("root.md");
+    let text = "Before.\n\n![[child.md]]\n\nAfter.\n";
+    fs::write(&root, text).expect("root");
+    let response = compile(CompileRequest {
+        text: text.to_string(),
+        file_path: Some(path_to_string(&root)),
+    });
+    assert!(response.html.contains("Embedded body."));
+    assert!(response
+        .html
+        .contains("<div class=\"embed\" data-source-file="));
+    assert!(response.html.contains("From "));
+    assert!(response.compiled_markdown.contains("Embedded body."));
+}
+
+#[test]
+fn an_embed_cycle_reports_once() {
+    let dir = tempfile::TempDir::new().expect("temp dir");
+    fs::write(dir.path().join("a.md"), "A start.\n\n![[b.md]]\n").expect("a");
+    fs::write(dir.path().join("b.md"), "B start.\n\n![[a.md]]\n").expect("b");
+    let root = dir.path().join("root.md");
+    let text = "![[a.md]]\n";
+    fs::write(&root, text).expect("root");
+    let response = compile(CompileRequest {
+        text: text.to_string(),
+        file_path: Some(path_to_string(&root)),
+    });
+    let cycles = response
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.message.contains("Circular embed"))
+        .count();
+    assert_eq!(cycles, 1, "{:?}", response.diagnostics);
+}
+
+#[test]
+fn an_embed_outside_the_workspace_is_refused() {
+    let dir = tempfile::TempDir::new().expect("temp dir");
+    let outside = tempfile::TempDir::new().expect("outside");
+    fs::write(outside.path().join("secret.md"), "secret").expect("secret");
+    let root = dir.path().join("root.md");
+    let text = "![[../secret.md]]\n";
+    fs::write(&root, text).expect("root");
+    let response = compile(CompileRequest {
+        text: text.to_string(),
+        file_path: Some(path_to_string(&root)),
+    });
+    assert!(!response.html.contains("secret"));
+    assert!(response
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message.contains("escapes")
+            || diagnostic.message.contains("Cannot resolve")));
+}
+
+#[test]
+fn a_missing_wiki_target_warns_with_a_fix() {
+    let response = compile(CompileRequest {
+        text: "# T\n\nSee [[missing-doc]].\n\n`[[code-target]]` is code.\n".to_string(),
+        file_path: None,
+    });
+    let missing = response
+        .diagnostics
+        .iter()
+        .find(|diagnostic| {
+            diagnostic
+                .message
+                .contains("Linked target not found: missing-doc")
+        })
+        .expect("missing target diagnostic");
+    assert_eq!(
+        missing.fix.as_ref().map(|fix| fix.id.as_str()),
+        Some("createFile")
+    );
+    assert!(!response
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message.contains("code-target")));
+}

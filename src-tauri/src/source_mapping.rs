@@ -187,6 +187,75 @@ pub(crate) fn expand_includes(
                     diagnostics.push(diagnostic);
                 }
             }
+        } else if let Some(embed_target) = crate::embeds::parse_embed_line(line) {
+            // The embed shares the include guards: containment, cycle
+            // detection and the depth limit.
+            match crate::embeds::resolve_embed(&base_dir, embed_target) {
+                Ok(embed) => {
+                    let canonical = PathBuf::from(&embed.source_path);
+                    if visited.contains(&canonical) {
+                        let mut diagnostic = include_diagnostic_for_target(
+                            "error",
+                            "Circular embed detected.",
+                            source_file,
+                            line_index + 1,
+                            line,
+                            embed_target,
+                            Some("Remove the cycle or embed a different file."),
+                        );
+                        diagnostic
+                            .related
+                            .push(format!("Canonical path: {}", canonical.display()));
+                        diagnostics.push(diagnostic);
+                        continue;
+                    }
+                    visited.insert(canonical.clone());
+                    push_unmapped_expanded_text(
+                        &mut output,
+                        generated_line_count,
+                        &format!("<!-- begin embed: {} -->\n", embed.source_path),
+                    );
+                    output.push_str(&expand_includes(
+                        &embed.content,
+                        Some(&canonical),
+                        &embed.source_path,
+                        depth + 1,
+                        visited,
+                        include_graph,
+                        source_map,
+                        generated_line_count,
+                        diagnostics,
+                    ));
+                    push_unmapped_expanded_text(
+                        &mut output,
+                        generated_line_count,
+                        &format!("<!-- end embed: {} -->\n", embed.source_path),
+                    );
+                    visited.remove(&canonical);
+                }
+                Err(message) => {
+                    let missing = base_dir
+                        .join(crate::embeds::embed_path(embed_target))
+                        .exists()
+                        == false;
+                    let mut diagnostic = include_diagnostic_for_target(
+                        "error",
+                        message,
+                        source_file,
+                        line_index + 1,
+                        line,
+                        embed_target,
+                        Some("Create the file or fix the embed target."),
+                    );
+                    if missing {
+                        diagnostic.fix = Some(crate::diagnostics_types::DiagnosticFix {
+                            id: "createFile".to_string(),
+                            args: serde_json::json!({ "path": base_dir.join(crate::embeds::embed_path(embed_target)).display().to_string() }),
+                        });
+                    }
+                    diagnostics.push(diagnostic);
+                }
+            }
         } else {
             let generated_line = *generated_line_count + 1;
             source_map.push(SourceMapEntry {

@@ -66,39 +66,52 @@ pub(crate) fn resolve_block_reference(
     }
 
     let content = fs::read_to_string(&canonical).map_err(|e| format!("Cannot read file: {e}"))?;
-    let target_slug = slug(&heading_id);
-
-    let lines: Vec<&str> = content.lines().collect();
-    let mut found_line: Option<usize> = None;
-    let mut found_level: usize = 1;
-    let mut found_heading = String::new();
-
-    // Find the target heading by slug match
-    for (i, line) in lines.iter().enumerate() {
-        if let Some(level) = heading_level(line) {
-            let heading_text = line.trim_start_matches('#').trim();
-            let heading_slug = slug(heading_text);
-            if heading_slug == target_slug
-                || heading_text.to_ascii_lowercase() == heading_id.to_ascii_lowercase()
-            {
-                found_line = Some(i);
-                found_level = level;
-                found_heading = heading_text.to_string();
-                break;
-            }
-        }
-    }
-
-    let Some(start) = found_line else {
-        return Ok(BlockRefResult {
+    match extract_reference(&content, &heading_id) {
+        Some((block, heading)) => Ok(BlockRefResult {
+            content: block,
+            source_path: canonical.to_string_lossy().to_string(),
+            heading,
+            found: true,
+        }),
+        None => Ok(BlockRefResult {
             content: format!("> *Block reference not found: `{ref_path}#{heading_id}`*"),
             source_path: canonical.to_string_lossy().to_string(),
             heading: heading_id.clone(),
             found: false,
-        });
-    };
+        }),
+    }
+}
 
-    // Collect content until next heading of same or higher level (cap at 1000 lines)
+/// The block or section a reference names: `^id` for a block id, otherwise a
+/// heading. Returns the content and the heading (or block id) it came from.
+pub(crate) fn extract_reference(content: &str, heading_id: &str) -> Option<(String, String)> {
+    if let Some(block_id) = heading_id.trim().strip_prefix('^') {
+        let block = extract_block_id(content, block_id.trim())?;
+        return Some((block, format!("^{block_id}")));
+    }
+    let target_slug = slug(heading_id);
+    let lines: Vec<&str> = content.lines().collect();
+    let mut in_fence = false;
+    let mut found: Option<(usize, usize, String)> = None;
+    for (i, line) in lines.iter().enumerate() {
+        if line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        if let Some(level) = heading_level(line) {
+            let heading_text = line.trim_start_matches('#').trim();
+            if slug(heading_text) == target_slug
+                || heading_text.to_ascii_lowercase() == heading_id.to_ascii_lowercase()
+            {
+                found = Some((i, level, heading_text.to_string()));
+                break;
+            }
+        }
+    }
+    let (start, found_level, found_heading) = found?;
     let mut block_lines = vec![lines[start]];
     for line in lines[start + 1..].iter().take(999) {
         if let Some(level) = heading_level(line) {
@@ -108,8 +121,6 @@ pub(crate) fn resolve_block_reference(
         }
         block_lines.push(line);
     }
-
-    // Remove trailing blank lines
     while block_lines
         .last()
         .map(|l| l.trim().is_empty())
@@ -117,11 +128,103 @@ pub(crate) fn resolve_block_reference(
     {
         block_lines.pop();
     }
+    Some((block_lines.join("\n"), found_heading))
+}
 
-    Ok(BlockRefResult {
-        content: block_lines.join("\n"),
-        source_path: canonical.to_string_lossy().to_string(),
-        heading: found_heading,
-        found: true,
-    })
+fn indent_of(line: &str) -> usize {
+    line.len() - line.trim_start().len()
+}
+
+fn is_list_marker(line: &str) -> bool {
+    let trimmed = line.trim_start();
+    trimmed.starts_with("- ")
+        || trimmed.starts_with("* ")
+        || trimmed.starts_with("+ ")
+        || trimmed
+            .split_once(". ")
+            .map(|(number, _)| !number.is_empty() && number.chars().all(|c| c.is_ascii_digit()))
+            .unwrap_or(false)
+}
+
+/// The first line of the block that ends just before `id_line`.
+fn preceding_block_start(lines: &[&str], id_line: usize) -> usize {
+    let mut end = id_line;
+    while end > 0 && lines[end - 1].trim().is_empty() {
+        end -= 1;
+    }
+    if end == 0 {
+        return 0;
+    }
+    let last = lines[end - 1];
+    let mut start = end - 1;
+    if last.trim_start().starts_with('|') {
+        while start > 0 && lines[start - 1].trim_start().starts_with('|') {
+            start -= 1;
+        }
+    } else if is_list_marker(last) || indent_of(last) > 0 {
+        let base = indent_of(last);
+        while start > 0 {
+            let previous = lines[start - 1];
+            if previous.trim().is_empty() {
+                break;
+            }
+            if is_list_marker(previous) || indent_of(previous) >= base {
+                start -= 1;
+            } else {
+                break;
+            }
+        }
+    } else if last.trim_start().starts_with("```") || last.trim_start().starts_with("~~~") {
+        let marker = last.trim_start().chars().take(3).collect::<String>();
+        while start > 0 {
+            start -= 1;
+            if lines[start].trim_start().starts_with(&marker) {
+                break;
+            }
+        }
+    } else {
+        while start > 0 && !lines[start - 1].trim().is_empty() {
+            start -= 1;
+        }
+    }
+    start
+}
+
+/// The block carrying `^id`, with the id removed.
+fn extract_block_id(content: &str, block_id: &str) -> Option<String> {
+    if block_id.is_empty() {
+        return None;
+    }
+    let target = format!("^{block_id}");
+    let lines: Vec<&str> = content.lines().collect();
+    let mut fence_start: Option<usize> = None;
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim_end();
+        let fence =
+            trimmed.trim_start().starts_with("```") || trimmed.trim_start().starts_with("~~~");
+        if fence {
+            fence_start = if fence_start.is_some() { None } else { Some(i) };
+            continue;
+        }
+        let carries = trimmed == target || trimmed.ends_with(&format!(" {target}"));
+        if !carries {
+            continue;
+        }
+        if let Some(open) = fence_start {
+            // The id line after a fence: the whole fence is the block.
+            return Some(
+                lines[open..=i]
+                    .join("\n")
+                    .trim_end_matches(&target)
+                    .trim_end()
+                    .to_string(),
+            );
+        }
+        if trimmed == target {
+            let start = preceding_block_start(&lines, i);
+            return Some(lines[start..i].join("\n").trim_end().to_string());
+        }
+        return Some(trimmed.trim_end_matches(&target).trim_end().to_string());
+    }
+    None
 }

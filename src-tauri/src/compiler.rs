@@ -177,6 +177,7 @@ fn compile_inner(
     } else {
         (source, source_map)
     };
+    validate_wiki_targets(&source, root_path.as_deref(), &root_file, &mut diagnostics);
     let (mut metadata, body, body_start_line) =
         parse_front_matter(&source, &mut diagnostics, Some(root_file.clone()));
     merge_project_variables(&mut metadata, root_path.as_deref(), &mut diagnostics);
@@ -426,7 +427,10 @@ fn compile_inner(
     } else {
         callout_markdown.clone()
     };
-    let mut document_ast = build_document_ast(&layout_markdown);
+    // Exports drop the embed wrapper markers and block ids; the preview
+    // above keeps them.
+    let export_markdown = crate::embeds::strip_export_markers(&layout_markdown);
+    let mut document_ast = build_document_ast(&export_markdown);
     attach_source_ranges(&mut document_ast, |line, end_line| {
         ast_source_range_for_generated_lines(&source_map, line, end_line)
     });
@@ -608,6 +612,94 @@ fn compile_inner(
         export_manifest: manifest,
         format: format_profile,
     }
+}
+
+/// Warn about `[[targets]]` that name no file, with a create-file fix.
+fn validate_wiki_targets(
+    source: &str,
+    root_path: Option<&std::path::Path>,
+    source_file: &str,
+    diagnostics: &mut Vec<DocumentDiagnostic>,
+) {
+    let base = root_path
+        .and_then(std::path::Path::parent)
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let mut in_fence = false;
+    for (index, line) in source.lines().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        // Inline code is not a link.
+        let masked = mask_inline_code(line);
+        let mut rest = masked.as_str();
+        while let Some(start) = rest.find("[[") {
+            let after = &rest[start + 2..];
+            let Some(end) = after.find("]]") else {
+                break;
+            };
+            let inner = &after[..end];
+            let target = inner
+                .split('|')
+                .next()
+                .unwrap_or(inner)
+                .split('#')
+                .next()
+                .unwrap_or(inner)
+                .trim();
+            rest = &after[end + 2..];
+            if target.is_empty() || target.contains("://") {
+                continue;
+            }
+            let path = base.join(target);
+            let candidates = [path.clone(), path.with_extension("md")];
+            if candidates.iter().any(|candidate| candidate.exists()) {
+                continue;
+            }
+            let mut diagnostic = diag(
+                "warning",
+                format!("Linked target not found: {target}"),
+                Some(source_file.to_string()),
+                Some(index + 1),
+                Some("Create the file or fix the link."),
+            );
+            diagnostic.fix = Some(crate::diagnostics_types::DiagnosticFix {
+                id: "createFile".to_string(),
+                args: serde_json::json!({ "path": path.display().to_string() }),
+            });
+            diagnostics.push(diagnostic);
+        }
+    }
+}
+
+/// Blank inline code spans, keeping byte positions.
+fn mask_inline_code(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(tick) = rest.find('`') {
+        out.push_str(&rest[..tick]);
+        let run = rest[tick..].chars().take_while(|c| *c == '`').count();
+        let marker = "`".repeat(run);
+        let after = &rest[tick + run..];
+        match after.find(&marker) {
+            Some(close) => {
+                let end = tick + run + close + run;
+                out.push_str(&" ".repeat(end - tick));
+                rest = &rest[end..];
+            }
+            None => {
+                out.push_str(&rest[tick..]);
+                rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn apply_transforms(
