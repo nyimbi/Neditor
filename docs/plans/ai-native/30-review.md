@@ -325,6 +325,7 @@ One review model for AI and human edits. AI proposals (I04) are ephemeral. A kep
   3. Deduplicate by `(source, from, to, title)`. Sort by severity (blocker first), then `from`, items without a position last.
 - **Tests:** `tests/review-queue.test.ts`: one of each source; duplicate removed; order
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### C05.2 Build the queue panel and guard approval
 - **Milestone:** M4
