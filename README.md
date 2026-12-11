@@ -218,6 +218,13 @@ pnpm run prepare:sidecars
 pnpm tauri build
 ```
 
+`prepare:sidecars` builds the `ned` CLI and downloads the Typst sidecar
+(0.15.1) plus the vendored `mitex` package. On an aarch64 macOS machine the
+Typst binary is about 43 MB (45,029,488 bytes), and the committed `mitex`
+resources add about 380 KB. Typst is Apache-2.0; `mitex` is Apache-2.0 and
+ships its own `LICENSE` under
+`src-tauri/resources/typst-packages/preview/mitex/0.2.7/`.
+
 Run the most useful local checks:
 
 ```sh

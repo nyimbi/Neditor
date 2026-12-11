@@ -468,6 +468,9 @@ A generated table of contents (`is_generated_toc_heading` followed by `is_genera
   4. Add `binaries/typst` to `externalBin`, the packages directory to bundle resources, and run the script from `prepare:sidecars`. Record the installed size increase and both licences in the README.
 - **Tests:** the script's own `--version` check, run in the release workflow on each OS
 - **Accept:** `pnpm run prepare:sidecars` leaves a working `typst`; a corrupted hash in the JSON makes it exit non-zero
+- **Done:** 2026-12-11
+
+Verified on aarch64 macOS: `typst 0.15.1 (9dfd3a08)` at 45,029,488 bytes; a corrupted hash exits 1 with a SHA-256 mismatch.
 
 ### P08.2 Write block elements
 - **Milestone:** M7

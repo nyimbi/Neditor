@@ -37,10 +37,12 @@
       "../examples/showcase": "examples/showcase",
       "themes/preview": "themes/preview",
       "resources/NEditor.sdef": "resources/NEditor.sdef",
-      "resources/recommended-models.json": "recommended-models.json"
+      "resources/recommended-models.json": "recommended-models.json",
+      "resources/typst-packages": "typst-packages"
     },
     "externalBin": [
-      "binaries/ned"
+      "binaries/ned",
+      "binaries/typst"
     ],
     "fileAssociations": [
       {

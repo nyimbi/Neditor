@@ -19,6 +19,7 @@ dist
 dist-ssr
 .tmp-tests
 src-tauri/binaries/ned-*
+src-tauri/binaries/typst-*
 playwright-report
 test-results
 *.local

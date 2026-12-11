@@ -355,7 +355,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P06.5 | Add the style inspector | P06.2, F06 |
 | P07.1 | Add DiagnosticFix and the document checks | P06.1 |
 | P07.2 | Add DOCX watermark and report ignored layout | P07.1 |
-| P08.1 | Ship the Typst sidecar and vendor mitex | none |
+| P08.1 | Ship the Typst sidecar and vendor mitex (done) | none |
 | P08.2 | Write block elements | P06.1, P08.1 |
 | P08.3 | Write inline content | P08.2, P02.1 |
 | P08.4 | Write tables, figures, math and transforms | P08.3, P02.2 |
