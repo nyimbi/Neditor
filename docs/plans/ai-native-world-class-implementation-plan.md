@@ -402,7 +402,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | X03.2 | Run regular expressions in a worker | X03.1 |
 | X03.3 | Build the find panel | X03.2, X01.2 |
 | X04.1 | Make table round trips lossless | F04, X01.2 |
-| X04.2 | Import assets safely | F02 |
+| X04.2 | Import assets safely (done) | F02 |
 | X04.3 | Handle image drop and paste | X04.2, F04 |
 | X04.4 | List missing and unused assets | X04.3, X01.2 |
 | X04.5 | Offer paste conversions | X04.1, F04 |

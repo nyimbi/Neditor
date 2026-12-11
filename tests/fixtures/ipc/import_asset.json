@@ -1,0 +1,12 @@
+{
+  "request": {
+    "documentPath": "/workspace/notes/doc.md",
+    "workspaceRoot": "/workspace",
+    "source": { "kind": "path", "path": "/tmp/diagram.png" },
+    "name": "Architecture Diagram"
+  },
+  "response": {
+    "relativePath": "assets/architecture-diagram-1a2b3c4d.png",
+    "reused": false
+  }
+}

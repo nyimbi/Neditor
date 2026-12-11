@@ -74,6 +74,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `import_local_agent_response` | `src-tauri/src/local_agents.rs` | `local_agents::tests::imports_local_agent_response_from_handoff_folder`; `local_agents::tests::blocks_local_agent_response_outside_handoff_folder`; `tests/frontend-unit.test.ts` static local-agent response import wiring |
 | `create_snapshot` | `src-tauri/src/snapshot.rs` | `snapshot_storage::tests::project_snapshot_gitignore_entry_is_idempotent`; `snapshot::tests::snapshot_restore_is_scoped_to_active_document_store` |
 | `create_release` | `src-tauri/src/snapshot.rs` | `snapshot::tests::release_survives_pruning` |
+| `assets::import_asset` | `src-tauri/src/assets.rs` | `assets::tests::the_same_bytes_are_reused` |
 | `list_snapshots` | `src-tauri/src/snapshot.rs` | `snapshot_storage::tests::project_snapshot_gitignore_entry_is_idempotent`; `snapshot::tests::snapshot_restore_is_scoped_to_active_document_store` |
 | `restore_snapshot` | `src-tauri/src/snapshot.rs` | `snapshot::tests::snapshot_restore_is_scoped_to_active_document_store`; `snapshot::tests::snapshot_restore_rejects_out_of_scope_and_mismatched_sources` |
 | `get_git_status` | `src-tauri/src/git.rs` | `file_command_tests::git_history_diff_commit_tag_and_restore_workflow` |

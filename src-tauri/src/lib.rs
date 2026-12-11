@@ -7,6 +7,7 @@ mod ai;
 mod ai_cleanup;
 mod ai_humanizer;
 mod applescript;
+mod assets;
 mod audit;
 mod backlinks;
 mod bibliography;
@@ -264,6 +265,7 @@ pub fn run() {
             open_file,
             ai_generate,
             ai_complete,
+            assets::import_asset,
             index_open,
             index_status,
             index_cancel,

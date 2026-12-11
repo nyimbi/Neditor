@@ -272,6 +272,7 @@ The Tables panel already adds, removes, duplicates, moves and sorts rows and col
   5. Canonicalise the document directory; require it inside `workspaceRoot` when one is set; refuse an `assets` symlink that resolves outside. Write to a temporary file in the same directory, then rename.
 - **Tests:** `#[cfg(test)]` in `src-tauri/src/assets.rs`: same bytes reuse; wrong magic rejected; symlinked assets directory rejected; fixture shape serialises
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes.
+- **Done:** 2026-12-11
 
 ### X04.3 Handle image drop and paste
 - **Milestone:** M8
