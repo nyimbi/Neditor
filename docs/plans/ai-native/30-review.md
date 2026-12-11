@@ -406,6 +406,7 @@ Model calls go through `ai_generate` with `json_schema`; for providers without s
   3. Nothing is posted or applied without a click.
 - **Tests:** `e2e/review.spec.ts` with a scripted provider: respond, edit the reply, apply and resolve; no document change before the click
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
 
 ### C06.3 Run deterministic review passes
 - **Milestone:** M4
@@ -446,6 +447,7 @@ Model calls go through `ai_generate` with `json_schema`; for providers without s
   5. Findings enter the queue as `aiPass`. `Dismiss` appends the hash to `ReviewFile.dismissed`; dismissed hashes are filtered on later runs. `fix` applies through a one-hunk proposal.
 - **Tests:** `tests/review-passes.test.ts`: invented quote dropped; dismissed finding stays hidden; `e2e/review.spec.ts`: evidence pass with a scripted provider fills the queue
 - **Accept:** `pnpm run test:unit` and `pnpm run test:e2e` pass
+- **Done:** 2026-12-11
 
 ### C06.5 Build the compliance matrix
 - **Milestone:** M4

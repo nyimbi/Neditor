@@ -136,6 +136,23 @@ export const useReviewStore = defineStore("review", {
       }
     },
 
+    dismissedHashes(docId: string): string[] {
+      return this.byDoc[docId]?.file.dismissed ?? [];
+    },
+
+    /** Hide a finding for later runs; the hash lives in the sidecar. */
+    dismiss(docId: string, hash: string): void {
+      const current = this.byDoc[docId];
+      if (!current || current.file.dismissed.includes(hash)) return;
+      this.byDoc = {
+        ...this.byDoc,
+        [docId]: {
+          ...current,
+          file: { ...current.file, dismissed: [...current.file.dismissed, hash] },
+        },
+      };
+    },
+
     threads(docId: string): Thread[] {
       return this.byDoc[docId]?.file.threads ?? [];
     },

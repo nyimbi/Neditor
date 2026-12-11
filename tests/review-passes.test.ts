@@ -73,3 +73,33 @@ test("the hash is stable across runs", async () => {
   strictEqual(first[0].hash, second[0].hash);
   strictEqual(first[0].hash.length, 64);
 });
+
+test("an invented quote is dropped by the model pass parser", async () => {
+  const { parsePassFindings } = await import("../src/lib/review/passes.js");
+  const result = await parsePassFindings(
+    "evidence",
+    JSON.stringify({
+      findings: [
+        { quote: "this text is not in the section", severity: "warning", problem: "p", fix: null, risk: "r" },
+        { quote: "The budget", severity: "warning", problem: "p", fix: null, risk: "r" },
+      ],
+    }),
+    "The budget is 100.",
+  );
+  strictEqual(result.findings.length, 1);
+  strictEqual(result.findings[0].from, 0);
+  strictEqual(result.findings[0].to, "The budget".length);
+});
+
+test("a dismissed finding stays hidden", async () => {
+  const { visibleFindings } = await import("../src/lib/review/passes.js");
+  const finding = { hash: "abc" } as never;
+  strictEqual(visibleFindings([finding], ["abc"]).length, 0);
+  strictEqual(visibleFindings([finding], []).length, 1);
+});
+
+test("a malformed pass response is an error", async () => {
+  const { parsePassFindings } = await import("../src/lib/review/passes.js");
+  strictEqual((await parsePassFindings("clarity", "{oops", "text")).error !== undefined, true);
+  strictEqual((await parsePassFindings("clarity", "{}", "text")).error !== undefined, true);
+});

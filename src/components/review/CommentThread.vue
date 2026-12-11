@@ -24,6 +24,7 @@
       <button v-else type="button" @click="emit('reopen')">Reopen</button>
       <button v-if="thread.status !== 'deferred'" type="button" @click="emit('defer')">Defer</button>
       <button type="button" @click="emit('reattach')">Reattach</button>
+      <button type="button" @click="emit('respond')">Respond with AI</button>
       <label class="comment-assign">
         Assignee
         <input
@@ -67,6 +68,7 @@ const emit = defineEmits<{
   assign: [label: string];
   jump: [];
   reattach: [];
+  respond: [];
 }>();
 
 const replying = ref(false);

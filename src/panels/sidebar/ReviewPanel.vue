@@ -358,6 +358,8 @@
     @accept-scope="applySuggestions('all', true, $event === 'section')"
     @reject-scope="applySuggestions('all', false, $event === 'section')"
   />
+  <button type="button" :disabled="passesBusy" @click="runModelPasses">Run model review</button>
+  <p v-if="passesError" class="review-pass-error">{{ passesError }}</p>
   <ReviewQueue
     :items="queueItems"
     :active-id="queueActiveId"
@@ -391,6 +393,19 @@
       @assign="onThreadAssign"
       @jump="() => {}"
       @reattach="() => {}"
+      @respond="onThreadRespond"
+    />
+    <ResponseDraft
+      v-if="responseDraft"
+      :reply="responseDraft.reply"
+      :edit="responseDraft.edit"
+      :unaddressed="responseDraft.unaddressed"
+      :notice="responseDraft.notice"
+      :busy="responseBusy"
+      @post-reply="onPostReply"
+      @apply-edit="onApplyEdit"
+      @apply-and-resolve="onApplyAndResolve"
+      @discard="discardResponse"
     />
   </section>
 </template>
@@ -404,6 +419,12 @@ import CommentThread from '../../components/review/CommentThread.vue';
 import SuggestionBar from '../../components/review/SuggestionBar.vue';
 import ReviewQueue from '../../components/review/ReviewQueue.vue';
 import { collectReviewItems } from '../../lib/review/queue.js';
+import { visibleFindings } from '../../lib/review/passes.js';
+import ResponseDraft from '../../components/review/ResponseDraft.vue';
+import { useCommentResponse } from '../../composables/useCommentResponse.js';
+import { useReviewPass } from '../../composables/useReviewPass.js';
+import { aiStream } from '../../composables/useAiStream.js';
+import { setReviewCommentState } from '../../lib/reviewMarkers.js';
 import { parseSuggestions, resolveChanges } from '../../lib/review/suggestions.js';
 import { outline, sectionAt } from '../../lib/editor/structure.js';
 import { EditorState } from '@codemirror/state';
@@ -455,11 +476,104 @@ const queueItems = computed(() =>
     hunks: [],
     suggestions: documentSuggestions.value,
     diagnostics: (active.value?.compile?.diagnostics ?? []) as any,
-    aiFindings: [],
-    dismissed: [],
+    aiFindings: visibleFindings(modelFindings.value, review.dismissedHashes(reviewDocId.value)).map((finding) => ({
+        id: finding.hash,
+        severity: finding.severity,
+        title: finding.problem,
+        from: finding.from,
+        to: finding.to,
+      })),
+    dismissed: review.dismissedHashes(reviewDocId.value),
   }),
 );
 const queueActiveId = ref<string | null>(null);
+const {
+  findings: modelFindings,
+  busy: passesBusy,
+  error: passesError,
+  run: runPasses,
+} = useReviewPass();
+async function runModelPasses() {
+  const text = suggestionText.value;
+  const sections = activeSections.value;
+  await runPasses(['evidence'], text, sections, {
+    async generate({ system, userText, jsonSchema, signal }) {
+      const request = {
+        runId: crypto.randomUUID(),
+        provider: 'ollama',
+        endpoint: store.aiProviderDefaults.endpoint ?? null,
+        workspaceRoot: store.workspaceRoot || null,
+        model: store.aiProviderDefaults.model || 'provider-default',
+        system,
+        user: [{ type: 'text', text: userText }],
+        history: [],
+        maxOutputTokens: 1024,
+        contextTokens: null,
+        effort: 'low',
+        temperature: null,
+        raw: false,
+        jsonSchema,
+        tools: [],
+        timeoutIdleSecs: 120,
+        role: null,
+      };
+      let output = '';
+      const handle = aiStream(request as never, (event) => {
+        if (event.type === 'text') output += event.delta;
+      });
+      const onAbort = () => void handle.cancel();
+      signal.addEventListener('abort', onAbort, { once: true });
+      try {
+        await handle.done;
+      } finally {
+        signal.removeEventListener('abort', onAbort);
+      }
+      return output;
+    },
+  });
+}
+const {
+  busy: responseBusy,
+  draft: responseDraft,
+  respond: respondToThread,
+  discard: discardResponse,
+} = useCommentResponse();
+function onThreadRespond() {
+  const thread = reviewSelectedThread.value;
+  if (!thread) return;
+  const resolution = reviewResolutions.value[thread.id];
+  const from = resolution && 'from' in resolution ? resolution.from : thread.anchor.start;
+  void respondToThread(thread, suggestionText.value, { from, to: from });
+}
+function onPostReply(text: string) {
+  if (reviewSelectedId.value) review.reply(reviewDocId.value, reviewSelectedId.value, text, 'ai');
+  discardResponse();
+}
+function onApplyEdit() {
+  const edit = responseDraft.value?.edit;
+  if (!edit) return;
+  const text = suggestionText.value;
+  const index = text.indexOf(edit.before);
+  if (index < 0 || text.indexOf(edit.before, index + 1) >= 0) {
+    store.statusMessage = 'The suggested edit no longer matches exactly once.';
+    return;
+  }
+  store.updateText(
+    store.activeId,
+    text.slice(0, index) + edit.after + text.slice(index + edit.before.length),
+  );
+}
+function onApplyAndResolve(_text: string) {
+  const edit = responseDraft.value?.edit;
+  const threadId = reviewSelectedId.value;
+  onApplyEdit();
+  if (!threadId) return;
+  if (edit) review.reply(reviewDocId.value, threadId, `Resolution: ${edit.before} -> ${edit.after}`, 'ai');
+  review.setStatus(reviewDocId.value, threadId, 'resolved');
+  const marked = setReviewCommentState(suggestionText.value, threadId, 'resolved');
+  if (marked) store.updateText(store.activeId, marked);
+  discardResponse();
+}
 function onQueueAction(itemId: string, action: string) {
   const item = queueItems.value.find((entry) => entry.id === itemId);
   if (!item) return;
@@ -471,6 +585,8 @@ function onQueueAction(itemId: string, action: string) {
     reviewSelectedId.value = itemId.replace('comment:', '');
   } else if (action === 'jump' && item.source === 'comment') {
     reviewSelectedId.value = itemId.replace('comment:', '');
+  } else if (action === 'dismiss' && item.source === 'aiPass') {
+    review.dismiss(reviewDocId.value, itemId.replace('aiPass:', ''));
   }
   queueActiveId.value = itemId;
 }

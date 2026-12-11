@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installTauriMock } from "./tauriMock";
+import { installAiMock } from "./helpers/aiMock";
 
 test.beforeEach(async ({ page }) => {
   await installTauriMock(page);
@@ -14,7 +15,10 @@ test.beforeEach(async ({ page }) => {
 
 async function openReviewDocument(page: Page): Promise<void> {
   await page.evaluate(() => {
-    window.__NEDITOR_E2E__.setFile("/workspace/review.md", "Some text for review.");
+    window.__NEDITOR_E2E__.setFile(
+      "/workspace/review.md",
+      "# Review Notes\n\nSome text for review. The budget is 100 and the timeline is tight, so the team should double check every number before this document goes to the board.",
+    );
     window.__NEDITOR_E2E__.setReviewFile("/workspace/review.md", {
       version: 1,
       docPath: "/workspace/review.md",
@@ -160,4 +164,82 @@ test("accept and next moves to the next suggestion", async ({ page }) => {
     .poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()))
     .not.toContain("suggest-insert:a1");
   await expect(queue.locator(".review-queue-row.is-active")).toContainText("beta");
+});
+
+test("respond with AI: no change before the click, then apply and resolve", async ({ page }) => {
+  const answer = JSON.stringify({
+    reply: "Updated the wording.",
+    edit: { find: "Some text", replace: "Updated text" },
+    unaddressed: [],
+  });
+  await installAiMock(
+    page,
+    [
+      { type: "started", model: "mock" },
+      { type: "text", delta: answer },
+      { type: "done", stop: "end" },
+    ],
+    1,
+  );
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Markdown editor" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.__NEDITOR_APP_E2E__))).toBe(true);
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.useWorkbenchLayout());
+  await openReviewDocument(page);
+  await page.getByRole("region", { name: "Comments" }).getByRole("button", { name: /Please revise\./ }).click();
+
+  const thread = page.locator("[data-thread-id='t1']");
+  await thread.getByRole("button", { name: "Respond with AI" }).click();
+  const draft = page.getByRole("region", { name: "AI response draft" });
+  await expect(draft).toBeVisible();
+  await expect(draft.getByLabel("Draft reply")).toHaveValue("Updated the wording.");
+
+  // Nothing is applied before the click.
+  await expect
+    .poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()))
+    .toContain("Some text for review.");
+
+  await draft.getByLabel("Draft reply").fill("Updated the wording, reviewed.");
+  await draft.getByRole("button", { name: "Apply and resolve" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.__NEDITOR_APP_E2E__.documentText()))
+    .toContain("Updated text for review.");
+  await expect(thread).toContainText("resolved");
+  await expect(thread).toContainText("Resolution: Some text -> Updated text");
+});
+
+test("the evidence pass fills the queue", async ({ page }) => {
+  const findings = JSON.stringify({
+    findings: [
+      {
+        quote: "Some text",
+        severity: "warning",
+        problem: "The claim has no support.",
+        fix: null,
+        risk: "Readers cannot check it.",
+      },
+    ],
+  });
+  await installAiMock(
+    page,
+    [
+      { type: "started", model: "mock" },
+      { type: "text", delta: findings },
+      { type: "done", stop: "end" },
+    ],
+    1,
+  );
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Markdown editor" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.__NEDITOR_APP_E2E__))).toBe(true);
+  await page.evaluate(() => window.__NEDITOR_APP_E2E__.useWorkbenchLayout());
+  await openReviewDocument(page);
+
+  await page.getByRole("button", { name: "Run model review" }).click();
+  const queue = page.getByRole("region", { name: "Review queue" });
+  await expect(queue).toContainText("The claim has no support.");
+
+  // Dismiss hides it from later runs.
+  await queue.getByRole("button", { name: "dismiss" }).first().click();
+  await expect(queue).not.toContainText("The claim has no support.");
 });
