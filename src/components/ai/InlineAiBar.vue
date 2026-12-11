@@ -46,6 +46,18 @@
         </label>
         <span class="inline-ai-scope-label">{{ scopeLabel }}</span>
         <span class="inline-ai-model-label">{{ modelLabel }}</span>
+        <label>
+          Grounding
+          <select
+            :value="grounding"
+            aria-label="Grounding"
+            @change="emit('grounding', ($event.target as HTMLSelectElement).value as GroundingMode)"
+          >
+            <option value="free">Free</option>
+            <option value="prefer">Prefer</option>
+            <option value="strict">Strict</option>
+          </select>
+        </label>
         <label v-if="showIncludeRedacted">
           <input v-model="includeRedacted" type="checkbox" />
           Include redacted text
@@ -64,6 +76,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { AiIntent, AiScope, RunState } from "../../lib/ai/runTypes.js";
 
+type GroundingMode = "free" | "prefer" | "strict";
+
 const props = defineProps<{
   intent: AiIntent;
   scope: AiScope;
@@ -73,6 +87,7 @@ const props = defineProps<{
   streamedText: string;
   configured: boolean;
   showIncludeRedacted: boolean;
+  grounding: GroundingMode;
 }>();
 
 const emit = defineEmits<{
@@ -81,6 +96,7 @@ const emit = defineEmits<{
   close: [];
   openSettings: [];
   handoff: [];
+  grounding: [mode: GroundingMode];
 }>();
 
 const INTENT_CHIPS: { value: AiIntent; label: string }[] = [

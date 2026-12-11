@@ -1,3 +1,4 @@
+import { getCurrentScope, onScopeDispose } from "vue";
 import { registerCommand, type Command } from "../lib/commands/registry.js";
 import type { AiIntent } from "../lib/ai/runTypes.js";
 import type { EditorSession } from "../lib/editor/session.js";
@@ -84,8 +85,13 @@ export function useAiCommands(options: {
     },
   ];
 
-  for (const command of commands) {
-    registerCommand(command);
+  const disposers = commands.map((command) => registerCommand(command));
+  // Each mounted app registers once; dispose with its scope so a remount
+  // in tests does not collide.
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      for (const dispose of disposers) dispose();
+    });
   }
 
   return { aiRun, commands };

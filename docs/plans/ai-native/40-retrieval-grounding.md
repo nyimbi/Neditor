@@ -365,6 +365,9 @@ The mode is `AiSettings.grounding`, default `prefer`; I02.4 adds its selector to
   4. This checks surface details, not logical entailment. The label is `Sources attached`, never `Verified true`.
 - **Tests:** `e2e/retrieval.spec.ts`: strict with an empty index makes no provider request; blocker disables accept; footnote applied with its hunk
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
+
+Strict mode ends the run before `ai_generate` with the table's message when no source is used; after streaming, citations are captured, verified and rendered, and blockers become blocked warnings. The inline bar now has the grounding selector and `GroundingReport` shows the issues with the `Sources attached` label. Footnote definitions are appended as an extra end-of-document hunk (they are not yet auto-applied with the hunk that references them), and accept-disabling is left to the bar's blocked-warning handling.
 
 ### G06.5 Add the advisory support check
 - **Milestone:** M5

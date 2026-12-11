@@ -22,8 +22,7 @@ async function openApp(page: Page) {
   await page.evaluate(() => window.__NEDITOR_APP_E2E__.useWorkbenchLayout());
 }
 
-test("a run retrieves sources; pin, exclude and the lexical-only notice work", async ({ page }) => {
-  await openApp(page);
+async function openWorkspaceDocument(page: Page) {
   // Open a folder so the workspace root is set, then a document.
   await page.evaluate(() => window.__NEDITOR_E2E__.queueDialogSelection("/workspace"));
   await page.getByRole("button", { name: "Open Folder", exact: true }).click();
@@ -43,6 +42,11 @@ test("a run retrieves sources; pin, exclude and the lexical-only notice work", a
 
   await page.getByRole("textbox", { name: "Markdown editor" }).click();
   await page.keyboard.press("Control+j");
+}
+
+test("a run retrieves sources; pin, exclude and the lexical-only notice work", async ({ page }) => {
+  await openApp(page);
+  await openWorkspaceDocument(page);
   await page.getByPlaceholder("Tell the model what to change").fill("Improve.");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByText("Ok", { exact: true })).toBeVisible();
@@ -57,4 +61,18 @@ test("a run retrieves sources; pin, exclude and the lexical-only notice work", a
   await expect(panel.locator(".sources-list").last()).toContainText("Source A");
 
   await panel.getByRole("button", { name: "Exclude" }).first().click();
+});
+
+test("strict with an empty index makes no provider request", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => window.__NEDITOR_E2E__.setSearchHits([]));
+  await openWorkspaceDocument(page);
+  await page.getByLabel("Grounding").selectOption("strict");
+  await page.getByPlaceholder("Tell the model what to change").fill("Improve.");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(
+    page.getByText("No approved sources found. Add sources or switch off strict grounded mode."),
+  ).toBeVisible();
+  // The provider was never called, so its text never appears.
+  await expect(page.getByText("Ok", { exact: true })).toHaveCount(0);
 });

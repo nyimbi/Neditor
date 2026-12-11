@@ -28,6 +28,19 @@ export async function installTauriMock(page: Page): Promise<void> {
     let recommendedModels: unknown[] = [];
     let storeId = 1;
     const reviewFiles = new Map<string, string>();
+    let searchHits: unknown[] = [
+      {
+        id: 1,
+        path: "notes/source-a.md",
+        title: "Source A",
+        headingPath: "Intro",
+        startLine: 1,
+        endLine: 2,
+        text: "Alpha background text.",
+        chunkHash: "hash-a",
+        ranks: { lexical: 1, vector: null, link: null },
+      },
+    ];
 
     function hash(text: string) {
       let value = 0;
@@ -134,23 +147,7 @@ export async function installTauriMock(page: Page): Promise<void> {
         };
       }
       if (cmd === "ai_search") {
-        return {
-          hits: [
-            {
-              id: 1,
-              path: "notes/source-a.md",
-              title: "Source A",
-              headingPath: "Intro",
-              startLine: 1,
-              endLine: 2,
-              text: "Alpha background text.",
-              chunkHash: "hash-a",
-              ranks: { lexical: 1, vector: null, link: null },
-            },
-          ],
-          mode: "lexical",
-          reranked: false,
-        };
+        return { hits: searchHits, mode: "lexical", reranked: false };
       }
       if (cmd === "review_load") {
         const docPath = (args.request as { docPath?: string })?.docPath ?? "";
@@ -370,6 +367,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       setReviewFile(path: string, file: unknown) {
         reviewFiles.set(path, JSON.stringify(file));
+      },
+      setSearchHits(hits: unknown[]) {
+        searchHits = hits;
       },
       setFile(path: string, text: string, fileHash?: string) {
         setFile(path, text, fileHash);

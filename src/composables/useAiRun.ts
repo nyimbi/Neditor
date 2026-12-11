@@ -24,6 +24,9 @@ import { useAiStore } from "../stores/ai.js";
 import { useDocumentsStore } from "../stores/documents.js";
 import { useSourcesStore } from "../stores/sources.js";
 import { assembleSources, sourceFromHit, type Source } from "../lib/grounding/sources.js";
+import { captureCitations } from "../lib/grounding/capture.js";
+import { verify } from "../lib/grounding/verify.js";
+import { renderCitations } from "../lib/grounding/render.js";
 import type { IndexStatus, SearchResponse } from "../lib/ipc/index.js";
 import { aiStream } from "./useAiStream.js";
 import { providerKindForProfile } from "./useAiProvider.js";
@@ -166,6 +169,16 @@ export function useAiRun(session: EditorSession) {
     const docText = snapshot.state.doc.toString();
     const original = snapshot.state.doc.sliceString(target.from, target.to);
     const retrieval = await retrieveSources(docText, original, req.instruction);
+    const groundingMode = store.ai.grounding;
+    if (groundingMode === "strict" && retrieval.used.length === 0) {
+      failRun(
+        runId,
+        "ai.noSources",
+        "No approved sources found. Add sources or switch off strict grounded mode.",
+        false,
+      );
+      return runId;
+    }
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const effectiveContext = Math.max(
@@ -270,7 +283,42 @@ export function useAiRun(session: EditorSession) {
         intent: req.intent,
         stop: stopRef.stop === "maxTokens" ? "maxTokens" : "end",
       });
-      const hunks = computeHunks(original, validated.text);
+      let finalText = validated.text;
+      const groundedWarnings = [...validated.warnings];
+      let footnoteDefinitions: string | null = null;
+      if (retrieval.used.length > 0 && req.scope !== "document") {
+        const captured = captureCitations(streamed);
+        const verified = verify(captured.clean, captured.cites, retrieval.used, groundingMode);
+        const rendered = renderCitations(
+          docText,
+          verified.text,
+          captured.cites,
+          retrieval.used,
+          store.activeDocument?.path ?? "",
+        );
+        finalText = rendered.text;
+        footnoteDefinitions = rendered.footnoteDefs || null;
+        for (const issue of verified.issues) {
+          groundedWarnings.push({
+            code: "grounding",
+            detail: `${issue.kind}: ${issue.detail}`,
+            blocked: groundingMode === "strict" && issue.severity === "blocker",
+          });
+        }
+      }
+      const hunks = computeHunks(original, finalText);
+      if (footnoteDefinitions) {
+        // Footnote definitions ride at the end of the document.
+        const from = docText.length - target.from;
+        hunks.push({
+          id: uuid7(),
+          from,
+          to: from,
+          before: "",
+          after: `\n\n${footnoteDefinitions}\n`,
+          status: "pending",
+        });
+      }
       const proposal: Proposal = {
         id: uuid7(),
         runId,
@@ -278,9 +326,9 @@ export function useAiRun(session: EditorSession) {
         baseRevision: snapshot.revision,
         target,
         original,
-        replacement: validated.text,
+        replacement: finalText,
         hunks,
-        warnings: validated.warnings,
+        warnings: groundedWarnings,
       };
       if (hunks.length > 0) {
         session.apply({

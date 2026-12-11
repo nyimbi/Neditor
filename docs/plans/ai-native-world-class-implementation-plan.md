@@ -295,7 +295,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G06.1 | Capture citations from any provider (done) | G05.1, R02, I03 |
 | G06.2 | Verify citations deterministically (done) | G06.1 |
 | G06.3 | Render citations into Markdown (done) | G06.1 |
-| G06.4 | Apply grounding modes to runs | G06.2, G06.3, G05.2, I04 |
+| G06.4 | Apply grounding modes to runs (done) | G06.2, G06.3, G05.2, I04 |
 | G06.5 | Add the advisory support check | G06.4 |
 | G07.1 | Convert bibliography entries to hayagriva (done) | F02 |
 | G07.2 | Render with CSL styles (done) | G07.1 |

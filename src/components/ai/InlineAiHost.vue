@@ -36,6 +36,14 @@
       </div>
     </template>
   </div>
+  <GroundingReport
+    v-if="reviewProposal"
+    :mode="store.ai.grounding"
+    :issues="groundingIssues"
+    :sources="(sourcesStore.lastSearch?.used ?? []).map((source) => ({ id: source.id, title: source.title }))"
+    @open="openGroundingSource"
+    @mark-todo="markGroundingTodo"
+  />
   <Teleport v-if="barTargetElement" :to="barTargetElement">
     <InlineAiBar
       :intent="intent"
@@ -46,11 +54,13 @@
       :streamed-text="streamedText"
       :configured="configured"
       :show-include-redacted="showIncludeRedacted"
+      :grounding="store.ai.grounding"
       @run="onRun"
       @cancel="onCancel"
       @close="closeBar"
       @open-settings="onOpenSettings"
       @handoff="onHandoff"
+      @grounding="store.ai = { ...store.ai, grounding: $event }"
     />
   </Teleport>
 </template>
@@ -69,6 +79,8 @@ import { reviewActions, setReviewRun } from "./reviewExtension.js";
 import { ghostNotice } from "./ghostExtension.js";
 import InlineAiBar from "./InlineAiBar.vue";
 import IssuePicker from "./IssuePicker.vue";
+import GroundingReport from "../sources/GroundingReport.vue";
+import { useSourcesStore } from "../../stores/sources.js";
 
 const props = defineProps<{
   session: EditorSession;
@@ -79,7 +91,23 @@ const props = defineProps<{
 const store = useDocumentsStore();
 const aiStore = useAiStore();
 const aiRun = useAiRun(props.session);
-
+const sourcesStore = useSourcesStore();
+const groundingIssues = computed(() =>
+  (reviewProposal.value?.warnings ?? [])
+    .filter((warning) => warning.code === "grounding")
+    .map((warning) => ({
+      severity: warning.blocked ? ("blocker" as const) : ("warning" as const),
+      kind: warning.detail.split(":")[0] ?? "grounding",
+      detail: warning.detail,
+    })),
+);
+function openGroundingSource(id: string) {
+  const source = sourcesStore.lastSearch?.used.find((entry) => entry.id === id);
+  if (source?.locator.path) void store.openPath(source.locator.path);
+}
+function markGroundingTodo(_sentence: string) {
+  store.statusMessage = "Mark the sentence with {{todo: source needed}}.";
+}
 const intent = ref<AiIntent>("continue");
 const scope = ref<AiScope>("cursor");
 const lastScope = ref<AiScope>("cursor");
