@@ -104,6 +104,7 @@ mod citation_csl_tests;
 mod citation_tests;
 mod cli_tests;
 mod compiler_core_tests;
+mod dialect_tests;
 mod document_structure_tests;
 mod example_fixture_tests;
 mod export_conformance_tests;

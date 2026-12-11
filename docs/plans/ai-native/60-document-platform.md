@@ -70,6 +70,9 @@ Front matter key `dialect: commonmark | gfm | neditor`; absent means `neditor`. 
   3. Fix our event passes for any difference. An example that differs inside pulldown-cmark itself goes in `const KNOWN_UPSTREAM: &[u32]` with a one-line reason each. The test also fails when a listed example starts passing.
 - **Tests:** `src-tauri/src/tests/dialect_tests.rs`: `commonmark_examples_conform`
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked commonmark` passes
+- **Done:** 2026-12-11
+
+630 of 652 examples match byte for byte. The 22 listed in `KNOWN_UPSTREAM` differ only inside pulldown-cmark's HTML renderer: 21 because it leaves `"` unescaped where the spec writes `&quot;`, and example 175 because it omits a newline after `<li>` before an HTML block.
 
 ## P02 Math
 

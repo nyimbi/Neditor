@@ -339,7 +339,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | L11.2 | Generate images (done) | L11.1, L08.2, L07.1 |
 | P01.1 | Add the Dialect type and gate parser options and passes (done) | F05 |
 | P01.2 | Render wiki links from parser events and match the editor grammar | P01.1 |
-| P01.3 | Add the CommonMark conformance test | P01.1 |
+| P01.3 | Add the CommonMark conformance test (done) | P01.1 |
 | P02.1 | Parse math with pulldown and delete the Rust TeX renderer (done) | P01.1 |
 | P02.2 | Render preview math through one KaTeX wrapper with macros (done) | P02.1 |
 | P02.3 | Send MathML to HTML and EPUB exports (done) | P02.2 |

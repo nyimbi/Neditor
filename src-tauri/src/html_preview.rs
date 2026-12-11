@@ -104,6 +104,32 @@ pub(crate) fn markdown_to_html(
         let attributes = || source.attributes(range.start, &starts);
         match event {
             Event::Start(tag) => {
+                // With nothing to inject, keep pulldown-cmark's own rendering
+                // (and its whitespace) exactly.
+                if attributes().is_empty() {
+                    let passthrough = match &tag {
+                        Tag::Paragraph
+                        | Tag::Item
+                        | Tag::Table(_)
+                        | Tag::TableHead
+                        | Tag::TableRow
+                        | Tag::BlockQuote(_)
+                        | Tag::CodeBlock(_) => true,
+                        Tag::Heading {
+                            id, classes, attrs, ..
+                        } => {
+                            id.is_none()
+                                && classes.is_empty()
+                                && attrs.is_empty()
+                                && heading_anchors.get(heading_index).is_none()
+                        }
+                        _ => false,
+                    };
+                    if passthrough {
+                        events.push(Event::Start(tag));
+                        continue;
+                    }
+                }
                 let opening = match tag {
                     Tag::Paragraph => Some(format!("<p{}>", attributes())),
                     Tag::Heading {
