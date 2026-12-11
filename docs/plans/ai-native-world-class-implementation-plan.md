@@ -273,7 +273,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | C06.4 | Run model review passes | C06.3, C05.2, I03 |
 | C06.5 | Build the compliance matrix | C06.4 |
 | C07.1 | Select memory entries and detect conflicts (done) | I02.2 |
-| C07.2 | Store global and workspace memory | C07.1, C02.3 |
+| C07.2 | Store global and workspace memory (done) | C07.1, C02.3 |
 | C07.3 | Add the memory panel | C07.2, C06.2 |
 | I02.3 | Feed reviewed memory into the rules part | I04.2, C07 |
 | Q02.6 | Add the respond suite | Q02.3, C06 |

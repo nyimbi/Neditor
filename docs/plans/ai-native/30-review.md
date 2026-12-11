@@ -493,6 +493,7 @@ Model calls go through `ai_generate` with `json_schema`; for providers without s
   2. Commands `memory_load({ workspace_root: Option<String> }) -> { global, workspace }` and `memory_save({ scope: "global" | "workspace", workspace_root: Option<String>, entries })`. Atomic writes, containment check and `memory.corrupt` as in `review_store.rs`.
 - **Tests:** `memory_store_tests.rs`: round trip both scopes; workspace save without root fails; corrupt file preserved
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked memory_store` passes
+- **Done:** 2026-12-11
 
 ### C07.3 Add the memory panel
 - **Milestone:** M4

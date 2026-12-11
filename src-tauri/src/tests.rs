@@ -124,6 +124,7 @@ mod export_tests;
 
 mod math_tests;
 mod media_export_tests;
+mod memory_store_tests;
 mod performance_tests;
 mod redaction_tests;
 mod review_provenance_tests;

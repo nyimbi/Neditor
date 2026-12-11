@@ -76,6 +76,8 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `create_release` | `src-tauri/src/snapshot.rs` | `snapshot::tests::release_survives_pruning` |
 | `assets::import_asset` | `src-tauri/src/assets.rs` | `assets::tests::the_same_bytes_are_reused` |
 | `review_store::review_load` | `src-tauri/src/review_store.rs` | `tests::review_store_tests::round_trip` |
+| `memory_store::memory_load` | `src-tauri/src/memory_store.rs` | `tests::memory_store_tests::round_trip_both_scopes` |
+| `memory_store::memory_save` | `src-tauri/src/memory_store.rs` | `tests::memory_store_tests::corrupt_file_is_preserved` |
 | `review_store::review_save` | `src-tauri/src/review_store.rs` | `tests::review_store_tests::a_stale_hash_is_a_conflict` |
 | `review_store::review_move` | `src-tauri/src/review_store.rs` | `tests::review_store_tests::rename_moves_and_save_as_copies` |
 | `list_snapshots` | `src-tauri/src/snapshot.rs` | `snapshot_storage::tests::project_snapshot_gitignore_entry_is_idempotent`; `snapshot::tests::snapshot_restore_is_scoped_to_active_document_store` |

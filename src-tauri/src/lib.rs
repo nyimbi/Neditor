@@ -56,6 +56,7 @@ mod macos_services;
 mod mail_merge;
 mod manifest;
 mod markdown_tables;
+mod memory_store;
 mod menubar_helper;
 mod net_guard;
 mod paged_document;
@@ -272,6 +273,8 @@ pub fn run() {
             index_status,
             index_cancel,
             ai_search,
+            memory_store::memory_load,
+            memory_store::memory_save,
             review_store::review_load,
             review_store::review_save,
             review_store::review_move,
