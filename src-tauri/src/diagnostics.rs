@@ -17,6 +17,7 @@ pub(crate) fn diag(
         end_column: None,
         suggestion: suggestion.map(ToString::to_string),
         related: Vec::new(),
+        fix: None,
     }
 }
 

@@ -10,6 +10,7 @@ export interface DocumentDiagnostic {
   end_column?: number | null;
   suggestion?: string | null;
   related: string[];
+  fix?: { id: string; args: unknown } | null;
 }
 
 export interface Heading {

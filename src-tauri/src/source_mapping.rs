@@ -59,6 +59,10 @@ pub(crate) fn expand_includes(
                     include_target,
                     Some("Create the file or update the include path."),
                 );
+                diagnostic.fix = Some(crate::diagnostics_types::DiagnosticFix {
+                    id: "createFile".to_string(),
+                    args: serde_json::json!({ "path": child.display().to_string() }),
+                });
                 diagnostic
                     .related
                     .push(format!("Include target: {include_target}"));

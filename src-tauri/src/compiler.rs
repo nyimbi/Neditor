@@ -496,6 +496,8 @@ fn compile_inner(
             ai_assisted_sections: &ai_assisted_sections,
             has_bibliography_source: !bibliography.is_empty(),
             source_map: &source_map,
+            document_text: &layout_markdown,
+            format: &format_profile,
         },
         &mut diagnostics,
     );

@@ -39,6 +39,10 @@ pub(crate) struct DocumentValidationInput<'a> {
     pub(crate) ai_assisted_sections: &'a [AiAssistedSection],
     pub(crate) has_bibliography_source: bool,
     pub(crate) source_map: &'a [SourceMapEntry],
+    /// The compiled Markdown the checks scan.
+    pub(crate) document_text: &'a str,
+    /// The resolved presentation profile, for contrast checks.
+    pub(crate) format: &'a crate::format::FormatProfile,
 }
 
 pub(crate) fn validate_document(
@@ -52,13 +56,18 @@ pub(crate) fn validate_document(
         .unwrap_or("")
         .is_empty()
     {
-        diagnostics.push(diag(
+        let mut diagnostic = diag(
             "warning",
             "Missing title metadata.",
             None,
             None,
             Some("Add title to YAML front matter."),
-        ));
+        );
+        diagnostic.fix = Some(crate::diagnostics_types::DiagnosticFix {
+            id: "addFrontMatter".to_string(),
+            args: serde_json::json!({ "key": "title" }),
+        });
+        diagnostics.push(diagnostic);
     }
     if metadata
         .get("version")
@@ -177,6 +186,10 @@ pub(crate) fn validate_document(
                 line,
                 reference.end_column,
             );
+            diagnostic.fix = Some(crate::diagnostics_types::DiagnosticFix {
+                id: "addCitation".to_string(),
+                args: serde_json::json!({ "key": reference.key }),
+            });
             diagnostic
                 .related
                 .push(format!("Citation syntax: {}", reference.raw));
@@ -277,6 +290,7 @@ pub(crate) fn validate_document(
         ));
     }
     validate_ai_provenance_metadata(&input, diagnostics);
+    validate_document_checks(&input, diagnostics);
 }
 
 fn review_diagnostic_with_range(
@@ -293,6 +307,186 @@ fn review_diagnostic_with_range(
         return with_range(diagnostic, column, line, end_column);
     }
     diagnostic
+}
+
+fn validate_document_checks(
+    input: &DocumentValidationInput<'_>,
+    diagnostics: &mut Vec<DocumentDiagnostic>,
+) {
+    use crate::diagnostics_types::DiagnosticFix;
+    let text = input.document_text;
+
+    // Heading skip: a level more than one deeper than the previous heading.
+    let mut previous = 0usize;
+    let mut in_fence = false;
+    for (index, line) in text.lines().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let level = trimmed.chars().take_while(|c| *c == '#').count();
+        if level == 0 || trimmed.chars().nth(level) != Some(' ') {
+            continue;
+        }
+        if previous > 0 && level >= previous + 2 {
+            let mut diagnostic = diag(
+                "warning",
+                format!("Heading level jumps from {previous} to {level}."),
+                None,
+                Some(index + 1),
+                Some("Use the next heading level."),
+            );
+            diagnostic.fix = Some(DiagnosticFix {
+                id: "fixHeadingLevel".to_string(),
+                args: serde_json::json!({ "line": index + 1, "level": previous + 1 }),
+            });
+            diagnostics.push(diagnostic);
+        }
+        previous = level;
+    }
+
+    // Missing alt text on an inline image.
+    in_fence = false;
+    for (index, line) in text.lines().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let mut rest = line;
+        while let Some(start) = rest.find("![") {
+            let after = &rest[start + 2..];
+            let Some(close) = after.find(']') else {
+                break;
+            };
+            let alt = &after[..close];
+            let Some(target) = after[close..].strip_prefix("](") else {
+                rest = &after[close + 1..];
+                continue;
+            };
+            let Some(target_end) = target.find(')') else {
+                rest = &after[close + 1..];
+                continue;
+            };
+            if alt.trim().is_empty() {
+                let src = &target[..target_end];
+                let mut diagnostic = diag(
+                    "warning",
+                    "Image is missing alt text.",
+                    None,
+                    Some(index + 1),
+                    Some("Describe the image for readers who cannot see it."),
+                );
+                diagnostic.fix = Some(DiagnosticFix {
+                    id: "addAltText".to_string(),
+                    args: serde_json::json!({ "line": index + 1, "src": src }),
+                });
+                diagnostics.push(diagnostic);
+            }
+            rest = &after[close + target_end + 2..];
+        }
+    }
+
+    // A TODO marker left in prose.
+    in_fence = false;
+    for (index, line) in text.lines().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence || !line.contains("TODO") {
+            continue;
+        }
+        let mut diagnostic = diag(
+            "warning",
+            "TODO left in the document.",
+            None,
+            Some(index + 1),
+            Some("Resolve it before sharing."),
+        );
+        diagnostic.fix = Some(DiagnosticFix {
+            id: "resolveTodo".to_string(),
+            args: serde_json::json!({ "line": index + 1 }),
+        });
+        diagnostics.push(diagnostic);
+    }
+
+    // More than one citation form in one document.
+    let forms = [
+        text.contains("[@"),
+        text.contains("data-citation-keys"),
+        text.contains("{@"),
+    ];
+    if forms.iter().filter(|present| **present).count() > 1 {
+        diagnostics.push(diag(
+            "warning",
+            "Mixed citation syntax in one document.",
+            None,
+            None,
+            Some("Pick one citation form."),
+        ));
+    }
+
+    // A style colour against white below 4.5:1.
+    let styles = &input.format.styles;
+    for (name, style) in [
+        ("body", &styles.body),
+        ("h1", &styles.h1),
+        ("h2", &styles.h2),
+        ("h3", &styles.h3),
+        ("h4", &styles.h4),
+        ("h5", &styles.h5),
+        ("h6", &styles.h6),
+        ("caption", &styles.caption),
+        ("quote", &styles.quote),
+        ("code", &styles.code),
+        ("table", &styles.table),
+        ("footnote", &styles.footnote),
+    ] {
+        let Some(color) = style.color.as_deref() else {
+            continue;
+        };
+        let Some(ratio) = contrast_against_white(color) else {
+            continue;
+        };
+        if ratio < 4.5 {
+            diagnostics.push(diag(
+                "warning",
+                format!("Low contrast for {name}: {color} is {ratio:.2}:1 against white."),
+                None,
+                None,
+                Some("Use a darker colour (at least 4.5:1)."),
+            ));
+        }
+    }
+}
+
+fn relative_luminance(hex: &str) -> Option<f64> {
+    let hex = hex.trim().trim_start_matches('#');
+    if hex.len() != 6 {
+        return None;
+    }
+    let channel = |index: usize| -> Option<f64> {
+        let value = u8::from_str_radix(&hex[index..index + 2], 16).ok()? as f64 / 255.0;
+        Some(if value <= 0.03928 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        })
+    };
+    Some(0.2126 * channel(0)? + 0.7152 * channel(2)? + 0.0722 * channel(4)?)
+}
+
+fn contrast_against_white(hex: &str) -> Option<f64> {
+    relative_luminance(hex).map(|luminance| 1.05 / (luminance + 0.05))
 }
 
 fn validate_generated_reference_sections(
@@ -396,6 +590,10 @@ fn push_missing_citation_source_diagnostics(
             line,
             reference.end_column,
         );
+        diagnostic.fix = Some(crate::diagnostics_types::DiagnosticFix {
+            id: "addCitation".to_string(),
+            args: serde_json::json!({ "key": reference.key }),
+        });
         diagnostic
             .related
             .push(format!("Citation syntax: {}", reference.raw));

@@ -69,3 +69,79 @@ fn approved_documents_require_approval_timestamp() {
         .iter()
         .any(|diagnostic| diagnostic.message.contains("missing approval metadata")));
 }
+
+fn fix_of(response: &CompileResponse, id: &str) -> Option<Value> {
+    response
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.fix.as_ref().map(|fix| fix.id.as_str()) == Some(id))
+        .and_then(|diagnostic| diagnostic.fix.as_ref())
+        .map(|fix| fix.args.clone())
+}
+
+#[test]
+fn document_checks_attach_fixes() {
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\n---\n# A\n\n### C\n\n![](missing.png)\n\nTODO finish this\n"
+            .to_string(),
+        file_path: None,
+    });
+    let heading = fix_of(&response, "fixHeadingLevel").expect("heading fix");
+    assert_eq!(heading["level"], 2);
+    let alt = fix_of(&response, "addAltText").expect("alt fix");
+    assert_eq!(alt["src"], "missing.png");
+    let todo = fix_of(&response, "resolveTodo").expect("todo fix");
+    assert!(todo["line"].as_u64().unwrap_or(0) >= 1);
+}
+
+#[test]
+fn a_missing_title_and_citation_offer_fixes() {
+    let response = compile(CompileRequest {
+        text: "---\nstatus: draft\n---\n# T\n\nClaim [@missing2020].\n\n```bibtex\n@article{doe2024, title={A}, author={Doe}, year={2024}}\n```\n"
+            .to_string(),
+        file_path: None,
+    });
+    let title = fix_of(&response, "addFrontMatter").expect("title fix");
+    assert_eq!(title["key"], "title");
+    let citation = fix_of(&response, "addCitation").unwrap_or_else(|| {
+        panic!(
+            "citation fix: {:?}",
+            response
+                .diagnostics
+                .iter()
+                .map(|d| (&d.message, d.fix.is_some()))
+                .collect::<Vec<_>>()
+        )
+    });
+    assert_eq!(citation["key"], "missing2020");
+}
+
+#[test]
+fn a_missing_include_offers_create_file() {
+    let response = compile(CompileRequest {
+        text: "# T\n\n!include missing/chapter.md\n".to_string(),
+        file_path: None,
+    });
+    let fix = fix_of(&response, "createFile").expect("include fix");
+    assert!(fix["path"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("chapter.md"));
+}
+
+#[test]
+fn mixed_citation_syntax_and_low_contrast_warn() {
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\nformat:\n  styles:\n    h1:\n      color: \"#dddddd\"\n---\n# T\n\nCites [@doe2024] and {@sec:one}.\n\n```bibtex\n@article{doe2024, title={A}, author={Doe}, year={2024}}\n```\n"
+            .to_string(),
+        file_path: None,
+    });
+    assert!(response
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message.contains("Mixed citation syntax")));
+    assert!(response
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message.contains("Low contrast for h1")));
+}

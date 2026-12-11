@@ -378,6 +378,9 @@ Layout syntax stays as the code has it: front matter `layout.header` and `layout
 | low contrast | a style colour against white below 4.5:1 (WCAG relative luminance) | none |
 
   3. Where an existing check already reports one of these, add the `fix` to it instead of a second diagnostic.
+- **Done:** 2026-12-11
+
+Note: the missing logo/image rows stay with the existing `validate_logo_path`/`validate_image_paths` checks (no fix id is defined for them), so no second diagnostic is added.
 - **Tests:** `src-tauri/src/tests/validation_tests.rs`: one case per row; `#777777` on white fails contrast and `#767676` passes
 - **Accept:** cargo tests pass
 
