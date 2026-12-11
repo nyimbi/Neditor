@@ -28,6 +28,7 @@ export async function installTauriMock(page: Page): Promise<void> {
     let recommendedModels: unknown[] = [];
     let storeId = 1;
     const reviewFiles = new Map<string, string>();
+    let snapshotList: unknown[] = [];
     let searchHits: unknown[] = [
       {
         id: 1,
@@ -256,7 +257,7 @@ export async function installTauriMock(page: Page): Promise<void> {
         aiRemoteConsented = true;
         return true;
       }
-      if (cmd === "save_file") {
+      if (cmd === "save_file" || cmd === "save_file_as") {
         const request = args.request as { path: string; text: string; expected_hash?: string | null };
         const path = normalizePath(request.path);
         const current = files.get(path);
@@ -276,7 +277,7 @@ export async function installTauriMock(page: Page): Promise<void> {
         snapshots.push({ text: request.text, label: request.label || "manual", path: request.file_path || "" });
         return { snapshot_path: `/app-data/neditor/snapshots/${snapshots.length}.md` };
       }
-      if (cmd === "list_snapshots") return [];
+      if (cmd === "list_snapshots") return snapshotList;
       if (cmd === "compile_document_with_options" || cmd === "compile_document") {
         const text = ((args.request as { text?: string })?.text ?? "");
         const bibliography = /@book\{porter1985/.test(text)
@@ -397,6 +398,9 @@ export async function installTauriMock(page: Page): Promise<void> {
       },
       setSearchHits(hits: unknown[]) {
         searchHits = hits;
+      },
+      queueSnapshotList(items: unknown[]) {
+        snapshotList = items;
       },
       setFile(path: string, text: string, fileHash?: string) {
         setFile(path, text, fileHash);

@@ -324,7 +324,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | S03.1 | Summarise changes from facts | S04.2, C02, I06.1 |
 | Q02.9 | Add the export-ready suite and summary cases | Q02.3, S03.1 |
 | S03.2 | Put the summary in the packet | S03.1, S02.3, I04.2 |
-| S04.3 | Compare releases and git revisions in the UI | S04.1, S04.2, F06 |
+| S04.3 | Compare releases and git revisions in the UI (done) | S04.1, S04.2, F06 |
 | S04.4 | Add document modes and the approval record | F04, F06, C03 |
 | S05.1 | Require a one-time confirmation for publishing | C02, C03 |
 | S05.2 | Add the publish dialog | S05.1 |

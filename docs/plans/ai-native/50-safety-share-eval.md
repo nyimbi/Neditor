@@ -261,6 +261,7 @@ A packet is a zip built from an include list: only files named by the options en
   3. Commands `share.createRelease` (`Create release`) and `share.compare` (`Compare versions`).
 - **Tests:** `e2e/compare.spec.ts`: pick two releases, see changed block, export; Rust test rejects a revision such as `--output=x`
 - **Accept:** `pnpm run test:e2e` and `cargo test --manifest-path src-tauri/Cargo.toml --locked` pass
+- **Done:** 2026-12-11
 
 ### S04.4 Add document modes and the approval record
 - **Milestone:** M6

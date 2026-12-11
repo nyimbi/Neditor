@@ -9517,7 +9517,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes('aria-label="Search equation templates"'));
   ok(app.includes('aria-label="Equation template category"'));
   ok(app.includes("filteredEquationEditorTemplates"));
-  ok(app.includes("Matrix system"));
+  ok(readFileSync("src/lib/equationTemplates.ts", "utf8").includes("Matrix system"));
   ok(app.includes("equationEditorTemplates"));
   ok(app.includes("Open equation editor"));
   ok(app.includes('aria-label="Reusable document parts"'));

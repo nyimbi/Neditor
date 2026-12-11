@@ -1143,6 +1143,19 @@
 
     <AgentWorkspace />
 
+    <CompareView
+      v-if="versionCompareOpen"
+      :left="versionCompareLeft"
+      :right="versionCompareRight"
+      :choices="versionCompareChoices"
+      :differences="versionCompareDifferences"
+      :busy="versionCompareBusy"
+      @select="versionCompareSelect"
+      @export="versionCompareExportReport"
+      @close="versionCompareClose"
+      @create-release="versionCompareCreateRelease"
+    />
+
     <CitationPicker
       v-if="citationPickerOpen"
       :entries="citationEntries"
@@ -1712,6 +1725,8 @@ import Sidebar from "./components/Sidebar.vue";
 import EditorPane from "./components/EditorPane.vue";
 import InlineAiHost from "./components/ai/InlineAiHost.vue";
 import CitationPicker from "./components/citations/CitationPicker.vue";
+import CompareView from "./components/share/CompareView.vue";
+import { useCompare } from "./composables/useCompare";
 import { citationCompletion, registerCitationCommands } from "./lib/citations/editor";
 import { ghostTextExtension } from "./components/ai/ghostExtension";
 import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
@@ -2547,6 +2562,7 @@ declare global {
       setSidebar(panelId: string): Promise<void>;
       setAiInline(enabled: boolean): Promise<void>;
       setAiGhostText(enabled: boolean): Promise<void>;
+      openCompare(): Promise<void>;
       selectConfigurationSection(sectionId: string): Promise<void>;
       state(): {
         mode: string;
@@ -2660,6 +2676,19 @@ function insertCitation(key: string, locator: string) {
   });
   citationPickerOpen.value = false;
 }
+const {
+  open: versionCompareOpen,
+  left: versionCompareLeft,
+  right: versionCompareRight,
+  choices: versionCompareChoices,
+  differences: versionCompareDifferences,
+  busy: versionCompareBusy,
+  show: versionCompareShow,
+  close: versionCompareClose,
+  select: versionCompareSelect,
+  exportReport: versionCompareExportReport,
+  createRelease: versionCompareCreateRelease,
+} = useCompare();
 const disposeCitationCommand = registerCitationCommands(() => {
   citationPickerOpen.value = true;
 });
@@ -2923,6 +2952,7 @@ import { PRESENTATION_THEMES, PRESENTATION_TRANSITIONS, parseSlidesFromBlocks, u
 import { WORKFLOW_PRESETS, presetById, type WorkflowPreset } from "./lib/workflowPresets.js";
 import { academicTemplatesByCategory } from "./lib/academicTemplates.js";
 import { BUILTIN_STYLE_RULES, runStyleGuide, mergeStyleGuideRules, type StyleGuideFinding } from "./lib/styleGuide.js";
+import { equationEditorTemplates } from "./lib/equationTemplates";
 
 const presenterViewOpen = ref(false);
 const presenterCurrentIdx = ref(0);
@@ -4250,168 +4280,6 @@ const dataSourceSheetNameDraft = ref("");
 const dataSourceSheetIndexDraft = ref("");
 const databaseProfileDraft = ref<DatabaseProfile>(blankDatabaseProfile());
 const selectedDatabaseProfileId = ref("");
-const equationEditorTemplates = [
-  {
-    category: "Business",
-    label: "Weighted score",
-    summary: "Score proposals, vendors, or initiatives with weighted criteria.",
-    latex: "\\mathrm{Score}=\\sum_{i=1}^{n} w_i x_i",
-    caption: "Weighted evaluation score",
-    labelId: "eq:weighted-score",
-  },
-  {
-    category: "Business",
-    label: "Total cost",
-    summary: "Show implementation, license, support, and risk cost drivers.",
-    latex: "\\mathrm{TCO}=C_{implementation}+C_{license}+C_{support}+C_{risk}",
-    caption: "Total cost of ownership",
-    labelId: "eq:total-cost",
-  },
-  {
-    category: "Business",
-    label: "Service level",
-    summary: "Express successful service events as a percentage.",
-    latex: "\\mathrm{SLA}=\\frac{\\mathrm{successful\\ requests}}{\\mathrm{total\\ requests}}\\times 100\\%",
-    caption: "Service level calculation",
-    labelId: "eq:sla",
-  },
-  {
-    category: "Business",
-    label: "ROI",
-    summary: "Summarize benefit relative to cost.",
-    latex: "\\mathrm{ROI}=\\frac{\\mathrm{benefit}-\\mathrm{cost}}{\\mathrm{cost}}\\times 100\\%",
-    caption: "Return on investment",
-    labelId: "eq:roi",
-  },
-  {
-    category: "Business",
-    label: "Risk score",
-    summary: "Combine impact and likelihood for risk registers.",
-    latex: "\\mathrm{Risk}=\\mathrm{Impact}\\times\\mathrm{Likelihood}",
-    caption: "Risk scoring model",
-    labelId: "eq:risk-score",
-  },
-  {
-    category: "Business",
-    label: "Capacity",
-    summary: "Estimate delivery throughput from available effort.",
-    latex: "\\mathrm{Capacity}=\\frac{\\mathrm{available\\ hours}}{\\mathrm{hours\\ per\\ deliverable}}",
-    caption: "Delivery capacity estimate",
-    labelId: "eq:capacity",
-  },
-  {
-    category: "Business",
-    label: "Gross margin",
-    summary: "Calculate margin from revenue and direct cost.",
-    latex: "\\mathrm{Margin}=\\frac{\\mathrm{Revenue}-\\mathrm{COGS}}{\\mathrm{Revenue}}\\times 100\\%",
-    caption: "Gross margin",
-    labelId: "eq:gross-margin",
-  },
-  {
-    category: "Business",
-    label: "Runway",
-    summary: "Estimate months of cash runway.",
-    latex: "\\mathrm{Runway}=\\frac{\\mathrm{Cash\\ balance}}{\\mathrm{monthly\\ burn}}",
-    caption: "Cash runway",
-    labelId: "eq:runway",
-  },
-  {
-    category: "Science",
-    label: "Dose by weight",
-    summary: "Calculate medication or reagent dose by body mass.",
-    latex: "\\mathrm{Dose}=\\mathrm{weight}_{kg}\\times\\mathrm{dose}_{mg/kg}",
-    caption: "Dose by weight",
-    labelId: "eq:dose-by-weight",
-  },
-  {
-    category: "Science",
-    label: "Molarity",
-    summary: "Compute concentration from moles and liters.",
-    latex: "M=\\frac{n}{V}",
-    caption: "Molar concentration",
-    labelId: "eq:molarity",
-  },
-  {
-    category: "Science",
-    label: "Density",
-    summary: "Relate mass and volume.",
-    latex: "\\rho=\\frac{m}{V}",
-    caption: "Density",
-    labelId: "eq:density",
-  },
-  {
-    category: "Science",
-    label: "Half life",
-    summary: "Model exponential decay over half-life periods.",
-    latex: "N(t)=N_0\\left(\\frac{1}{2}\\right)^{t/t_{1/2}}",
-    caption: "Half-life decay",
-    labelId: "eq:half-life",
-  },
-  {
-    category: "Science",
-    label: "Ohm law",
-    summary: "Relate voltage, current, and resistance.",
-    latex: "V=IR",
-    caption: "Ohm law",
-    labelId: "eq:ohm-law",
-  },
-  {
-    category: "Science",
-    label: "Kinetic energy",
-    summary: "Calculate translational kinetic energy.",
-    latex: "E_k=\\frac{1}{2}mv^2",
-    caption: "Kinetic energy",
-    labelId: "eq:kinetic-energy",
-  },
-  {
-    category: "Mathematics",
-    label: "Linear model",
-    summary: "Fit a straight-line relationship.",
-    latex: "y=mx+b",
-    caption: "Linear model",
-    labelId: "eq:linear-model",
-  },
-  {
-    category: "Mathematics",
-    label: "Quadratic formula",
-    summary: "Solve second-order polynomial equations.",
-    latex: "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
-    caption: "Quadratic formula",
-    labelId: "eq:quadratic-formula",
-  },
-  {
-    category: "Mathematics",
-    label: "Bayes theorem",
-    summary: "Update probability with new evidence.",
-    latex: "P(A|B)=\\frac{P(B|A)P(A)}{P(B)}",
-    caption: "Bayes theorem",
-    labelId: "eq:bayes-theorem",
-  },
-  {
-    category: "Mathematics",
-    label: "Expected value",
-    summary: "Compute the weighted average of possible outcomes.",
-    latex: "E[X]=\\sum_i x_i p_i",
-    caption: "Expected value",
-    labelId: "eq:expected-value",
-  },
-  {
-    category: "Mathematics",
-    label: "Standard deviation",
-    summary: "Measure spread around the mean.",
-    latex: "\\sigma=\\sqrt{\\frac{1}{N}\\sum_{i=1}^{N}(x_i-\\mu)^2}",
-    caption: "Standard deviation",
-    labelId: "eq:standard-deviation",
-  },
-  {
-    category: "Mathematics",
-    label: "Matrix system",
-    summary: "Represent coupled linear equations.",
-    latex: "\\begin{bmatrix}a&b\\\\c&d\\end{bmatrix}\\begin{bmatrix}x\\\\y\\end{bmatrix}=\\begin{bmatrix}p\\\\q\\end{bmatrix}",
-    caption: "Matrix system",
-    labelId: "eq:matrix-system",
-  },
-];
 const documentVariableNameDraft = ref("");
 const documentVariableValueDraft = ref("");
 const documentVariableFilterDraft = ref("none");
@@ -10744,6 +10612,7 @@ function installE2eAppHooks() {
     },
     setAiInline: async (enabled: boolean) => { store.ai = { ...store.ai, inline: enabled }; await nextTick(); },
     setAiGhostText: async (enabled: boolean) => { store.ai = { ...store.ai, ghostText: enabled }; await nextTick(); },
+    openCompare: async () => { await versionCompareShow(); await nextTick(); },
     openAiPaste: async () => {
       openAiPaste();
       await nextTick();
