@@ -219,6 +219,9 @@ export interface RenderedAssets {
   2. `equations.md` holds 50 equations: fractions, roots, scripts, sums, integrals, matrices, cases, accents, `\left`, `\text`, Greek, operators, and five labelled blocks.
 - **Tests:** `src-tauri/src/tests/dialect_tests.rs`: `dialect_goldens_match`. `tests/math-corpus.test.ts`: all 50 render to MathML without error
 - **Accept:** both pass; the number of equations that fall back in DOCX is printed and is at most 2 **[tunable]**
+- **Done:** 2026-12-11
+
+Goldens are regenerated with `UPDATE_GOLDEN=1 cargo test --manifest-path src-tauri/Cargo.toml --locked dialect_goldens_match`. The MathML corpus prints `equations that fall back in DOCX: 0`.
 
 ## P04 Scroll synchronisation
 

@@ -1,0 +1,61 @@
+<h1 id="dialect-sample">Dialect sample</h1>
+<p>A paragraph with a bare URL <a href="https://example.com">https://example.com</a> and inline $x^2$ math.</p>
+<table><thead><tr><th>Region</th><th>Revenue</th></tr></thead><tbody>
+<tr><td>East</td><td>120</td></tr>
+</tbody></table>
+<ul>
+<li>
+<p>item one</p>
+</li>
+<li>
+<p>item two</p>
+<ul>
+<li>nested item</li>
+</ul>
+</li>
+<li>
+<p><input disabled="" type="checkbox"/>
+task open</p>
+</li>
+<li>
+<p><input disabled="" type="checkbox" checked=""/>
+task done</p>
+</li>
+</ul>
+<p>A [[wiki-link]] and a [[doc#Heading|named link]].</p>
+<p>Text with a footnote.<sup class="footnote-reference"><a href="#n">1</a></sup></p>
+<div class="footnote-definition" id="n"><sup class="footnote-definition-label">1</sup>
+<p>The footnote text.</p>
+</div>
+<blockquote>
+<p>[!note] Callout title
+Callout body.</p>
+</blockquote>
+<p><img src="diagram.svg" alt="Diagram" />{#fig:d caption="A diagram"}</p>
+<p>$$
+y = mx + b
+$$ {#eq:line caption="A line"}</p>
+<pre><code class="language-calc">revenue = 100
+cost = 40
+</code></pre>
+<p>Margin: {{=revenue - cost}} for {{client}}.</p>
+<p>See {@eq:line} and cite [@doe2024].</p>
+<pre><code class="language-bibtex">@article{doe2024, title={A Study}, author={Doe, Jane}, year={2024}}
+</code></pre>
+<p>[BIBLIOGRAPHY]</p>
+<pre><code class="language-glossary">ARR: Annual recurring revenue.
+</code></pre>
+<p>[GLOSSARY]</p>
+<p>[TOC]</p>
+<p>[INDEX]</p>
+<p>{{page-break}}</p>
+<pre><code class="language-ai-source">provider: OpenAI
+model: GPT
+date: 2026-01-01
+</code></pre>
+<pre><code class="language-layout">columns = 2
+</code></pre>
+<p>!include included.md</p>
+<table><thead><tr><th>Metric</th><th style="text-align: right">Value</th></tr></thead><tbody>
+<tr><td>Total</td><td style="text-align: right">=SUM(1,2)</td></tr>
+</tbody></table>

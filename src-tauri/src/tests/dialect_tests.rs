@@ -155,3 +155,40 @@ fn commonmark_examples_conform() {
         );
     }
 }
+
+fn golden_path(dialect: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../tests/fixtures/dialects")
+        .join(format!("{dialect}.html"))
+}
+
+#[test]
+fn dialect_goldens_match() {
+    use crate::dialect::Dialect;
+    let sample = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../tests/fixtures/dialects/sample.md"),
+    )
+    .expect("sample.md");
+    let update = std::env::var("UPDATE_GOLDEN").ok().as_deref() == Some("1");
+    for (name, dialect) in [
+        ("commonmark", Dialect::CommonMark),
+        ("gfm", Dialect::Gfm),
+        ("neditor", Dialect::Neditor),
+    ] {
+        let response = compile(CompileRequest {
+            text: format!("---\ndialect: {name}\n---\n{sample}"),
+            file_path: None,
+        });
+        let html = crate::html_preview::strip_source_attributes(&response.html);
+        let path = golden_path(name);
+        if update {
+            std::fs::write(&path, &html).expect("write golden");
+        }
+        let expected = std::fs::read_to_string(&path).unwrap_or_default();
+        assert_eq!(
+            html, expected,
+            "{name} golden differs; run UPDATE_GOLDEN=1 cargo test dialect_goldens_match"
+        );
+    }
+}

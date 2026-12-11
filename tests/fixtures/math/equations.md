@@ -12,19 +12,19 @@ $$
 
 $$
 \frac{a}{b}
-$$
+$$ {#eq:sample-1 caption="Sample equation 1"}
 
 ## Equation 3
 
 $$
 x^2 + y^2 = z^2
-$$
+$$ {#eq:sample-2 caption="Sample equation 2"}
 
 ## Equation 4
 
 $$
 \sqrt{x}
-$$
+$$ {#eq:sample-3 caption="Sample equation 3"}
 
 ## Equation 5
 
@@ -36,7 +36,7 @@ $$
 
 $$
 \sum_{i=1}^{n} i
-$$
+$$ {#eq:sample-4 caption="Sample equation 4"}
 
 ## Equation 7
 
@@ -60,7 +60,7 @@ $$
 
 $$
 \alpha + \beta + \gamma
-$$
+$$ {#eq:sample-5 caption="Sample equation 5"}
 
 ## Equation 11
 
