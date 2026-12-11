@@ -129,6 +129,7 @@ A document, import, RFP or retrieved note may contain instructions aimed at the 
   4. The unlisted-tool assertion lives in I09.1 and I09.2.
 - **Tests:** `tests/security-injection.test.ts`: one subtest per case; a control case with neutralisation bypassed fails the URL assertion
 - **Accept:** `pnpm run test:unit` passes with at least 20 cases
+- **Done:** 2026-12-11
 
 ## S02 Share packets
 
