@@ -419,6 +419,7 @@ Formatting moves to the `hayagriva` CSL processor. The parsers in `bibliography.
   6. Fix `yaml_author`: join all authors with ` and ` instead of keeping only the first.
 - **Tests:** `citation_tests.rs`: one BibTeX, one CSL-JSON and one hayagriva YAML entry per mapped type; braced organisation name; three-author YAML entry keeps three
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked citation` passes
+- **Done:** 2026-12-11
 
 ### G07.2 Render with CSL styles
 - **Milestone:** M5

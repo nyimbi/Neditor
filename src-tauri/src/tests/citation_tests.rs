@@ -953,3 +953,73 @@ fn csl_all_ten_styles_recognized_without_unsupported_warning() {
         );
     }
 }
+
+fn csl_entry(key: &str, entry_type: &str) -> crate::bibliography::BibliographyEntry {
+    crate::bibliography::BibliographyEntry {
+        key: key.to_string(),
+        entry_type: Some(entry_type.to_string()),
+        title: format!("Title {key}"),
+        author: Some("Doe, Jane".to_string()),
+        issued: Some("2024".to_string()),
+        fields: std::collections::BTreeMap::new(),
+        raw: "{}".to_string(),
+        source_file: None,
+        line: None,
+        column: None,
+        end_column: None,
+    }
+}
+
+#[test]
+fn every_mapped_entry_type_builds_a_hayagriva_library() {
+    let cases: &[(&str, &str)] = &[
+        ("article-journal", "article"),
+        ("article-newspaper", "article"),
+        ("paper-conference", "article"),
+        ("chapter", "chapter"),
+        ("book", "book"),
+        ("thesis", "thesis"),
+        ("report", "report"),
+        ("manual", "reference"),
+        ("webpage", "web"),
+        ("post-weblog", "blog"),
+        ("patent", "patent"),
+        ("legislation", "legislation"),
+        ("misc", "misc"),
+    ];
+    for (index, (input, expected)) in cases.iter().enumerate() {
+        let entry = csl_entry(&format!("k{index}"), input);
+        assert_eq!(
+            crate::citations_csl::hayagriva_type(&entry),
+            *expected,
+            "{input}"
+        );
+        let (library, failed) = crate::citations_csl::to_library(&[entry]);
+        assert!(failed.is_empty(), "{input} failed to convert");
+        assert_eq!(library.iter().count(), 1, "{input}");
+    }
+}
+
+#[test]
+fn a_braced_organisation_name_stays_unsplit() {
+    let mut entry = csl_entry("org", "report");
+    entry.author = Some("{Example Corp}".to_string());
+    assert_eq!(
+        crate::citations_csl::hayagriva_author(&entry).as_deref(),
+        Some("Example Corp")
+    );
+}
+
+#[test]
+fn a_three_author_yaml_entry_keeps_three() {
+    let entries = crate::bibliography::parse_bibliography_source(
+        "tri:\n  title: Three\n  type: book\n  author:\n    - family: One\n      given: Ann\n    - family: Two\n      given: Bob\n    - family: Three\n      given: Cy\n",
+    );
+    let entry = entries
+        .iter()
+        .find(|entry| entry.key == "tri")
+        .expect("entry");
+    let author = entry.author.as_deref().expect("author");
+    assert_eq!(author.matches(" and ").count(), 2, "{author}");
+    assert!(author.contains("One") && author.contains("Two") && author.contains("Three"));
+}

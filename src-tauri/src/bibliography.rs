@@ -641,11 +641,21 @@ fn yaml_author(entry: &Value) -> Option<String> {
     entry.get("author").and_then(|author| match author {
         Value::String(value) => Some(value.clone()),
         Value::Object(author) => author_name_from_object(author),
-        Value::Array(values) => values.first().and_then(|value| match value {
-            Value::String(value) => Some(value.clone()),
-            Value::Object(author) => author_name_from_object(author),
-            _ => None,
-        }),
+        Value::Array(values) => {
+            let names: Vec<String> = values
+                .iter()
+                .filter_map(|value| match value {
+                    Value::String(value) => Some(value.clone()),
+                    Value::Object(author) => author_name_from_object(author),
+                    _ => None,
+                })
+                .collect();
+            if names.is_empty() {
+                None
+            } else {
+                Some(names.join(" and "))
+            }
+        }
         _ => None,
     })
 }

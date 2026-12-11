@@ -13,6 +13,7 @@ mod bibliography;
 mod block_refs;
 mod calculations;
 mod citation_discovery;
+mod citations_csl;
 pub mod cli;
 mod cli_ipc;
 mod clipboard_export;
