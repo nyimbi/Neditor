@@ -223,6 +223,7 @@ export interface RenderedAssets {
   2. `topForLine(map, line)` and `lineForTop(map, top)`: binary search, linear interpolation, clamped. `line` may be fractional.
 - **Tests:** `tests/preview-scroll-map.test.ts`: round trip within 0.5 line; out-of-order anchors (floated figure) are dropped; empty preview maps to 0
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### P04.2 Drive both panes from the map
 - **Milestone:** M7
