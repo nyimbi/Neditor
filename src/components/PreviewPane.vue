@@ -91,14 +91,15 @@
       :style="previewDocumentStyle"
       @click="handlePreviewClick"
       @keydown="handlePreviewKeydown"
-      v-html="previewHtmlWithDiagnostics"
+      v-html="sanitizedPreviewHtml"
     ></article>
   </section>
 </template>
 
 <script setup lang="ts">
-import { inject, onMounted, ref, type ComputedRef, type CSSProperties, type Ref } from 'vue'
+import { computed, inject, onMounted, ref, type ComputedRef, type CSSProperties, type Ref } from 'vue'
 import { useDocumentsStore } from '../stores/documents'
+import { sanitizePreview } from '../composables/sanitizePreview'
 
 interface PreviewPaneCtx {
   previewHtmlWithDiagnostics: ComputedRef<string>
@@ -125,8 +126,9 @@ const store = useDocumentsStore()
 const ctx = inject<PreviewPaneCtx>('previewPaneCtx')!
 const registerPaneEl = inject<(el: HTMLElement | null) => void>('registerPreviewPaneEl')
 
+const sanitizedPreviewHtml = computed(() => sanitizePreview(ctx.previewHtmlWithDiagnostics.value))
+
 const {
-  previewHtmlWithDiagnostics,
   previewDocumentLabel,
   previewDocumentStyle,
   handlePreviewClick,

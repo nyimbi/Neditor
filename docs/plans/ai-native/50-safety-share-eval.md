@@ -113,6 +113,7 @@ A document, import, RFP or retrieved note may contain instructions aimed at the 
   4. `security-csp.test.ts` reads `src-tauri/tauri.conf.json` and asserts `script-src` is `'self'` and `img-src` has no `https:`, `http:` (other than `http://asset.localhost`) or `*`.
 - **Tests:** `tests/frontend-snapshots.test.ts`: script, event handler, `javascript:` link and iframe removed; `asset:` image, SVG diagram, math and `data-source-line` kept. `tests/security-csp.test.ts`
 - **Accept:** `pnpm run test:unit` and `pnpm run test:e2e` pass
+- **Done:** 2026-12-11
 
 ### Q01.2 Add the injection corpus and system assertions
 - **Milestone:** M3
