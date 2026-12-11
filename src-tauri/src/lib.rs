@@ -86,6 +86,7 @@ mod tts;
 mod utils;
 mod validation;
 mod variables;
+mod visual;
 mod webhooks;
 mod workspace_files;
 
@@ -275,6 +276,8 @@ pub fn run() {
             ai_search,
             memory_store::memory_load,
             memory_store::memory_save,
+            visual::visual_prepare_trace_image,
+            visual::visual_save_asset,
             review_store::review_load,
             review_store::review_save,
             review_store::review_move,

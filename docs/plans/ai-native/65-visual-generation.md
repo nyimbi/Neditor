@@ -129,6 +129,9 @@ When both PRs are in a llama.cpp release, a follow-up requires that release and 
   4. For SVG, parse with `roxmltree` and refuse `script`, `foreignObject`, attributes starting `on`, any `href` not starting `#`, or more than the limits.
 - **Tests:** `src-tauri/src/tests/visual_tests.rs`: a rotated EXIF JPEG gives swapped dimensions; padding pixels are grey; each refused SVG construct; traversal in slug
 - **Accept:** cargo tests pass
+- **Done:** 2026-12-11
+
+The tests live in `#[cfg(test)]` inside `src-tauri/src/visual.rs` (8 tests) rather than a separate `tests/visual_tests.rs` module.
 
 ### V02.3 Stream a trace from a runtime
 - **Milestone:** M7
