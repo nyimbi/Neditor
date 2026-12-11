@@ -1,6 +1,7 @@
 import type { Block, Section } from "../editor/structure.js";
 import { uuid7 } from "../ids.js";
 import { makeAnchor, resolveAnchor, type Anchor, type Resolution } from "./anchors.js";
+import type { MemoryEntry } from "./memory.js";
 import { parseReviewCommentMarker, type ParsedReviewMarker } from "../reviewMarkers.js";
 
 export interface Message {
@@ -28,8 +29,8 @@ export interface ReviewFile {
   version: 1;
   docPath: string;
   threads: Thread[];
-  /** Document-scope memory; typed `unknown[]` until C07.1. */
-  memory: unknown[];
+  /** Document-scope memory. */
+  memory: MemoryEntry[];
   /** C06 finding hashes the reader dismissed. */
   dismissed: string[];
 }

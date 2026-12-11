@@ -476,6 +476,7 @@ Model calls go through `ai_generate` with `json_schema`; for providers without s
   4. Type `ReviewFile.memory` as `MemoryEntry[]`.
 - **Tests:** `tests/review-memory.test.ts`: unreviewed never selected; order; budget omission; conflict
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### C07.2 Store global and workspace memory
 - **Milestone:** M4
