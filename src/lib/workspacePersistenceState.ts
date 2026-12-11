@@ -30,6 +30,7 @@ import {
   type PersistedWorkspace,
   type SidebarLayout,
 } from "./workspacePersistence.js";
+import type { RailState, UiMode } from "./layout/rails.js";
 import type { OpenDocument } from "../types.js";
 
 type RequiredPersistedValue<K extends keyof PersistedWorkspace> = NonNullable<PersistedWorkspace[K]>;
@@ -141,6 +142,7 @@ export interface WorkspacePersistenceStateInput {
   sidebarLayout?: SidebarLayout;
   activeSidebarTab?: string | null;
   sidebarAdvancedExpanded: Record<string, boolean>;
+  rails: Record<UiMode, RailState>;
 }
 
 export type WorkspacePreferenceStateInput = Omit<WorkspacePersistenceStateInput, "documents" | "activeId">;

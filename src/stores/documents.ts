@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { allDefaultRails, showPanel } from "../lib/layout/rails";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { watch as watchFs, type UnwatchFn, type WatchEvent } from "@tauri-apps/plugin-fs";
@@ -353,7 +354,7 @@ function externalTransformProbeBody(name: string) {
   }
 }
 
-export const useDocumentsStore = defineStore("documents", {
+const useDocumentsStoreBase = defineStore("documents", {
   state: () => ({
     documents: [
       {
@@ -374,7 +375,8 @@ export const useDocumentsStore = defineStore("documents", {
     presentationTheme: "corporate" as string,
     presentationTransition: "fade" as string,
     pilotActivityPanel: "outline" as string,
-    sidebar: "files" as SidebarPanel,
+    rails: allDefaultRails(),
+    lastSidebarPanel: "files" as SidebarPanel,
     sidebarLayout: "tabs" as SidebarLayout,
     activeSidebarTab: null as string | null,
     sidebarAdvancedExpanded: {} as Record<string, boolean>,
@@ -615,7 +617,10 @@ export const useDocumentsStore = defineStore("documents", {
       try {
         preferencesStore = await Store.load("settings.json");
         const persisted = migratePersistedWorkspace(await preferencesStore.get<unknown>("workspace"));
-        const loaded = applyPersistedWorkspacePreferenceState(this, persisted);
+        const loaded = applyPersistedWorkspacePreferenceState(
+          { ...this, sidebar: this.lastSidebarPanel } as unknown as Parameters<typeof applyPersistedWorkspacePreferenceState>[0],
+          persisted,
+        );
         Object.assign(this, loaded.state);
         if (loaded.restoreRequest) {
           await this.restoreWorkspace(
@@ -629,9 +634,19 @@ export const useDocumentsStore = defineStore("documents", {
         this.lastError = isMissingTauriBackendError(error) ? "" : errorText(error);
       }
     },
+    /** Show a panel in its rail and remember it as the last shown panel. */
+    showPanel(panel: SidebarPanel) {
+      this.lastSidebarPanel = panel;
+      this.rails = {
+        ...this.rails,
+        [this.uiMode]: showPanel(this.rails[this.uiMode], panel),
+      };
+    },
     async persistWorkspace() {
       if (!preferencesStore) return;
-      const workspace = buildPersistedWorkspaceState(this);
+      const workspace = buildPersistedWorkspaceState(
+        { ...this, sidebar: this.lastSidebarPanel } as unknown as Parameters<typeof buildPersistedWorkspaceState>[0],
+      );
       await preferencesStore.set("workspace", workspace);
       await preferencesStore.save();
     },
@@ -873,7 +888,7 @@ export const useDocumentsStore = defineStore("documents", {
       }
       const succeeded = applyOpenWorkspaceFolderSuccessState(this.recentFolders, path);
       this.recentFolders = succeeded.recentFolders;
-      this.sidebar = succeeded.sidebar;
+      this.showPanel(succeeded.sidebar);
       this.statusMessage = succeeded.statusMessage;
       await this.loadWorkspaceDocumentOutlineTemplates();
       await this.persistWorkspace();
@@ -2060,3 +2075,23 @@ export const useDocumentsStore = defineStore("documents", {
     },
   },
 });
+
+/**
+ * The documents store plus a `sidebar` compatibility accessor: reading gives
+ * the last shown panel, writing shows it in its rail.
+ */
+export const useDocumentsStore = (() => {
+  let store: ReturnType<typeof useDocumentsStoreBase> | null = null;
+  return (): ReturnType<typeof useDocumentsStoreBase> & { sidebar: SidebarPanel } => {
+    if (!store) store = useDocumentsStoreBase();
+    const instance = store as ReturnType<typeof useDocumentsStoreBase> & { sidebar: SidebarPanel };
+    if (!Object.getOwnPropertyDescriptor(instance, "sidebar")?.set) {
+      Object.defineProperty(instance, "sidebar", {
+        configurable: true,
+        get: () => instance.lastSidebarPanel,
+        set: (panel: SidebarPanel) => instance.showPanel(panel),
+      });
+    }
+    return instance;
+  };
+})();

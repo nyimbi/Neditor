@@ -46,6 +46,9 @@ A rail the user opens or closes keeps that choice per mode.
   6. In `uiPreferences.ts` migrate a saved `sidebar` value into the matching rail of each mode and drop `sidebarLayout`.
 - **Tests:** `tests/layout-rails.test.ts`: every old panel id has a side; showPanel opens the right rail; widths clamp; saved sidebar migrates
 - **Accept:** `pnpm run test:unit` passes and a preference file with `sidebar: "tables"` opens the right rail on Tables.
+- **Done:** 2026-12-11
+
+The store now owns `rails` and a `sidebar` getter/setter compatibility accessor (`showPanel`). `sidebarLayout` and `activeSidebarTab` stay as legacy fields until X01.2 replaces the sidebar UI.
 
 ### X01.2 Split the sidebar into two rails
 - **Milestone:** M8

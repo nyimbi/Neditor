@@ -14,6 +14,7 @@ import {
   type ToolbarDisplay,
   type WorkbenchMode,
 } from "./workspacePersistence.js";
+import { allDefaultRails, showPanel, type RailState, type UiMode } from "./layout/rails.js";
 
 export interface UiPreferencesState {
   theme: ThemePreference;
@@ -42,6 +43,7 @@ export interface UiPreferencesState {
   previewLineHeight: number;
   mode: WorkbenchMode;
   sidebar: SidebarPanel;
+  rails: Record<UiMode, RailState>;
 }
 
 const themePreferences = new Set<ThemePreference>(["system", "light", "dark"]);
@@ -106,5 +108,21 @@ export function applyPersistedUiPreferences(current: UiPreferencesState, persist
     previewLineHeight: typeof persisted.previewLineHeight === "number" ? clampLineHeight(persisted.previewLineHeight) : current.previewLineHeight,
     mode: validSetValue(workbenchModes, persisted.mode, current.mode),
     sidebar: validSetValue(sidebarPanels, persisted.sidebar, current.sidebar),
+    rails: migratedRails(current.rails, persisted.sidebar),
+  };
+}
+
+/** A saved `sidebar` value opens the matching rail in every mode. */
+function migratedRails(
+  current: Record<UiMode, RailState> | undefined,
+  saved: unknown,
+): Record<UiMode, RailState> {
+  const rails = current ?? allDefaultRails();
+  if (typeof saved !== "string" || !sidebarPanels.has(saved as SidebarPanel)) return rails;
+  const panel = saved as SidebarPanel;
+  return {
+    writer: showPanel(rails.writer, panel),
+    pilot: showPanel(rails.pilot, panel),
+    workbench: showPanel(rails.workbench, panel),
   };
 }

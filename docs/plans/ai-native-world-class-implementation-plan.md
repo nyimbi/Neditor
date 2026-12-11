@@ -389,7 +389,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 
 | Task | Title | After |
 | --- | --- | --- |
-| X01.1 | Model rail state | F06 |
+| X01.1 | Model rail state (done) | F06 |
 | X01.2 | Split the sidebar into two rails | X01.1 |
 | X01.3 | Add the top bar and trim the status bar | X01.2, F03 |
 | X01.4 | List background jobs in one popover | X01.3 |

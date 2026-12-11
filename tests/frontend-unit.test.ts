@@ -9,6 +9,7 @@ import {
   type LatestDocumentTaskGate,
 } from "../src/lib/asyncGuards.js";
 import { accessibilityQaMarkdown, buildAccessibilityQaReport } from "../src/lib/accessibilityQa.js";
+import { allDefaultRails } from "../src/lib/layout/rails.js";
 import { inspectAiRuntimeReadiness } from "../src/lib/aiRuntimeReadiness.js";
 import {
   aiProviderProfiles,
@@ -1468,6 +1469,7 @@ test("review marker helpers append and resolve review workflow comments", () => 
 
 test("UI preference helpers validate persisted workbench display settings", () => {
   const current: UiPreferencesState = {
+    rails: allDefaultRails(),
     theme: "system",
     previewTheme: "match",
     toolbarDisplay: "both",
@@ -8523,6 +8525,7 @@ test("workspace persistence migration versions and normalizes saved settings", (
 
 test("workspace persistence state helper builds normalized store snapshots", () => {
   const workspace = buildPersistedWorkspaceState({
+    rails: allDefaultRails(),
     documents: [
       {
         id: "a",
@@ -8768,6 +8771,7 @@ test("workspace persistence state helper applies persisted preferences and resto
     mailMergeMaxRecords: 1000,
     mailMergeDefaultDelimiter: ",",
     sidebarAdvancedExpanded: {},
+    rails: allDefaultRails(),
   } satisfies Parameters<typeof applyPersistedWorkspacePreferenceState>[0];
 
   const result = applyPersistedWorkspacePreferenceState(

@@ -89,7 +89,9 @@ export type SidebarPanel =
   | "backlinks"
   | "tasks"
   | "daily-notes"
-  | "graph";
+  | "graph"
+  | "search"
+  | "ai";
 export type SidebarLayout = "tabs" | "activity-bar";
 export type ThemePreference = "system" | "light" | "dark" | "paper";
 export type ToolbarDisplay = "both" | "icons" | "text";

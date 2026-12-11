@@ -15745,7 +15745,7 @@ function selectConfigurationSection(sectionId: string) {
 function selectSidebarPanel(panelId: string) {
   const panels = ["files", "outline", "diagnostics", "tables", "templates", "layout", "references", "exports", "versioning", "review", "help", "settings"] as const;
   if (!panels.includes(panelId as (typeof panels)[number])) return;
-  store.$patch({ sidebar: panelId as typeof store.sidebar });
+  store.showPanel(panelId as typeof store.sidebar);
   if (panelId === "settings" && !defaultMarkdownReaderPlan.value) {
     void loadDefaultMarkdownReaderPlan();
   }
