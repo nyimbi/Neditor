@@ -67,6 +67,14 @@
     <p v-if="!citationTodoItems.length" class="sidebar-hint">No citation TODOs detected.</p>
   </section>
   <section class="reference-manager" aria-label="Citation source search and deep research">
+    <BibliographyStatus
+      :cited="citedKeys"
+      :uncited="uncitedKeys"
+      :missing="missingKeys"
+      @jump="jumpToCitation"
+      @search="citationSearchQuery = $event"
+      @add-stubs="insertBlock(bibliographyStubsForMissingKeys($event))"
+    />
     <header>
       <div>
         <strong>Source Search & Deep Research</strong>
@@ -610,10 +618,28 @@
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue';
+import { computed, inject } from 'vue';
 import { useDocumentsStore } from '../../stores/documents';
+import BibliographyStatus from '../../components/citations/BibliographyStatus.vue';
+import { bibliographyStubsForMissingKeys } from '../../lib/bibliographyManager.js';
 
 const store = useDocumentsStore();
+
+const bibliographyKeys = computed(() =>
+  (active.value?.compile?.bibliography ?? []).map((entry: { key: string }) => entry.key),
+);
+const referencedKeys = computed(() =>
+  [...new Set((active.value?.compile?.semantic?.citation_references ?? []).map((reference: { key: string }) => reference.key))] as string[],
+);
+const citedKeys = computed(() => bibliographyKeys.value.filter((key: string) => referencedKeys.value.includes(key)));
+const uncitedKeys = computed(() => bibliographyKeys.value.filter((key: string) => !referencedKeys.value.includes(key)));
+const missingKeys = computed(() => referencedKeys.value.filter((key: string) => !bibliographyKeys.value.includes(key)));
+function jumpToCitation(key: string) {
+  const reference = (active.value?.compile?.semantic?.citation_references ?? []).find(
+    (candidate: { key: string; line: number }) => candidate.key === key,
+  );
+  if (reference) scrollEditorToLine(reference.line);
+}
 const _ctx = inject('sidebarCtx') as Record<string, any>;
 const {
   active,
@@ -633,6 +659,7 @@ const {
   citationSearchBusy,
   citationSearchProvider,
   citationSearchQuery,
+  scrollEditorToLine,
   citationSearchResults,
   citationSearxngUrl,
   citationSourceBulkBusy,

@@ -21064,7 +21064,7 @@ provide('sidebarCtx', {
   PRESENTATION_THEMES,
   PRESENTATION_TRANSITIONS,
   academicTemplatesByCategory,
-  active,
+  active, scrollEditorToLine,
   activeAgentControlCenter,
   activeClaimSourceMatchByLine,
   activeClaimSourceMatches,

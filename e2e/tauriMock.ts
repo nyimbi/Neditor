@@ -291,7 +291,19 @@ export async function installTauriMock(page: Page): Promise<void> {
               },
             ]
           : [];
-        return { ...EMPTY_COMPILE, bibliography };
+        const citation_references = [...text.matchAll(/\[@([\w:.-]+)/g)].map((match) => ({
+          key: match[1],
+          locator: null,
+          raw: match[0],
+          line: 1,
+          column: 1,
+          end_column: 2,
+        }));
+        return {
+          ...EMPTY_COMPILE,
+          bibliography,
+          semantic: { ...EMPTY_COMPILE.semantic, citation_references },
+        };
       }
       if (cmd === "list_workspace_files") return [];
       if (cmd === "list_preview_themes") return [];

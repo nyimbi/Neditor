@@ -480,6 +480,7 @@ Formatting moves to the `hayagriva` CSL processor. The parsers in `bibliography.
   2. A missing key offers `Search sources`: a DOI-shaped key goes to `lookup_doi` (returns BibTeX), anything else to `search_citation_sources`. Both are explicit clicks. `addStubs` uses `bibliographyStubsForMissingKeys`.
 - **Tests:** `e2e/retrieval.spec.ts`: three groups correct; missing key opens search
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
 
 ### G07.5 Import Zotero CSV and PDF annotations
 - **Milestone:** M5
