@@ -614,6 +614,7 @@ Generated sections already come from `inject_generated_sections` (contents, figu
   3. Every imported memory entry is marked unreviewed unless its author is the local user.
 - **Tests:** `tests/recipes-recipe.test.ts`: untrusted strips; traversal rejected; foreign memory unreviewed
 - **Accept:** `pnpm run test:unit` passes.
+- **Done:** 2026-12-11
 
 ### X09.2 Create from and save recipes
 - **Milestone:** M8
