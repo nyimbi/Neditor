@@ -34,7 +34,7 @@ pub(crate) struct AstSourceRange {
     pub(crate) end_source_line: usize,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct FootnoteEntry {
     pub(crate) number: usize,
     pub(crate) key: String,
@@ -250,6 +250,39 @@ pub(crate) enum DocumentBlock {
         html: String,
         source: Option<AstSourceRange>,
     },
+}
+
+/// Move every footnotes block to the end under a `Notes` heading, keeping
+/// numbers and order.
+pub(crate) fn relocate_endnotes(ast: &mut DocumentAst) {
+    let mut entries = Vec::new();
+    ast.blocks.retain(|block| match block {
+        DocumentBlock::Footnotes {
+            entries: block_entries,
+            ..
+        } => {
+            entries.extend(block_entries.iter().cloned());
+            false
+        }
+        _ => true,
+    });
+    if entries.is_empty() {
+        return;
+    }
+    ast.blocks.push(DocumentBlock::Heading {
+        level: 1,
+        text: "Notes".to_string(),
+        anchor: "notes".to_string(),
+        line: 0,
+        end_line: 0,
+        source: None,
+    });
+    ast.blocks.push(DocumentBlock::Footnotes {
+        line: 0,
+        end_line: 0,
+        entries,
+        source: None,
+    });
 }
 
 pub(crate) fn build_document_ast(markdown: &str) -> DocumentAst {

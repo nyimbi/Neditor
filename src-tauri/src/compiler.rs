@@ -225,6 +225,18 @@ fn compile_inner(
     } else {
         body.clone()
     };
+    let interpolated = if enabled {
+        let export_date = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        crate::fields::expand_fields(
+            &interpolated,
+            &metadata,
+            &export_date,
+            false,
+            &mut diagnostics,
+        )
+    } else {
+        interpolated
+    };
     let headings = extract_headings(&interpolated);
     let bibliography = if enabled {
         collect_bibliography(
@@ -431,6 +443,14 @@ fn compile_inner(
     // above keeps them.
     let export_markdown = crate::embeds::strip_export_markers(&layout_markdown);
     let mut document_ast = build_document_ast(&export_markdown);
+    if metadata
+        .get("layout")
+        .and_then(|layout| layout.get("notes"))
+        .and_then(Value::as_str)
+        == Some("endnotes")
+    {
+        crate::document_ast::relocate_endnotes(&mut document_ast);
+    }
     attach_source_ranges(&mut document_ast, |line, end_line| {
         ast_source_range_for_generated_lines(&source_map, line, end_line)
     });

@@ -581,6 +581,7 @@ Generated sections already come from `inject_generated_sections` (contents, figu
   3. A missing value stays literal and emits `Field has no value: <name>` with fix `addFrontMatter`.
 - **Tests:** `#[cfg(test)]` in `src-tauri/src/fields.rs`: code untouched; missing author diagnostic; endnotes order
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes.
+- **Done:** 2026-12-11
 
 ### X08.3 Preview mail merge
 - **Milestone:** M8

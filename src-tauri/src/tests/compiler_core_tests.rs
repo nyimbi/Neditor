@@ -2002,3 +2002,64 @@ fn a_missing_wiki_target_warns_with_a_fix() {
         .iter()
         .any(|diagnostic| diagnostic.message.contains("code-target")));
 }
+
+#[test]
+fn endnotes_move_footnotes_to_the_end() {
+    let response = compile(CompileRequest {
+        text: "---\ntitle: T\nlayout:\n  notes: endnotes\n---\n# T\n\nBody with a note[^1].\n\nMore body.\n\n[^1]: Note text.\n"
+            .to_string(),
+        file_path: None,
+    });
+    let kinds: Vec<&str> = response
+        .document_ast
+        .blocks
+        .iter()
+        .map(|block| match block {
+            DocumentBlock::Heading { .. } => "heading",
+            DocumentBlock::Footnotes { .. } => "footnotes",
+            _ => "other",
+        })
+        .collect();
+    let count = kinds.len();
+    assert_eq!(&kinds[count - 2..], &["heading", "footnotes"]);
+    assert_eq!(
+        response
+            .document_ast
+            .blocks
+            .iter()
+            .filter(|block| matches!(block, DocumentBlock::Footnotes { .. }))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn footnotes_stay_in_place_by_default() {
+    let response = compile(CompileRequest {
+        text: "# T\n\nBody[^1].\n\n[^1]: Note text.\n".to_string(),
+        file_path: None,
+    });
+    let kinds: Vec<&str> = response
+        .document_ast
+        .blocks
+        .iter()
+        .map(|block| match block {
+            DocumentBlock::Heading { .. } => "heading",
+            DocumentBlock::Footnotes { .. } => "footnotes",
+            _ => "other",
+        })
+        .collect();
+    assert_eq!(kinds.last(), Some(&"footnotes"));
+    assert!(!kinds[..kinds.len() - 1].contains(&"footnotes"));
+}
+
+#[test]
+fn document_fields_expand_in_the_compiled_markdown() {
+    let response = compile(CompileRequest {
+        text: "---\ntitle: Field Title\nauthor: Ada\n---\n# {{title}}\n\nBy {{author}}.\n"
+            .to_string(),
+        file_path: None,
+    });
+    assert!(response.compiled_markdown.contains("# Field Title"));
+    assert!(response.compiled_markdown.contains("By Ada."));
+}

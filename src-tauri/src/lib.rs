@@ -37,6 +37,7 @@ mod embeds;
 mod export;
 mod export_commands;
 mod export_media;
+mod fields;
 mod filesystem;
 mod filesystem_watch;
 mod footnotes;
