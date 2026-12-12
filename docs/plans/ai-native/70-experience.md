@@ -317,6 +317,7 @@ The Tables panel already adds, removes, duplicates, moves and sorts rows and col
   4. `AssetList` has sections `Missing` (click opens the line) and `Unused` (`Move to Trash`). Confirm text: `Move "<name>" to the Trash?`
 - **Tests:** `#[cfg(test)]` in `src-tauri/src/assets.rs`: referenced file not unused; path with `..` refused
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` passes.
+- **Done:** 2026-12-11
 
 ### X04.5 Offer paste conversions
 - **Milestone:** M8

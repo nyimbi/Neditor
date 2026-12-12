@@ -282,6 +282,69 @@ mod tests {
     }
 
     #[test]
+    fn a_referenced_file_is_not_unused() {
+        let dir = TempDir::new().unwrap();
+        std::fs::create_dir_all(dir.path().join("assets")).unwrap();
+        std::fs::write(dir.path().join("assets/used.png"), b"png").unwrap();
+        std::fs::write(dir.path().join("assets/orphan.png"), b"png").unwrap();
+        std::fs::write(
+            dir.path().join("doc.md"),
+            "# Doc\n\n![Used](assets/used.png)\n\n<img src=\"assets/used.png\">\n",
+        )
+        .unwrap();
+        let audit = audit_assets(dir.path().to_string_lossy().to_string()).unwrap();
+        assert!(audit.missing.is_empty(), "{:?}", audit.missing);
+        let unused: Vec<&str> = audit.unused.iter().map(|item| item.path.as_str()).collect();
+        assert_eq!(unused, vec!["assets/orphan.png"]);
+        assert!(audit.unused[0].bytes > 0);
+    }
+
+    #[test]
+    fn a_missing_link_is_listed() {
+        let dir = TempDir::new().unwrap();
+        std::fs::write(
+            dir.path().join("doc.md"),
+            "# Doc\n\n![Gone](assets/gone.png)\n",
+        )
+        .unwrap();
+        let audit = audit_assets(dir.path().to_string_lossy().to_string()).unwrap();
+        assert_eq!(audit.missing.len(), 1);
+        assert_eq!(audit.missing[0].line, 3);
+        assert_eq!(audit.missing[0].link, "assets/gone.png");
+        assert_eq!(audit.missing[0].document, "doc.md");
+    }
+
+    #[test]
+    fn a_parent_path_is_refused_by_trash() {
+        let dir = TempDir::new().unwrap();
+        std::fs::create_dir_all(dir.path().join("assets")).unwrap();
+        std::fs::write(dir.path().join("assets/a.png"), b"png").unwrap();
+        let outside = dir.path().parent().unwrap().join("neditor-trash-test.png");
+        std::fs::write(&outside, b"png").unwrap();
+        let error = trash_asset(
+            dir.path().to_string_lossy().to_string(),
+            "../neditor-trash-test.png".to_string(),
+        )
+        .unwrap_err();
+        assert!(!error.is_empty());
+        assert!(outside.exists(), "nothing outside the workspace is touched");
+        std::fs::remove_file(outside).ok();
+    }
+
+    #[test]
+    fn a_file_outside_assets_is_refused_by_trash() {
+        let dir = TempDir::new().unwrap();
+        std::fs::write(dir.path().join("note.md"), b"text").unwrap();
+        let error = trash_asset(
+            dir.path().to_string_lossy().to_string(),
+            "note.md".to_string(),
+        )
+        .unwrap_err();
+        assert!(error.contains("assets"), "{error}");
+        assert!(dir.path().join("note.md").exists());
+    }
+
+    #[test]
     fn the_fixture_shape_round_trips() {
         let fixture: serde_json::Value =
             serde_json::from_str(include_str!("../../tests/fixtures/ipc/import_asset.json"))
@@ -298,4 +361,214 @@ mod tests {
             fixture["response"]
         );
     }
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MissingAsset {
+    pub document: String,
+    pub line: usize,
+    pub link: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UnusedAsset {
+    pub path: String,
+    pub bytes: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct AssetAudit {
+    pub missing: Vec<MissingAsset>,
+    pub unused: Vec<UnusedAsset>,
+}
+
+fn collect_documents(root: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') || name == "node_modules" || name == "target" {
+            continue;
+        }
+        if path.is_dir() {
+            collect_documents(&path, out);
+        } else if path.extension().and_then(|e| e.to_str()) == Some("md") {
+            out.push(path);
+        }
+    }
+}
+
+/// Root-relative, normalised path from `base` (a directory) and `target`.
+fn normalise(base: &str, target: &str) -> String {
+    let joined = if target.starts_with('/') {
+        target.trim_start_matches('/').to_string()
+    } else {
+        format!("{base}/{target}")
+    };
+    let mut parts: Vec<&str> = Vec::new();
+    for part in joined.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    parts.join("/")
+}
+
+/// Markdown image targets and `<img src>` values on one line.
+fn image_links(line: &str) -> Vec<String> {
+    let mut links = Vec::new();
+    let mut rest = line;
+    while let Some(start) = rest.find("![") {
+        let after = &rest[start + 2..];
+        let Some(close) = after.find("](") else {
+            break;
+        };
+        let target = &after[close + 2..];
+        let Some(end) = target.find(')') else {
+            break;
+        };
+        links.push(
+            target[..end]
+                .trim()
+                .trim_matches(|c| c == '"' || c == '\'')
+                .to_string(),
+        );
+        rest = &target[end..];
+    }
+    let mut rest = line;
+    while let Some(start) = rest.find("<img") {
+        let after = &rest[start..];
+        let Some(end) = after.find('>') else {
+            break;
+        };
+        let tag = &after[..end];
+        if let Some(src) = tag
+            .split("src=\"")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+        {
+            links.push(src.to_string());
+        }
+        rest = &after[end..];
+    }
+    links
+}
+
+fn is_remote(link: &str) -> bool {
+    link.contains("://") || link.starts_with("data:") || link.starts_with('#')
+}
+
+/// Missing image targets and unused files under any `assets/` directory.
+#[tauri::command]
+pub(crate) fn audit_assets(workspace_root: String) -> Result<AssetAudit, String> {
+    let root = PathBuf::from(&workspace_root)
+        .canonicalize()
+        .map_err(|error| format!("Cannot resolve the workspace root: {error}"))?;
+    let mut documents = Vec::new();
+    collect_documents(&root, &mut documents);
+    documents.sort();
+    let mut referenced: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut missing = Vec::new();
+    for document in &documents {
+        let Ok(text) = std::fs::read_to_string(document) else {
+            continue;
+        };
+        let relative = document
+            .strip_prefix(&root)
+            .unwrap_or(document)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let directory = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
+        for (index, line) in text.lines().enumerate() {
+            for link in image_links(line) {
+                if is_remote(&link) {
+                    continue;
+                }
+                let path = normalise(directory, link.split('#').next().unwrap_or(&link));
+                if root.join(&path).exists() {
+                    referenced.insert(path);
+                } else {
+                    missing.push(MissingAsset {
+                        document: relative.clone(),
+                        line: index + 1,
+                        link,
+                    });
+                }
+            }
+        }
+    }
+    let mut unused = Vec::new();
+    let mut assets = Vec::new();
+    collect_assets(&root, &mut assets);
+    assets.sort();
+    for asset in assets {
+        let relative = asset
+            .strip_prefix(&root)
+            .unwrap_or(&asset)
+            .to_string_lossy()
+            .replace('\\', "/");
+        if referenced.contains(&relative) {
+            continue;
+        }
+        let bytes = std::fs::metadata(&asset)
+            .map(|meta| meta.len())
+            .unwrap_or(0);
+        unused.push(UnusedAsset {
+            path: relative,
+            bytes,
+        });
+    }
+    Ok(AssetAudit { missing, unused })
+}
+
+fn collect_assets(root: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') || name == "node_modules" || name == "target" {
+            continue;
+        }
+        if path.is_dir() {
+            collect_assets(&path, out);
+        } else if path
+            .components()
+            .any(|component| component.as_os_str() == "assets")
+        {
+            out.push(path);
+        }
+    }
+}
+
+/// Move a workspace asset to the OS trash.
+#[tauri::command]
+pub(crate) fn trash_asset(workspace_root: String, relative_path: String) -> Result<(), String> {
+    let root = PathBuf::from(&workspace_root)
+        .canonicalize()
+        .map_err(|error| format!("Cannot resolve the workspace root: {error}"))?;
+    let target = root
+        .join(&relative_path)
+        .canonicalize()
+        .map_err(|error| format!("Cannot resolve the asset: {error}"))?;
+    if !target.starts_with(&root) {
+        return Err("The asset is outside the workspace.".to_string());
+    }
+    if !target
+        .components()
+        .any(|component| component.as_os_str() == "assets")
+    {
+        return Err("Only files under an assets directory can be trashed.".to_string());
+    }
+    trash::delete(&target).map_err(|error| error.to_string())
 }

@@ -278,6 +278,8 @@ pub fn run() {
             format::format_profile_save,
             format::format_profile_apply,
             assets::import_asset,
+            assets::audit_assets,
+            assets::trash_asset,
             index_open,
             index_status,
             index_cancel,

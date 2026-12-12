@@ -106,14 +106,48 @@
       <p v-else class="sidebar-hint">Use document sets to keep board packs, proposals, appendices, and review bundles grouped together.</p>
     </section>
   </CollapsibleAdvanced>
+  <AssetList
+    :missing="assetAudit.missing"
+    :unused="assetAudit.unused"
+    :workspace-root="store.workspaceRoot || null"
+    @open="openAsset"
+    @refresh="refreshAssets"
+  />
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue';
+import { inject, onMounted, ref } from 'vue';
+import AssetList from '../../components/assets/AssetList.vue';
+import { auditAssets, type AssetAudit } from '../../lib/ipc/assets.js';
 import { useDocumentsStore } from '../../stores/documents';
 import CollapsibleAdvanced from '../../components/CollapsibleAdvanced.vue';
 
 const store = useDocumentsStore();
+const assetAudit = ref<AssetAudit>({ missing: [], unused: [] });
+async function refreshAssets() {
+  if (!store.workspaceRoot) {
+    assetAudit.value = { missing: [], unused: [] };
+    return;
+  }
+  try {
+    const result = await auditAssets(store.workspaceRoot);
+    assetAudit.value =
+      result && Array.isArray(result.missing) && Array.isArray(result.unused)
+        ? result
+        : { missing: [], unused: [] };
+  } catch {
+    assetAudit.value = { missing: [], unused: [] };
+  }
+}
+function openAsset(document: string, line: number) {
+  const root = store.workspaceRoot ?? '';
+  void store.openPath(`${root}/${document}`).then(() => {
+    if (line > 0) _ctx.scrollEditorToLine?.(line);
+  });
+}
+onMounted(() => {
+  void refreshAssets();
+});
 const _ctx = inject('sidebarCtx') as Record<string, any>;
 const {
   active,
