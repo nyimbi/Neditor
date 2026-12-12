@@ -31,6 +31,7 @@ Unlimited-SVG **only traces**. Given a text description with no image it emits r
   4. `renderMermaid(source, hash): Promise<{svg} | {error}>` uses `mermaid.render("m" + hash.slice(-12), source)`, caches by hash, and the preview replaces the section content. On error show the source and the message.
 - **Tests:** `e2e/mermaid.spec.ts`: sequence diagram renders; a `click` directive with `javascript:` produces no link; syntax error shows the source. `src-tauri/src/tests/transform_tests.rs`: sequence fence yields the placeholder
 - **Accept:** `pnpm run test:e2e` passes; the Mermaid chunk is not loaded for a document without such a fence
+- **Done:** 2026-12-11
 
 ### V01.2 Include Mermaid diagrams in exports
 - **Milestone:** M7

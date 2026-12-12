@@ -12,16 +12,15 @@ pub(crate) fn render_mermaid_svg(
 ) -> String {
     let graph = parse_mermaid_flowchart(body);
     if graph.nodes.is_empty() || graph.edges.is_empty() {
-        let diagnostic = diag(
-            "warning",
-            "Mermaid native preview only supports simple flowchart edges.",
-            None,
-            None,
-            Some("Use flowchart or graph syntax with edges such as A[Start] --> B[End]."),
+        // Anything but a simple flowchart is handed to Mermaid in the
+        // preview: a placeholder section holding the escaped source.
+        let _ = (artifact_diags, diagnostics);
+        let hash = crate::sha256_hex(body.as_bytes());
+        let short: String = hash.chars().take(16).collect();
+        return format!(
+            "<section class=\"transform transform-mermaid\" data-mermaid-hash=\"{short}\"><pre>{}</pre></section>",
+            escape_html(body.trim())
         );
-        artifact_diags.push(diagnostic.clone());
-        diagnostics.push(diagnostic);
-        return "<section class=\"transform transform-mermaid transform-error\">Unsupported Mermaid diagram</section>".to_string();
     }
     let columns = 3usize;
     let node_width = 170usize;

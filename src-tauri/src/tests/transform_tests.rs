@@ -2194,3 +2194,28 @@ fn vega_lite_nominal_and_ordinal_scale_types_accepted_without_error() {
         );
     }
 }
+
+#[test]
+fn a_sequence_fence_yields_a_mermaid_placeholder() {
+    let response = compile(CompileRequest {
+        text: "# T\n\n```mermaid\nsequenceDiagram\n  Alice->>Bob: Hello\n```\n".to_string(),
+        file_path: None,
+    });
+    let mermaid = response
+        .document_ast
+        .blocks
+        .iter()
+        .find_map(|block| match block {
+            DocumentBlock::Transform { name, html, .. } if name == "mermaid" => Some(html),
+            _ => None,
+        })
+        .expect("mermaid transform block");
+    assert!(mermaid.contains("data-mermaid-hash=\""), "{mermaid}");
+    assert!(mermaid.contains("<pre>sequenceDiagram"), "{mermaid}");
+    assert!(mermaid.contains("Alice-&gt;&gt;Bob: Hello"), "{mermaid}");
+    // No warning: Mermaid in the preview handles it.
+    assert!(!response
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message.contains("Mermaid native preview")));
+}

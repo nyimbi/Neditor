@@ -83,6 +83,7 @@
       </ul>
     </section>
     <article
+      ref="previewDocument"
       class="preview-document"
       :class="{ 'print-preview-document': printPreviewEnabled, 'preview-document-stale': store.previewFailed }"
       role="document"
@@ -97,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, watch, type ComputedRef, type CSSProperties, type Ref } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, watch, type ComputedRef, type CSSProperties, type Ref } from 'vue'
 import { useDocumentsStore } from '../stores/documents'
 import { sanitizePreview } from '../composables/sanitizePreview'
 
@@ -127,6 +128,39 @@ const ctx = inject<PreviewPaneCtx>('previewPaneCtx')!
 const registerPaneEl = inject<(el: HTMLElement | null) => void>('registerPreviewPaneEl')
 
 const sanitizedPreviewHtml = computed(() => sanitizePreview(ctx.previewHtmlWithDiagnostics.value))
+
+const previewDocument = ref<HTMLElement | null>(null)
+
+function escapeText(text: string): string {
+  const element = document.createElement('div')
+  element.textContent = text
+  return element.innerHTML
+}
+
+/** Render Mermaid placeholders; the Mermaid chunk loads only when needed. */
+async function renderMermaidSections(): Promise<void> {
+  await nextTick()
+  const host = previewDocument.value
+  if (!host) return
+  const sections = host.querySelectorAll<HTMLElement>('section.transform-mermaid[data-mermaid-hash]')
+  for (const section of sections) {
+    if (section.dataset.mermaidRendered) continue
+    const hash = section.dataset.mermaidHash ?? ''
+    const source = section.querySelector('pre')?.textContent ?? ''
+    if (!hash || !source) continue
+    const { renderMermaid } = await import('../composables/useMermaid')
+    const result = await renderMermaid(source, hash)
+    if (result.svg) {
+      section.innerHTML = result.svg
+      section.dataset.mermaidRendered = 'true'
+    } else if (result.error) {
+      section.dataset.mermaidRendered = 'error'
+      section.innerHTML = `<pre class="mermaid-source">${escapeText(source)}</pre><p class="mermaid-error">${escapeText(result.error)}</p>`
+    }
+  }
+}
+
+watch(sanitizedPreviewHtml, renderMermaidSections)
 
 interface StyleFormat {
   font?: string

@@ -300,8 +300,17 @@ export async function installTauriMock(page: Page): Promise<void> {
           column: 1,
           end_column: 2,
         }));
+        const mermaid = /```mermaid\n([\s\S]*?)```/.exec(text);
+        const mermaidHtml = mermaid
+          ? `<section class="transform transform-mermaid" data-mermaid-hash="abcdef1234567890"><pre>${mermaid[1]
+              .trim()
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")}</pre></section>`
+          : "";
         return {
           ...EMPTY_COMPILE,
+          html: mermaidHtml,
           bibliography,
           semantic: { ...EMPTY_COMPILE.semantic, citation_references },
         };
