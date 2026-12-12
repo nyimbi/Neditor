@@ -496,3 +496,4 @@ Formatting moves to the `hayagriva` CSL processor. The parsers in `bibliography.
   3. `annotationsToNote(input, meta)`: accepts a JSON array of `{text|annotationText, comment|annotationComment, page|annotationPageLabel}`, or Markdown block quotes each optionally followed by `(p. N)`. Output `sources/<slug>.annotations.md` with front matter `source`, `path`, `importedAt`, and one `## p. N` section per page, so each chunk carries its page.
 - **Tests:** `tests/citations-import.test.ts`: quoted commas and newlines in CSV; type mapping; id collision; both annotation forms
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11

@@ -301,7 +301,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | G07.2 | Render with CSL styles (done) | G07.1 |
 | G07.3 | Add the citation picker (done) | F06, F04, G07.2, G05.2 |
 | G07.4 | Show cited, uncited and missing entries (done) | G07.3 |
-| G07.5 | Import Zotero CSV and PDF annotations | G07.4, G03.1 |
+| G07.5 | Import Zotero CSV and PDF annotations (done) | G07.4, G03.1 |
 | I02.4 | Add the grounding selector to the inline bar | I05.1, G06.4 |
 | L06.1 | Embed text with per-model templates (done) | L08.2, L04.2 |
 | G03.4 | Embed pending chunks (done) | G03.2, L06.1, L08 |

@@ -31,6 +31,9 @@
   <section class="reference-manager" aria-label="Citation manager">
     <div class="reference-actions">
       <button type="button" @click="insertBlock(bibliographySnippet)">Insert bibliography marker</button>
+      <button type="button" @click="importBibliographyFile">Import bibliography file</button>
+      <button type="button" @click="importAnnotationsFile">Import annotations</button>
+      <p v-if="importStatus" class="sidebar-hint">{{ importStatus }}</p>
       <button type="button" @click="insertBlock(bibliographyTemplateSnippet)">Insert BibTeX template</button>
       <button type="button" :disabled="!missingCitationKeys.length" @click="insertMissingCitationStubs">Insert missing key stubs</button>
     </div>
@@ -618,7 +621,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue';
+import { computed, inject, ref } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
+import { open as openDialog } from '@tauri-apps/plugin-dialog';
+import { annotationsToNote, annotationNotePath } from '../../lib/citations/annotations.js';
+import { upsertFrontMatterField } from '../../lib/frontMatter.js';
 import { useDocumentsStore } from '../../stores/documents';
 import BibliographyStatus from '../../components/citations/BibliographyStatus.vue';
 import { bibliographyStubsForMissingKeys } from '../../lib/bibliographyManager.js';
@@ -634,6 +641,71 @@ const referencedKeys = computed(() =>
 const citedKeys = computed(() => bibliographyKeys.value.filter((key: string) => referencedKeys.value.includes(key)));
 const uncitedKeys = computed(() => bibliographyKeys.value.filter((key: string) => !referencedKeys.value.includes(key)));
 const missingKeys = computed(() => referencedKeys.value.filter((key: string) => !bibliographyKeys.value.includes(key)));
+const importStatus = ref('');
+
+function documentDirectory(): string {
+  const path = store.activeDocument?.path ?? '';
+  const index = path.lastIndexOf('/');
+  return index < 0 ? '' : path.slice(0, index);
+}
+
+function importError(error: unknown): string {
+  return String((error as { message?: string })?.message ?? error);
+}
+
+/** Copy a bibliography file beside the document and add it to front matter. */
+async function importBibliographyFile() {
+  const selected = await openDialog({ multiple: false, title: 'Import bibliography' });
+  if (!selected || Array.isArray(selected)) return;
+  try {
+    const file = await invoke<{ text: string }>('read_file', { path: selected, workspaceRoot: null });
+    const name = selected.split('/').pop() ?? 'references.bib';
+    const relative = `sources/${name}`;
+    await invoke('save_file_as', {
+      request: {
+        path: `${documentDirectory()}/${relative}`,
+        text: file.text,
+        workspace_root: null,
+        expected_hash: null,
+      },
+    });
+    const text = store.activeDocument?.text ?? '';
+    store.updateText(store.activeId, upsertFrontMatterField(text, 'bibliography', relative));
+    importStatus.value = `Imported ${relative}.`;
+  } catch (error) {
+    importStatus.value = `Import failed: ${importError(error)}`;
+  }
+}
+
+/** Write annotations as a sources note with one section per page. */
+async function importAnnotationsFile() {
+  const selected = await openDialog({ multiple: false, title: 'Import annotations' });
+  if (!selected || Array.isArray(selected)) return;
+  try {
+    const file = await invoke<{ text: string }>('read_file', { path: selected, workspaceRoot: null });
+    const base = (selected.split('/').pop() ?? 'annotations').replace(/\.[^.]+$/, '');
+    const slug =
+      base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'annotations';
+    const note = annotationsToNote(file.text, {
+      source: base,
+      path: selected,
+      importedAt: new Date().toISOString(),
+    });
+    const relative = annotationNotePath(slug);
+    await invoke('save_file_as', {
+      request: {
+        path: `${documentDirectory()}/${relative}`,
+        text: note,
+        workspace_root: null,
+        expected_hash: null,
+      },
+    });
+    importStatus.value = `Wrote ${relative}.`;
+  } catch (error) {
+    importStatus.value = `Import failed: ${importError(error)}`;
+  }
+}
+
 function jumpToCitation(key: string) {
   const reference = (active.value?.compile?.semantic?.citation_references ?? []).find(
     (candidate: { key: string; line: number }) => candidate.key === key,
