@@ -5,6 +5,8 @@ import { useDocumentsStore } from "../stores/documents";
 import type { DocumentDiagnostic, OpenDocument } from "../types";
 
 interface CommandPaletteCommand extends CommandPaletteSearchable {
+  /** Registry id, for recents. */
+  id?: string;
   run: () => unknown;
 }
 
@@ -47,6 +49,7 @@ export function usePaletteCommands(deps: PaletteCommandDependencies): ComputedRe
   const store = useDocumentsStore();
   return computed<CommandPaletteCommand[]>(() => [
     ...listCommands().filter((command) => !command.slash).map((command) => ({
+      id: command.id,
       name: command.title,
       group: command.category,
       description: command.description,

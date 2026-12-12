@@ -1835,10 +1835,10 @@ export function useAppCommands(deps: AppCommandDependencies): void {
     ...slashCommands.map((entry) =>
       registerCommand(
         defineCommand({
-          id: `slash.${entry.id}`,
+          id: `insert.${entry.id}`,
           title: entry.name,
           category: "Insert",
-          keywords: [entry.description],
+          keywords: [entry.description, "slash"],
           slash: { name: entry.name, description: entry.description, icon: entry.icon, markdown: entry.markdown },
           run: entry.run ?? (() => deps.insertMarkdownAtCursor(entry.markdown ?? "")),
         }),

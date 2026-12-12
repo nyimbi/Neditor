@@ -14096,7 +14096,7 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
     }),
     EditorView.domEventHandlers({
       keydown: (event, view) => {
-        if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && store.uiMode === 'writer') {
+        if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
           const sel = view.state.selection.main;
           const line = view.state.doc.lineAt(sel.head);
           const textBefore = view.state.sliceDoc(line.from, sel.head);
@@ -20186,7 +20186,7 @@ function insertMarkdownAtCursor(text: string): void {
 interface SlashCmd { id: string; name: string; desc: string; icon: string; markdown: string | null; }
 
 const SLASH_CMDS: SlashCmd[] = listCommands().flatMap((command) =>
-  command.slash
+  command.slash && command.keywords.includes("slash")
     ? [{ id: command.id, name: command.slash.name, desc: command.slash.description, icon: command.slash.icon, markdown: command.slash.markdown ?? null }]
     : [],
 );

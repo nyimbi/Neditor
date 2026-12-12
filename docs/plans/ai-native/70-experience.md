@@ -188,6 +188,9 @@ The store now owns `rails` and a `sidebar` getter/setter compatibility accessor 
   4. `/` at the start of an empty line opens the picker in all three modes (today only `writer`).
 - **Tests:** `tests/commands-recent.test.ts`: cap and move to front; `e2e/create.spec.ts` stays green
 - **Accept:** `pnpm run test:unit && pnpm run test:e2e` pass.
+- **Done:** 2026-12-11
+
+`e2e/create.spec.ts` does not exist yet (X02.3 creates it), so only the unit tests run for this task. The recent list is in local storage `neditor.recentCommands`; the slash picker lists registry commands whose keywords include `slash` (snippet entries are registered as `insert.<id>`), and `/` opens the picker in every mode.
 
 ## X03 Find and replace
 

@@ -22,20 +22,57 @@
         @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="emit('agent-instruction')"
       />
-      <button
-        v-for="command in filteredCommands"
-        :key="command.name"
-        class="command-row"
-        type="button"
-        :aria-label="`${command.name} ${command.group}`"
-        @click="emit('run-command', command.run)"
-      >
-        <span class="command-row-main">
-          <strong>{{ command.name }}</strong>
-          <small v-if="command.description">{{ command.description }}</small>
-        </span>
-        <span>{{ command.group }}</span>
-      </button>
+      <template v-if="query">
+        <button
+          v-for="command in filteredCommands"
+          :key="command.name"
+          class="command-row"
+          type="button"
+          :aria-label="`${command.name} ${command.group}`"
+          @click="runCommand(command)"
+        >
+          <span class="command-row-main">
+            <strong>{{ command.name }}</strong>
+            <small v-if="command.description">{{ command.description }}</small>
+          </span>
+          <span>{{ command.group }}</span>
+        </button>
+      </template>
+      <template v-else>
+        <section v-if="recentCommands.length" class="command-group" aria-label="Recent commands">
+          <h3 class="command-group-title">Recent</h3>
+          <button
+            v-for="command in recentCommands"
+            :key="`recent-${command.name}`"
+            class="command-row"
+            type="button"
+            @click="runCommand(command)"
+          >
+            <span class="command-row-main"><strong>{{ command.name }}</strong></span>
+            <span>{{ command.group }}</span>
+          </button>
+        </section>
+        <section
+          v-for="group in groupedCommands"
+          :key="group.group"
+          class="command-group"
+          :aria-label="`${group.group} commands`"
+        >
+          <h3 class="command-group-title">{{ group.group }}</h3>
+          <button
+            v-for="command in group.rows"
+            :key="command.name"
+            class="command-row"
+            type="button"
+            @click="runCommand(command)"
+          >
+            <span class="command-row-main">
+              <strong>{{ command.name }}</strong>
+              <small v-if="command.description">{{ command.description }}</small>
+            </span>
+          </button>
+        </section>
+      </template>
       <section v-if="commandAgentInstructionAvailable" class="command-agent-route" aria-label="AI command route">
         <div>
           <strong>Generate with AI agent</strong>
@@ -79,9 +116,12 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useDocumentsStore } from "../stores/documents";
 import { commandSearchText, type CommandPaletteSearchable } from "../lib/commandPalette";
+import { loadRecent, pushRecent, saveRecent } from "../lib/commands/recent.js";
 import { buildAgenticWorkflowPlan } from "../lib/agenticWorkflows";
 
 interface CommandPaletteCommand extends CommandPaletteSearchable {
+  /** Registry id, for recents. */
+  id?: string;
   run: () => unknown;
 }
 
@@ -110,11 +150,37 @@ const store = useDocumentsStore();
 const dialogEl = ref<HTMLElement | null>(null);
 let returnFocusEl: HTMLElement | null = null;
 
+const query = computed(() => props.modelValue.trim().toLowerCase());
+
 const filteredCommands = computed(() => {
-  const query = props.modelValue.trim().toLowerCase();
-  if (!query) return props.commands;
-  return props.commands.filter((command) => commandSearchText(command).includes(query));
+  if (!query.value) return props.commands;
+  return props.commands.filter((command) => commandSearchText(command).includes(query.value));
 });
+
+const recentIds = ref<string[]>(loadRecent());
+
+const recentCommands = computed(() =>
+  recentIds.value
+    .map((id) => props.commands.find((command) => command.id === id))
+    .filter((command): command is CommandPaletteCommand => Boolean(command)),
+);
+
+const groupedCommands = computed(() => {
+  const groups = new Map<string, CommandPaletteCommand[]>();
+  for (const command of props.commands) {
+    const key = command.group ?? "Other";
+    groups.set(key, [...(groups.get(key) ?? []), command]);
+  }
+  return [...groups.entries()].map(([group, rows]) => ({ group, rows }));
+});
+
+function runCommand(command: CommandPaletteCommand) {
+  if (command.id) {
+    recentIds.value = pushRecent(recentIds.value, command.id);
+    saveRecent(recentIds.value);
+  }
+  emit("run-command", command.run);
+}
 
 const commandAgentInstructionAvailable = computed(() => {
   const query = props.modelValue.trim();

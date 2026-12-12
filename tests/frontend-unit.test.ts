@@ -9453,7 +9453,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes("insertDocumentLayoutPreset"));
   ok(app.includes("stripMarkdownFencedBlocks"));
   ok(app.includes("interface CommandPaletteCommand"));
-  ok(app.includes("commandSearchText(command).includes(query)"));
+  ok(readFileSync("src/components/CommandPalette.vue", "utf8").includes("commandSearchText(command).includes(query.value)"));
   ok(app.includes("document.compile?.semantic.title"));
   ok(app.includes("include graph included file nested document"));
   ok(app.includes('aria-label="Include document builder"'));
