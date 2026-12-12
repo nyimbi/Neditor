@@ -59,6 +59,9 @@ pub(crate) struct ShareRequest {
     pub(crate) expected: Option<Vec<String>>,
     #[serde(default)]
     pub(crate) options: ShareOptions,
+    /// Review threads, as the review sidecar stores them.
+    #[serde(default)]
+    pub(crate) threads: Vec<Value>,
 }
 
 #[derive(Debug, Serialize)]
@@ -189,6 +192,10 @@ pub(crate) fn share_build_packet(request: ShareRequest) -> Result<ShareResult, I
                 render_full_html(&response, &options).into_bytes(),
             );
         }
+    }
+    if request.options.comments() != "none" {
+        let review = crate::share_review::render_review_html(&response, &request.threads);
+        artifacts.insert("review.html".to_string(), review.into_bytes());
     }
     if request.options.source {
         let redacted =
@@ -356,6 +363,7 @@ mod tests {
             dry_run: false,
             expected: None,
             options,
+            threads: Vec::new(),
         }
     }
 

@@ -317,7 +317,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | Task | Title | After |
 | --- | --- | --- |
 | S02.1 | Build a deterministic packet with a dry run (done) | S01.2, C02 |
-| S02.2 | Render the read-only review page | S02.1, C02 |
+| S02.2 | Render the read-only review page (done) | S02.1, C02 |
 | S02.3 | Add the share preview dialog and canary entry | S02.2, S01.3, F06 |
 | S04.1 | Store releases as protected snapshots (done) | S01.1 |
 | S04.2 | Compare by block, then by character (done) | I04.1 |

@@ -167,6 +167,9 @@ A packet is a zip built from an include list: only files named by the options en
   4. Add `review.html` to the packet when `comments` is not `none`.
 - **Tests:** `#[cfg(test)]` in `share_review.rs`: script in a comment is escaped; redacted thread absent; no `http` resource reference
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked share` passes
+- **Done:** 2026-12-11
+
+`render_review_html` produces one self-contained page (no script), strips the forbidden tags and every remote `src`/`href`, escapes comment text, orders threads by `data-source-line`, and drops threads inside a redaction. Local file images are not inlined (only existing `data:` URIs survive) because the renderer has no workspace root. `review.html` joins the packet when `comments` is not `none`; threads arrive on `ShareRequest.threads`.
 
 ### S02.3 Add the share preview dialog and canary entry
 - **Milestone:** M6

@@ -78,6 +78,7 @@ mod rfp_import;
 mod rich_blocks;
 mod search;
 mod share;
+mod share_review;
 mod snapshot;
 mod snapshot_metadata;
 mod snapshot_storage;
