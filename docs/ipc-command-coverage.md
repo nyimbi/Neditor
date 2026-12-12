@@ -147,6 +147,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `reject_suggestion` | `src-tauri/src/track_changes.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `resolve_block_reference` | `src-tauri/src/block_refs.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `run_mail_merge` | `src-tauri/src/mail_merge.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
+| `preview_mail_merge` | `src-tauri/src/mail_merge.rs` | `mail_merge::tests::the_preview_lists_unresolved_and_duplicates` |
 | `search_workspace` | `src-tauri/src/search.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `copy_export_as_html` | `src-tauri/src/clipboard_export.rs` | `clipboard_export::tests::html_pipeline_produces_non_empty_output`; `clipboard_export::tests::html_to_plain_text_strips_tags` |
 | `copy_export_as_rich_text` | `src-tauri/src/clipboard_export.rs` | `clipboard_export::tests::rtf_contains_heading_markup`; `clipboard_export::tests::rtf_covers_bold_italic_code`; `clipboard_export::tests::rtf_covers_lists`; `clipboard_export::tests::rtf_covers_hr_and_blockquote` |

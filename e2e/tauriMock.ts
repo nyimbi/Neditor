@@ -267,6 +267,18 @@ export async function installTauriMock(page: Page): Promise<void> {
         setFile(path, request.text);
         return readMockFile(path);
       }
+      if (cmd === "preview_mail_merge") {
+        return {
+          total: 2,
+          records: [
+            { filename: "Ada", text: "Hello Ada." },
+            { filename: "Bob", text: "Hello Bob." },
+          ],
+          unresolved: [],
+          duplicates: [],
+        };
+      }
+      if (cmd === "run_mail_merge") return { generated: 2, outputPaths: [], errors: [] };
       if (cmd === "format_profile_apply") {
         const { slug, documentPath } = args as { slug: string; documentPath: string };
         const path = normalizePath(documentPath);

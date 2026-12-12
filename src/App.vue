@@ -1143,6 +1143,13 @@
 
     <AgentWorkspace />
 
+    <MailMergeDialog
+      v-if="mailMergeOpen"
+      :template-path="active.path"
+      :workspace-root="store.workspaceRoot || null"
+      @close="mailMergeOpen = false"
+    />
+
     <CompareView
       v-if="versionCompareOpen"
       :left="versionCompareLeft"
@@ -1736,6 +1743,8 @@ import EditorPane from "./components/EditorPane.vue";
 import InlineAiHost from "./components/ai/InlineAiHost.vue";
 import CitationPicker from "./components/citations/CitationPicker.vue";
 import CompareView from "./components/share/CompareView.vue";
+import MailMergeDialog from "./components/merge/MailMergeDialog.vue";
+import { registerMergeCommands } from "./lib/merge/commands";
 import StyleInspector from "./components/StyleInspector.vue";
 import { registerFormatCommands } from "./lib/format/commands";
 import { useCompare } from "./composables/useCompare";
@@ -2576,6 +2585,7 @@ declare global {
       setAiInline(enabled: boolean): Promise<void>;
       setAiGhostText(enabled: boolean): Promise<void>;
       openCompare(): Promise<void>;
+      openMailMerge(): Promise<void>;
       openStyleInspector(): Promise<void>;
       selectConfigurationSection(sectionId: string): Promise<void>;
       state(): {
@@ -2701,6 +2711,11 @@ const {
   createRelease: versionCompareCreateRelease,
 } = useCompare();
 const styleInspectorOpen = ref(false);
+const mailMergeOpen = ref(false);
+const disposeMergeCommand = registerMergeCommands(() => {
+  mailMergeOpen.value = true;
+});
+if (getCurrentScope()) onScopeDispose(disposeMergeCommand);
 const formatProfile = computed(() => active.value.compile?.format ?? null);
 const formatMetadata = computed(
   () => (active.value.compile?.metadata ?? {}) as Record<string, unknown>,
@@ -3014,6 +3029,7 @@ import { WORKFLOW_PRESETS, presetById, type WorkflowPreset } from "./lib/workflo
 import { academicTemplatesByCategory } from "./lib/academicTemplates.js";
 import { BUILTIN_STYLE_RULES, runStyleGuide, mergeStyleGuideRules, type StyleGuideFinding } from "./lib/styleGuide.js";
 import { equationEditorTemplates } from "./lib/equationTemplates";
+import { speechTextChunks } from "./lib/textFormat";
 import { figureCropPositionGrid, figureCropPositionPoints, figureCropPositions, type FigureCropPosition } from "./lib/figureCropPositions";
 import { agentPlaybookFocusOptions, agentPlaybookTargetOptions, documentMapFilterOptions } from "./lib/appOptionLists";
 import type { DocumentMapFilter } from "./types";
@@ -7876,23 +7892,6 @@ function speakWithBrowserSpeech(text: string) {
   speakNext();
 }
 
-function speechTextChunks(text: string, maxChars = 3200) {
-  const sentences = text.match(/[^.!?]+[.!?]+|\S[\s\S]*$/g) || [text];
-  const chunks: string[] = [];
-  let current = "";
-  for (const sentence of sentences) {
-    const next = [current, sentence.trim()].filter(Boolean).join(" ");
-    if (next.length > maxChars && current) {
-      chunks.push(current);
-      current = sentence.trim();
-    } else {
-      current = next;
-    }
-  }
-  if (current) chunks.push(current);
-  return chunks.length ? chunks : [text];
-}
-
 async function stopReadingAloud() {
   if (typeof window !== "undefined") window.speechSynthesis?.cancel();
   await invoke<NativeTtsResponse>("stop_text_aloud").catch(() => null);
@@ -10629,6 +10628,7 @@ function installE2eAppHooks() {
     setAiInline: async (enabled: boolean) => { store.ai = { ...store.ai, inline: enabled }; await nextTick(); },
     setAiGhostText: async (enabled: boolean) => { store.ai = { ...store.ai, ghostText: enabled }; await nextTick(); },
     openCompare: async () => { await versionCompareShow(); await nextTick(); },
+    openMailMerge: async () => { mailMergeOpen.value = true; await nextTick(); },
     openStyleInspector: async () => { styleInspectorOpen.value = true; await nextTick(); },
     openAiPaste: async () => {
       openAiPaste();

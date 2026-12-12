@@ -587,6 +587,7 @@ Generated sections already come from `inject_generated_sections` (contents, figu
   4. `export.mailMerge` opens the dialog: `Data file (CSV, TSV or JSON)`, `Output folder`, `File name column`, `Preview`, then `Create <n> files`, disabled until previewed. Unresolved text: `No column for: a, b`.
 - **Tests:** `#[cfg(test)]` in `src-tauri/src/mail_merge.rs`: multi-line field; duplicate name; unresolved list. `e2e/mail-merge.spec.ts`: create disabled before preview
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked` and `pnpm run test:e2e` pass.
+- **Done:** 2026-12-11
 
 ## X09 Recipes
 

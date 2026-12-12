@@ -175,7 +175,7 @@ use google_auth::{
 };
 use link_graph::build_workspace_link_graph;
 use local_agents::{import_local_agent_response, prepare_local_agent_handoff};
-use mail_merge::run_mail_merge;
+use mail_merge::{preview_mail_merge, run_mail_merge};
 use pandoc_import::import_document;
 use preview_themes::{
     list_preview_themes, open_user_themes_dir, read_preview_theme_css, unwatch_preview_theme,
@@ -382,6 +382,7 @@ pub fn run() {
             lookup_doi,
             import_document,
             run_mail_merge,
+            preview_mail_merge,
             fire_webhook,
             record_audit_event,
             read_audit_log,

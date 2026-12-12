@@ -419,7 +419,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | X07.5 | Draw the document map | F04, C05, X01.2 |
 | X08.1 | Number captions and complete references | F04, P07 |
 | X08.2 | Add endnotes and fields | P06, P07 |
-| X08.3 | Preview mail merge | F06 |
+| X08.3 | Preview mail merge (done) | F06 |
 | X09.1 | Define the recipe format | C07, P06, S05 |
 | X09.2 | Create from and save recipes | X09.1, X02.1 |
 
