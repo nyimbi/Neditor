@@ -362,6 +362,7 @@ P07 adds `fix: { id, args }` to `DocumentDiagnostic`. This group fixes the contr
   2. `computeFix(doc: string, fix, input?: string): FixResult`, one function per id in the table. Return `stale` when the line no longer holds the expected construct. Unknown ids return `stale`.
 - **Tests:** `tests/diagnostics-fixes.test.ts`: one case per id; shifted line is stale; front matter created when absent
 - **Accept:** `pnpm run test:unit` passes.
+- **Done:** 2026-12-11
 
 ### X05.2 Apply fixes from Issues and preview
 - **Milestone:** M8

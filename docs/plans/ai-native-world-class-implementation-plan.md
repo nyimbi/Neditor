@@ -406,7 +406,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | X04.3 | Handle image drop and paste | X04.2, F04 |
 | X04.4 | List missing and unused assets | X04.3, X01.2 |
 | X04.5 | Offer paste conversions | X04.1, F04 |
-| X05.1 | Compute fix edits | P07, F04 |
+| X05.1 | Compute fix edits (done) | P07, F04 |
 | X05.2 | Apply fixes from Issues and preview | X05.1, F05, X01.2 |
 | X06.1 | Add reading mode | F05, X01.3 |
 | X06.2 | Show hover cards | X06.1 |
