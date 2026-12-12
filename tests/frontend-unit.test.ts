@@ -10753,7 +10753,7 @@ test("workbench command bar exposes icon display controls and workflow groups", 
   ok(app.includes("focusDocumentMapBlockers"));
   ok(app.includes("goToDocumentMapItem"));
   ok(app.includes("documentMapKindLabel"));
-  ok(app.includes("References and includes"));
+  ok(readFileSync("src/lib/appOptionLists.ts", "utf8").includes("References and includes"));
   ok(app.includes("bibliographyItems"));
   ok(app.includes("glossaryItems"));
   ok(app.includes("indexItems"));

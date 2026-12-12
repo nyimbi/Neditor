@@ -239,3 +239,42 @@ fn docx_a5_landscape_dimensions_are_swapped() {
     assert!(section.contains(r#"w:w="11906""#), "{section}");
     assert!(section.contains(r#"w:h="8391""#), "{section}");
 }
+
+#[test]
+fn the_profile_commands_round_trip() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let doc = dir.path().join("doc.md");
+    fs::write(
+        &doc,
+        "---\nformat:\n  page:\n    size: A5\n---\n# T\n\nBody.\n",
+    )
+    .unwrap();
+    let saved = crate::format::format_profile_save(
+        Some(path_to_string(dir.path())),
+        "client".to_string(),
+        path_to_string(&doc),
+    )
+    .unwrap();
+    assert!(saved.ends_with("client.json"));
+    let stored: Value = serde_json::from_str(&fs::read_to_string(&saved).unwrap()).unwrap();
+    assert_eq!(stored["page"]["size"], "A5");
+
+    crate::format::format_profile_apply("client".to_string(), path_to_string(&doc)).unwrap();
+    let text = fs::read_to_string(&doc).unwrap();
+    assert!(text.contains("formatProfile: client"), "{text}");
+    assert!(text.contains("Body."), "the body is untouched");
+}
+
+#[test]
+fn a_bad_profile_slug_is_rejected() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let doc = dir.path().join("doc.md");
+    fs::write(&doc, "# T").unwrap();
+    assert!(
+        crate::format::format_profile_apply("../escape".to_string(), path_to_string(&doc)).is_err()
+    );
+    assert!(
+        crate::format::format_profile_save(None, "Bad Slug".to_string(), path_to_string(&doc))
+            .is_err()
+    );
+}

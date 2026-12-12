@@ -20949,94 +20949,6 @@ fn support_bundle_help_text() -> String {
 // ── Format profiles ─────────────────────────────────────────────────────────
 
 /// Byte range of the YAML between the `---` delimiters.
-fn front_matter_range(text: &str) -> Option<std::ops::Range<usize>> {
-    let first_end = text.find('\n')?;
-    if text[..first_end].trim_end() != "---" {
-        return None;
-    }
-    let mut offset = first_end + 1;
-    for line in text[offset..].split_inclusive('\n') {
-        let trimmed = line.trim_end_matches(['\r', '\n']);
-        if trimmed == "---" || trimmed == "..." {
-            return Some(first_end + 1..offset);
-        }
-        offset += line.len();
-    }
-    None
-}
-
-fn front_matter_metadata(text: &str) -> Value {
-    front_matter_range(text)
-        .and_then(|range| serde_yaml::from_str::<Value>(&text[range]).ok())
-        .unwrap_or_else(|| json!({}))
-}
-
-/// Set one front matter key, leaving the body byte identical (CRLF kept).
-fn set_front_matter_key(text: &str, key: &str, value: &str) -> String {
-    let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
-    let Some(range) = front_matter_range(text) else {
-        return format!("---{newline}{key}: {value}{newline}---{newline}{text}");
-    };
-    let mut lines: Vec<String> = text[range.clone()]
-        .split_inclusive('\n')
-        .map(str::to_string)
-        .collect();
-    let mut replaced = false;
-    for line in &mut lines {
-        if line.split(':').next().unwrap_or("").trim() != key {
-            continue;
-        }
-        let ending = if line.ends_with("\r\n") {
-            "\r\n"
-        } else if line.ends_with('\n') {
-            "\n"
-        } else {
-            ""
-        };
-        *line = format!("{key}: {value}{ending}");
-        replaced = true;
-        break;
-    }
-    if !replaced {
-        let insert_at = lines
-            .iter()
-            .rposition(|line| !line.trim().is_empty())
-            .map(|index| index + 1)
-            .unwrap_or(0);
-        lines.insert(insert_at, format!("{key}: {value}{newline}"));
-    }
-    let mut out = String::with_capacity(text.len());
-    out.push_str(&text[..range.start]);
-    out.extend(lines);
-    out.push_str(&text[range.end..]);
-    out
-}
-
-fn format_profiles_dir(workspace: Option<&Path>) -> PathBuf {
-    workspace
-        .map(|workspace| workspace.join(".neditor").join("profiles"))
-        .unwrap_or_else(|| PathBuf::from(".neditor").join("profiles"))
-}
-
-fn resolved_profile_json(
-    source: &Path,
-    workspace: Option<&Path>,
-) -> Result<(String, String), String> {
-    let text = fs::read_to_string(source).map_err(|error| error.to_string())?;
-    let metadata = front_matter_metadata(&text);
-    let workspace_root = workspace
-        .map(Path::to_path_buf)
-        .or_else(|| source.parent().map(Path::to_path_buf));
-    let mut diagnostics = Vec::new();
-    let profile =
-        crate::format::resolve_format(&metadata, None, workspace_root.as_deref(), &mut diagnostics);
-    let value = serde_json::to_value(&profile).map_err(|error| error.to_string())?;
-    Ok((
-        text,
-        serde_json::to_string(&value).map_err(|error| error.to_string())?,
-    ))
-}
-
 fn run_format_profiles_command(args: &[String]) -> Result<CliOutcome, String> {
     let mut workspace: Option<PathBuf> = None;
     let mut json_output = false;
@@ -21088,8 +21000,8 @@ fn run_format_profiles_command(args: &[String]) -> Result<CliOutcome, String> {
 
     if let Some(slug) = save {
         let source = from.ok_or("--save requires --from FILE.md")?;
-        let (_text, profile) = resolved_profile_json(&source, workspace.as_deref())?;
-        let dir = format_profiles_dir(workspace.as_deref());
+        let (_text, profile) = crate::format::resolved_profile_json(&source, workspace.as_deref())?;
+        let dir = crate::format::format_profiles_dir(workspace.as_deref());
         fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
         fs::write(dir.join(format!("{slug}.json")), format!("{profile}\n"))
             .map_err(|error| error.to_string())?;
@@ -21101,8 +21013,11 @@ fn run_format_profiles_command(args: &[String]) -> Result<CliOutcome, String> {
     if let Some(slug) = apply {
         let target = document.ok_or("--apply requires --document FILE.md")?;
         let text = fs::read_to_string(&target).map_err(|error| error.to_string())?;
-        fs::write(&target, set_front_matter_key(&text, "formatProfile", &slug))
-            .map_err(|error| error.to_string())?;
+        fs::write(
+            &target,
+            crate::format::set_front_matter_key(&text, "formatProfile", &slug),
+        )
+        .map_err(|error| error.to_string())?;
         return Ok(CliOutcome {
             message: format!("Applied format profile {slug}."),
             exit_code: 0,
@@ -21110,17 +21025,20 @@ fn run_format_profiles_command(args: &[String]) -> Result<CliOutcome, String> {
     }
     if let Some(source) = copy {
         let target = document.ok_or("--copy requires --document FILE.md")?;
-        let (_text, profile) = resolved_profile_json(&source, workspace.as_deref())?;
+        let (_text, profile) = crate::format::resolved_profile_json(&source, workspace.as_deref())?;
         let text = fs::read_to_string(&target).map_err(|error| error.to_string())?;
-        fs::write(&target, set_front_matter_key(&text, "format", &profile))
-            .map_err(|error| error.to_string())?;
+        fs::write(
+            &target,
+            crate::format::set_front_matter_key(&text, "format", &profile),
+        )
+        .map_err(|error| error.to_string())?;
         return Ok(CliOutcome {
             message: "Copied the resolved format profile.".to_string(),
             exit_code: 0,
         });
     }
 
-    let dir = format_profiles_dir(workspace.as_deref());
+    let dir = crate::format::format_profiles_dir(workspace.as_deref());
     let mut slugs: Vec<String> = fs::read_dir(&dir)
         .map(|entries| {
             entries

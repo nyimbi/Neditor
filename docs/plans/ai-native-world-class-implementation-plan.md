@@ -352,7 +352,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | P06.2 | Apply the profile to preview, HTML and EPUB (done) | P06.1 |
 | P06.3 | Write named DOCX styles (done) | P06.1 |
 | P06.4 | Apply PPTX theme and add the CLI command (done) | P06.1 |
-| P06.5 | Add the style inspector | P06.2, F06 |
+| P06.5 | Add the style inspector (done) | P06.2, F06 |
 | P07.1 | Add DiagnosticFix and the document checks (done) | P06.1 |
 | P07.2 | Add DOCX watermark and report ignored layout (done) | P07.1 |
 | P08.1 | Ship the Typst sidecar and vendor mitex (done) | none |

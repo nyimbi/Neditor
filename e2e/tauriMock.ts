@@ -267,6 +267,27 @@ export async function installTauriMock(page: Page): Promise<void> {
         setFile(path, request.text);
         return readMockFile(path);
       }
+      if (cmd === "format_profile_apply") {
+        const { slug, documentPath } = args as { slug: string; documentPath: string };
+        const path = normalizePath(documentPath);
+        const file = files.get(path);
+        if (!file) throw new Error(`Mock file not found: ${path}`);
+        const text = file.text;
+        let next: string;
+        if (text.startsWith("---\n") || text.startsWith("---\r\n")) {
+          const newline = text.startsWith("---\r\n") ? "\r\n" : "\n";
+          const end = text.indexOf(`${newline}---`, 3);
+          const front = text.slice(0, end);
+          next = front.includes("formatProfile:")
+            ? front.replace(/formatProfile:.*/, `formatProfile: ${slug}`) + text.slice(end)
+            : `${front}${newline}formatProfile: ${slug}${text.slice(end)}`;
+        } else {
+          next = `---\nformatProfile: ${slug}\n---\n${text}`;
+        }
+        setFile(path, next);
+        return null;
+      }
+      if (cmd === "format_profile_save") return "/workspace/.neditor/profiles/saved.json";
       if (cmd === "file_metadata") {
         const path = normalizePath(args.path as string);
         const file = files.get(path);
@@ -310,6 +331,23 @@ export async function installTauriMock(page: Page): Promise<void> {
           : "";
         return {
           ...EMPTY_COMPILE,
+          format: {
+            version: 1,
+            name: "default",
+            page: {
+              size: "A4",
+              orientation: "portrait",
+              marginsMm: [25.4, 25.4, 25.4, 25.4],
+              columns: 1,
+            },
+            styles: {
+              body: { sizePt: 11, lineHeight: 1.4 },
+              h1: { sizePt: 22 },
+              h2: { sizePt: 17 },
+            },
+            brand: {},
+            citations: {},
+          },
           html: mermaidHtml,
           bibliography,
           semantic: { ...EMPTY_COMPILE.semantic, citation_references },

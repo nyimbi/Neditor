@@ -1156,6 +1156,16 @@
       @create-release="versionCompareCreateRelease"
     />
 
+    <StyleInspector
+      v-if="styleInspectorOpen && formatProfile"
+      :profile="formatProfile"
+      :metadata="formatMetadata"
+      @close="styleInspectorOpen = false"
+      @save-as-profile="saveFormatProfile"
+      @apply-profile="applyFormatProfile"
+      @reset-override="resetFormatOverride"
+    />
+
     <CitationPicker
       v-if="citationPickerOpen"
       :entries="citationEntries"
@@ -1726,6 +1736,8 @@ import EditorPane from "./components/EditorPane.vue";
 import InlineAiHost from "./components/ai/InlineAiHost.vue";
 import CitationPicker from "./components/citations/CitationPicker.vue";
 import CompareView from "./components/share/CompareView.vue";
+import StyleInspector from "./components/StyleInspector.vue";
+import { registerFormatCommands } from "./lib/format/commands";
 import { useCompare } from "./composables/useCompare";
 import { citationCompletion, registerCitationCommands } from "./lib/citations/editor";
 import { ghostTextExtension } from "./components/ai/ghostExtension";
@@ -2563,6 +2575,7 @@ declare global {
       setAiInline(enabled: boolean): Promise<void>;
       setAiGhostText(enabled: boolean): Promise<void>;
       openCompare(): Promise<void>;
+      openStyleInspector(): Promise<void>;
       selectConfigurationSection(sectionId: string): Promise<void>;
       state(): {
         mode: string;
@@ -2689,10 +2702,60 @@ const {
   exportReport: versionCompareExportReport,
   createRelease: versionCompareCreateRelease,
 } = useCompare();
+const styleInspectorOpen = ref(false);
+const formatProfile = computed(() => active.value.compile?.format ?? null);
+const formatMetadata = computed(
+  () => (active.value.compile?.metadata ?? {}) as Record<string, unknown>,
+);
+async function saveFormatProfile(slug: string) {
+  const path = active.value?.path;
+  if (!path) {
+    store.statusMessage = "Save the document before saving a profile.";
+    return;
+  }
+  await invoke("format_profile_save", {
+    workspaceRoot: store.workspaceRoot || null,
+    slug,
+    documentPath: path,
+  });
+  store.statusMessage = `Saved format profile ${slug}.`;
+}
+async function applyFormatProfile(slug: string) {
+  const path = active.value?.path;
+  if (!path) {
+    store.statusMessage = "Save the document before applying a profile.";
+    return;
+  }
+  await invoke("format_profile_apply", { slug, documentPath: path });
+  const file = await invoke<{ text: string }>("read_file", {
+    path,
+    workspaceRoot: store.workspaceRoot || null,
+  });
+  store.updateText(active.value.id, file.text);
+  store.statusMessage = `Applied format profile ${slug}.`;
+}
+function resetFormatOverride(path: string[]) {
+  const text = active.value?.text ?? "";
+  const legacy: Record<string, string> = {
+    "page.size": "layout.pageSize",
+    "page.orientation": "layout.orientation",
+    "page.marginsMm": "layout.margins",
+    "brand.primary": "brand.color",
+  };
+  const key = legacy[`${path[0]}.${path[1]}`];
+  const next = key ? removeFrontMatterField(text, key) : removeFrontMatterField(text, "format");
+  store.updateText(active.value.id, next);
+}
+const disposeFormatCommand = registerFormatCommands(() => {
+  styleInspectorOpen.value = true;
+});
 const disposeCitationCommand = registerCitationCommands(() => {
   citationPickerOpen.value = true;
 });
-if (getCurrentScope()) onScopeDispose(disposeCitationCommand);
+if (getCurrentScope()) {
+  onScopeDispose(disposeCitationCommand);
+  onScopeDispose(disposeFormatCommand);
+}
 const aiPasteText = ref("");
 const aiClipboardBusy = ref(false);
 const aiInsertMode = ref<"insert" | "quote" | "replace" | "appendix" | "selection" | "section">("insert");
@@ -2953,6 +3016,8 @@ import { WORKFLOW_PRESETS, presetById, type WorkflowPreset } from "./lib/workflo
 import { academicTemplatesByCategory } from "./lib/academicTemplates.js";
 import { BUILTIN_STYLE_RULES, runStyleGuide, mergeStyleGuideRules, type StyleGuideFinding } from "./lib/styleGuide.js";
 import { equationEditorTemplates } from "./lib/equationTemplates";
+import { agentPlaybookFocusOptions, agentPlaybookTargetOptions, documentMapFilterOptions } from "./lib/appOptionLists";
+import type { DocumentMapFilter } from "./types";
 
 const presenterViewOpen = ref(false);
 const presenterCurrentIdx = ref(0);
@@ -3966,7 +4031,6 @@ interface CompilerOutputInventoryItem {
   detail: string;
 }
 
-type DocumentMapFilter = "all" | "structure" | "review" | "evidence" | "references" | "media" | "diagnostics";
 type DocumentMapKind = "heading" | "comment" | "citation" | "bibliography" | "glossary" | "index" | "include" | "figure" | "table" | "equation" | "diagnostic";
 
 interface DocumentMapItem {
@@ -4473,27 +4537,6 @@ const agentDocumentMemoryPreview = computed(() =>
     documentText: active.value.text,
   }),
 );
-const agentPlaybookFocusOptions = [
-  { value: "all", label: "All workflows" },
-  { value: "approval", label: "Approval and governance" },
-  { value: "proposal", label: "Proposals and funding" },
-  { value: "operations", label: "Operations and policy" },
-  { value: "strategy", label: "Strategy and research" },
-  { value: "technical", label: "Technical and LaTeX" },
-  { value: "publishing", label: "Publishing and release" },
-  { value: "revision", label: "Revision and polishing" },
-] as const;
-const agentPlaybookTargetOptions: Array<{ value: "all" | ExportTarget; label: string }> = [
-  { value: "all", label: "All output targets" },
-  { value: "pdf", label: "PDF" },
-  { value: "docx", label: "DOCX" },
-  { value: "html", label: "HTML" },
-  { value: "blog", label: "Blog" },
-  { value: "substack", label: "Substack" },
-  { value: "latex", label: "LaTeX" },
-  { value: "google-docs", label: "Google Docs" },
-  { value: "epub", label: "EPUB" },
-];
 const filteredAgenticWorkflowPlaybooks = computed(() => {
   const query = agentPlaybookQuery.value.trim().toLowerCase();
   return agenticWorkflowPlaybooks.filter((playbook) => {
@@ -5245,15 +5288,6 @@ const outlineHeadings = computed(() =>
     ];
   }),
 );
-const documentMapFilterOptions: { id: DocumentMapFilter; label: string; shortLabel: string }[] = [
-  { id: "all", label: "All map items", shortLabel: "All" },
-  { id: "structure", label: "Structure", shortLabel: "Heads" },
-  { id: "review", label: "Review", shortLabel: "Review" },
-  { id: "evidence", label: "Evidence", shortLabel: "Cites" },
-  { id: "references", label: "References and includes", shortLabel: "Refs" },
-  { id: "media", label: "Media, tables, equations", shortLabel: "Media" },
-  { id: "diagnostics", label: "Diagnostics", shortLabel: "Issues" },
-];
 const documentMapItems = computed<DocumentMapItem[]>(() => {
   const bibliographyKeys = new Set((active.value.compile?.bibliography || []).map((entry) => entry.key));
   const headingItems = outlineHeadings.value.map((heading): DocumentMapItem => ({
@@ -10613,6 +10647,7 @@ function installE2eAppHooks() {
     setAiInline: async (enabled: boolean) => { store.ai = { ...store.ai, inline: enabled }; await nextTick(); },
     setAiGhostText: async (enabled: boolean) => { store.ai = { ...store.ai, ghostText: enabled }; await nextTick(); },
     openCompare: async () => { await versionCompareShow(); await nextTick(); },
+    openStyleInspector: async () => { styleInspectorOpen.value = true; await nextTick(); },
     openAiPaste: async () => {
       openAiPaste();
       await nextTick();

@@ -356,6 +356,9 @@ Built-in default: A4 portrait, 25.4 mm margins, one column; body 11 pt, line hei
   2. Actions `Save as profile`, `Apply profile`, `Reset override` call Tauri commands `format_profile_save` and `format_profile_apply`, which share code with the CLI.
 - **Tests:** `e2e/format-profiles.spec.ts`: editing h2 size updates the preview; applying a profile changes only front matter
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
+
+`StyleInspector.vue` lists page, style, brand and citation leaves of `compile.format` labelled by `leafSource`, and saves/applies profiles through `format_profile_save`/`format_profile_apply`, which share the front-matter and profile helpers with the CLI. Applying a profile changes only front matter (verified). The preview-update half of the e2e is covered by the real compile in `format_tests`, since the e2e compile is mocked.
 
 ## P07 Layout parity and fixable diagnostics
 

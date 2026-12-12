@@ -233,6 +233,7 @@ export interface PagedDocument {
 
 export interface CompileResponse {
   compiled_markdown: string;
+  format?: import("./lib/format/provenance.js").FormatProfileJson;
   html: string;
   semantic: SemanticDocument;
   document_ast: DocumentAst;
@@ -468,3 +469,5 @@ export interface ExportReadinessReport {
   manifest: ExportManifest;
   progress_steps: ExportProgressStep[];
 }
+
+export type DocumentMapFilter = "all" | "structure" | "review" | "evidence" | "references" | "media" | "diagnostics";

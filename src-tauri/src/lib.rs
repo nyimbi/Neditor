@@ -272,6 +272,8 @@ pub fn run() {
             open_file,
             ai_generate,
             ai_complete,
+            format::format_profile_save,
+            format::format_profile_apply,
             assets::import_asset,
             index_open,
             index_status,
