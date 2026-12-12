@@ -13,6 +13,7 @@ mod backlinks;
 mod bibliography;
 mod block_refs;
 mod calculations;
+mod capture;
 mod citation_discovery;
 mod citations_csl;
 pub mod cli;
@@ -272,6 +273,7 @@ pub fn run() {
             open_file,
             ai_generate,
             ai_complete,
+            capture::capture_note,
             format::format_profile_save,
             format::format_profile_apply,
             assets::import_asset,

@@ -87,6 +87,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `get_git_status` | `src-tauri/src/git.rs` | `file_command_tests::git_history_diff_commit_tag_and_restore_workflow` |
 | `git_show_file` | `src-tauri/src/git.rs` | `file_command_tests::git_show_file_rejects_option_shaped_and_non_hex_revisions` |
 | `format::format_profile_save` | `src-tauri/src/format.rs` | `tests::format_tests::the_profile_commands_round_trip` |
+| `capture::capture_note` | `src-tauri/src/capture.rs` | `capture::tests::two_appends_are_both_present` |
 | `format::format_profile_apply` | `src-tauri/src/format.rs` | `tests::format_tests::the_profile_commands_round_trip` |
 | `git_history` | `src-tauri/src/git.rs` | `file_command_tests::git_history_diff_commit_tag_and_restore_workflow` |
 | `git_diff` | `src-tauri/src/git.rs` | `file_command_tests::git_history_diff_commit_tag_and_restore_workflow` |

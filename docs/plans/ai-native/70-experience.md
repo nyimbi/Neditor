@@ -510,6 +510,9 @@ The `links` and `link_files` tables live in the G01 schema (version 5). `find_ba
   5. Applying snapshots every file, writes targets first and the inbox last; any failure restores the snapshots and reports `Triage was not applied.` If the inbox gained lines since the proposal, only matched lines are removed.
 - **Tests:** `tests/knowledge-triage.test.ts`: outside target rejected; new inbox line survives; `#[cfg(test)]` in `src-tauri/src/capture.rs`: two appends both present
 - **Accept:** `pnpm run test:unit` and `cargo test --manifest-path src-tauri/Cargo.toml --locked` pass.
+- **Done:** 2026-12-11
+
+`capture_note` appends one RFC 3339 entry (continuation lines indented two spaces), `QuickCapture.vue` saves with `Mod-Enter`, and `note.capture`, `file.openToday` and `ai.triageInbox` are registry commands. `useTriage` asks the model for moves, builds the proposal with `buildTriage`, snapshots every file, writes targets first and the inbox last, and restores on failure with `Triage was not applied.`; `applyTriage` removes lines by recorded text so new inbox lines survive.
 
 ### X07.4 Save searches
 - **Milestone:** M8

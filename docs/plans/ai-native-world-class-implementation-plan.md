@@ -414,7 +414,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | X06.4 | Improve focus and comfort settings | F04 |
 | X07.1 | Resolve block ids and expand embeds (done) | F05, P07 |
 | X07.2 | Index links for backlinks and graph (done) | G01, X07.1 |
-| X07.3 | Capture notes and triage the inbox | I04, F03 |
+| X07.3 | Capture notes and triage the inbox (done) | I04, F03 |
 | X07.4 | Save searches | X03.3, G01 |
 | X07.5 | Draw the document map | F04, C05, X01.2 |
 | X08.1 | Number captions and complete references | F04, P07 |

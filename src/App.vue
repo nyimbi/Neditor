@@ -1143,18 +1143,10 @@
 
     <AgentWorkspace />
 
-    <Teleport v-if="selectionBarTarget" :to="selectionBarTarget">
-      <div class="selection-bar" role="toolbar" aria-label="Selection actions">
-        <button v-for="action in selectionActions()" :key="action.id" type="button" @click="runSelectionAction(action.id, { docId: active.id, workspaceOpen: Boolean(store.workspaceRoot) })">{{ action.label }}</button>
-      </div>
-    </Teleport>
+    <Teleport v-if="selectionBarTarget" :to="selectionBarTarget"><div class="selection-bar" role="toolbar" aria-label="Selection actions"><button v-for="action in selectionActions()" :key="action.id" type="button" @click="runSelectionAction(action.id, { docId: active.id, workspaceOpen: Boolean(store.workspaceRoot) })">{{ action.label }}</button></div></Teleport>
 
-    <MailMergeDialog
-      v-if="mailMergeOpen"
-      :template-path="active.path"
-      :workspace-root="store.workspaceRoot || null"
-      @close="mailMergeOpen = false"
-    />
+    <MailMergeDialog v-if="mailMergeOpen" :template-path="active.path" :workspace-root="store.workspaceRoot || null" @close="mailMergeOpen = false" />
+    <QuickCapture v-if="quickCaptureOpen" :workspace-root="store.workspaceRoot || null" :source="active.path ? active.path.split('/').pop() ?? 'app' : 'app'" @saved="store.statusMessage = 'Added to inbox.'" @close="quickCaptureOpen = false" />
 
     <CompareView
       v-if="versionCompareOpen"
@@ -1750,6 +1742,9 @@ import InlineAiHost from "./components/ai/InlineAiHost.vue";
 import CitationPicker from "./components/citations/CitationPicker.vue";
 import CompareView from "./components/share/CompareView.vue";
 import MailMergeDialog from "./components/merge/MailMergeDialog.vue";
+import QuickCapture from "./components/knowledge/QuickCapture.vue";
+import { registerKnowledgeCommands } from "./lib/knowledge/commands";
+import { useTriage } from "./composables/useTriage";
 import { registerMergeCommands } from "./lib/merge/commands";
 import StyleInspector from "./components/StyleInspector.vue";
 import { registerFormatCommands } from "./lib/format/commands";
@@ -2718,7 +2713,10 @@ const {
   createRelease: versionCompareCreateRelease,
 } = useCompare();
 const styleInspectorOpen = ref(false);
-const mailMergeOpen = ref(false);
+const mailMergeOpen = ref(false), quickCaptureOpen = ref(false);
+const { triageInbox } = useTriage();
+const disposeKnowledgeCommands = registerKnowledgeCommands({ openCapture: () => { quickCaptureOpen.value = true; }, openToday: () => void openTodayNote(), triageInbox: () => void triageInbox() });
+if (getCurrentScope()) onScopeDispose(disposeKnowledgeCommands);
 const disposeMergeCommand = registerMergeCommands(() => {
   mailMergeOpen.value = true;
 });
