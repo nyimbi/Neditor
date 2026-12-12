@@ -433,7 +433,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | I09.1 | Define the closed tool set | F04, C04, C05, G04.2 |
 | I09.2 | Plan, approve and loop within limits | I09.1, R01, R02, L03, L04, S05 |
 | I09.3 | Show agent progress and queue proposals | I09.2, C05 |
-| X10.1 | Write the plugin design | I09, Q01, S05 |
+| X10.1 | Write the plugin design (done) | I09, Q01, S05 |
 
 <!-- plan-order:end -->
 

@@ -649,6 +649,9 @@ Generated sections already come from `inject_generated_sections` (contents, figu
   6. Run the `humanizer` pass.
 - **Tests:** `node scripts/check-plan.mjs` and the docs-qa gate report no error for the file
 - **Accept:** the document exists, every permission has a threat table row, and no code is added.
+- **Done:** 2026-12-11
+
+`docs/plugin-design.md` covers the manifest, all five permissions with install prompts, iframe and wasm execution, proposal-only edits, untrusted workspaces, MCP, and a threat table. The humanizer pass is applied, and the text hygiene check reports 0 invisible marks and 0 metadata findings.
 
 ## M8 demo
 
