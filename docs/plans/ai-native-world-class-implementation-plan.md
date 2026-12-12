@@ -398,7 +398,7 @@ The table below is generated from each task's `Depends` field by `node scripts/c
 | X02.3 | Build the guided create dialog | X02.2, I05 |
 | X02.4 | Show a selection bar (done) | I05, I07, C05, S01 |
 | X02.5 | Drive palette and slash menu from the registry (done) | F06 |
-| X03.1 | Compute matches | F04 |
+| X03.1 | Compute matches (done) | F04 |
 | X03.2 | Run regular expressions in a worker | X03.1 |
 | X03.3 | Build the find panel | X03.2, X01.2 |
 | X04.1 | Make table round trips lossless | F04, X01.2 |

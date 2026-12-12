@@ -210,6 +210,7 @@ The bar's actions run registered commands and unavailable ones are omitted. The 
   4. Drop matches that overlap any excluded range. Advance by one code point after a zero-length match.
 - **Tests:** `tests/search-find.test.ts`: capture groups expand; whole word with accented text; excluded range skipped; zero-length pattern terminates; invalid regex returns error
 - **Accept:** `pnpm run test:unit` passes.
+- **Done:** 2026-12-11
 
 ### X03.2 Run regular expressions in a worker
 - **Milestone:** M8
