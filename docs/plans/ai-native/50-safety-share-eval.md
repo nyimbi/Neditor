@@ -198,6 +198,7 @@ A packet is a zip built from an include list: only files named by the options en
   3. `buildSummaryPrompt(facts)` sends only the facts, in nonce data tags. `filterSummary(output, sectionTitles): string` keeps only bullets that start with a known section reference.
 - **Tests:** `tests/share-change-summary.test.ts`: deterministic output; invented bullet dropped; redacted text removed from `before` and `after`
 - **Accept:** `pnpm run test:unit` passes
+- **Done:** 2026-12-11
 
 ### S03.2 Put the summary in the packet
 - **Milestone:** M6
