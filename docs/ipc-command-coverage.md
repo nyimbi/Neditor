@@ -150,6 +150,7 @@ rows below so new native commands cannot quietly bypass the coverage ledger.
 | `reject_suggestion` | `src-tauri/src/track_changes.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `resolve_block_reference` | `src-tauri/src/block_refs.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `run_mail_merge` | `src-tauri/src/mail_merge.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
+| `share::share_build_packet` | `src-tauri/src/share.rs` | `share::tests::two_builds_give_identical_bytes` |
 | `preview_mail_merge` | `src-tauri/src/mail_merge.rs` | `mail_merge::tests::the_preview_lists_unresolved_and_duplicates` |
 | `search_workspace` | `src-tauri/src/search.rs` | `ipc_command_tests::spec_25_4_ipc_commands_are_registered_and_documented` |
 | `copy_export_as_html` | `src-tauri/src/clipboard_export.rs` | `clipboard_export::tests::html_pipeline_produces_non_empty_output`; `clipboard_export::tests::html_to_plain_text_strips_tags` |

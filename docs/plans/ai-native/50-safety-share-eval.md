@@ -151,6 +151,7 @@ A packet is a zip built from an include list: only files named by the options en
   6. Zip entries sorted by name with `zip::DateTime::default()`. `dryRun` computes everything and writes nothing. When `expected` is set and the artifact names differ, fail with `share.changed`.
 - **Tests:** `#[cfg(test)]` in `share.rs`: two builds give identical bytes; asset outside the workspace excluded; each secret pattern blocks; no absolute path in any entry
 - **Accept:** `cargo test --manifest-path src-tauri/Cargo.toml --locked share` passes
+- **Done:** 2026-12-11
 
 ### S02.2 Render the read-only review page
 - **Milestone:** M6

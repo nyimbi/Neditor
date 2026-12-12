@@ -1,0 +1,41 @@
+{
+  "request": {
+    "text": "# Board memo\n\nBody.",
+    "filePath": "/workspace/board.md",
+    "workspaceRoot": "/workspace",
+    "outputDir": "/workspace/out",
+    "packetId": "packet-demo",
+    "createdAt": "2026-01-02T03:04:05Z",
+    "dryRun": true,
+    "expected": null,
+    "options": {
+      "source": true,
+      "export": "html",
+      "comments": "open",
+      "changeSummary": true,
+      "provenance": false
+    }
+  },
+  "manifest": {
+    "version": 1,
+    "packetId": "packet-demo",
+    "createdAt": "2026-01-02T03:04:05Z",
+    "document": {
+      "title": "Board memo",
+      "relativePath": "board.md",
+      "sha256": "0123456789abcdef",
+      "release": null
+    },
+    "artifacts": [
+      { "name": "export.html", "sha256": "fedcba9876543210", "bytes": 42 }
+    ],
+    "options": {
+      "source": true,
+      "export": "html",
+      "comments": "open",
+      "changeSummary": true,
+      "provenance": false
+    },
+    "redactions": 0
+  }
+}

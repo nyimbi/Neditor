@@ -77,6 +77,7 @@ mod review_store;
 mod rfp_import;
 mod rich_blocks;
 mod search;
+mod share;
 mod snapshot;
 mod snapshot_metadata;
 mod snapshot_storage;
@@ -387,6 +388,7 @@ pub fn run() {
             lookup_doi,
             import_document,
             run_mail_merge,
+            share::share_build_packet,
             preview_mail_merge,
             fire_webhook,
             record_audit_event,
