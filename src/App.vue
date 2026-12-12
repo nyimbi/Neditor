@@ -1143,6 +1143,12 @@
 
     <AgentWorkspace />
 
+    <Teleport v-if="selectionBarTarget" :to="selectionBarTarget">
+      <div class="selection-bar" role="toolbar" aria-label="Selection actions">
+        <button v-for="action in selectionActions()" :key="action.id" type="button" @click="runSelectionAction(action.id, { docId: active.id, workspaceOpen: Boolean(store.workspaceRoot) })">{{ action.label }}</button>
+      </div>
+    </Teleport>
+
     <MailMergeDialog
       v-if="mailMergeOpen"
       :template-path="active.path"
@@ -1749,9 +1755,10 @@ import StyleInspector from "./components/StyleInspector.vue";
 import { registerFormatCommands } from "./lib/format/commands";
 import { useCompare } from "./composables/useCompare";
 import { useScrollSync } from "./composables/useScrollSync";
+import { promptTextFor, registerSelectionCommands, runSelectionAction, selectionActions, selectionBarExtension, selectionBarSuppressed, selectionBarTarget } from "./lib/editor/selectionBar";
 import { citationCompletion, registerCitationCommands } from "./lib/citations/editor";
 import { ghostTextExtension } from "./components/ai/ghostExtension";
-import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
+import { barTargetElement, inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
 import { continueMarkdownList, indentMarkdownList } from "./lib/editor/markdownKeymap";
 import { dialectFromMetadata, markdownForDialect, reconfigureDialect } from "./lib/editor/dialectCompartment";
 import { reviewExtension } from "./components/ai/reviewExtension"; // eslint-disable-line
@@ -3029,7 +3036,7 @@ import { WORKFLOW_PRESETS, presetById, type WorkflowPreset } from "./lib/workflo
 import { academicTemplatesByCategory } from "./lib/academicTemplates.js";
 import { BUILTIN_STYLE_RULES, runStyleGuide, mergeStyleGuideRules, type StyleGuideFinding } from "./lib/styleGuide.js";
 import { equationEditorTemplates } from "./lib/equationTemplates";
-import { speechTextChunks } from "./lib/textFormat";
+import { formatCitationSourceBytes, markdownTableCell, smokeSnippetAround, speechTextChunks } from "./lib/textFormat";
 import { figureCropPositionGrid, figureCropPositionPoints, figureCropPositions, type FigureCropPosition } from "./lib/figureCropPositions";
 import { agentPlaybookFocusOptions, agentPlaybookTargetOptions, documentMapFilterOptions } from "./lib/appOptionLists";
 import type { DocumentMapFilter } from "./types";
@@ -4715,6 +4722,12 @@ const previewHtmlWithDiagnostics = computed(() =>
 );
 
 watch(previewHtmlWithDiagnostics, renderKatex);
+watch(barTargetElement, (element) => (selectionBarSuppressed.value = Boolean(element)));
+const disposeSelectionCommands = registerSelectionCommands({
+  promptText: () => promptTextFor(active.value?.compile?.semantic.title ?? active.value?.title ?? "", "", editorView ? editorView.state.sliceDoc(editorView.state.selection.main.from, editorView.state.selection.main.to) : ""),
+  comment: insertReviewComment,
+});
+if (getCurrentScope()) onScopeDispose(disposeSelectionCommands);
 useScrollSync({
   editorView: () => editorView,
   previewScroll: () => previewPane.value,
@@ -8673,12 +8686,6 @@ async function revealCitationSource(source: CitationSourceLibraryItem) {
   }
 }
 
-function formatCitationSourceBytes(bytes: number) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 async function saveDeepResearchSources(results: DeepResearchSource[], loopIndex: number) {
   if (!deepResearchSaveSources.value || !active.value.path) return 0;
@@ -14043,12 +14050,6 @@ async function collectNativeFrontMatterManagerEvidence(record: (name: string, pa
   }
 }
 
-function smokeSnippetAround(text: string, needle: string) {
-  const index = text.indexOf(needle);
-  if (index < 0) return text.slice(0, 800);
-  const start = Math.max(0, index - 240);
-  return text.slice(start, start + 800);
-}
 
 watch(diagnosticSignature, () => {
   if (editorView) forceLinting(editorView);
@@ -14078,6 +14079,7 @@ watch(
 function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
   return [
     ghostTextExtension,
+    selectionBarExtension,
     citationCompletion(() => citationEntries.value),
     ...editorSession.settingExtensions(),
     lintGutter(),
@@ -16675,9 +16677,6 @@ function insertClaimCitationTodo(claim: AgenticDocumentClaim) {
   store.statusMessage = `Inserted citation TODO for claim on line ${claim.sourceLine}`;
 }
 
-function markdownTableCell(value: string) {
-  return value.replace(/\|/g, "\\|").replace(/\r?\n/g, " ").trim();
-}
 
 async function copyCitationTodoAudit() {
   flushEditorTextToStore();

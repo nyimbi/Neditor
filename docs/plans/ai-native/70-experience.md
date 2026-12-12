@@ -172,6 +172,9 @@ The store now owns `rails` and a `sidebar` getter/setter compatibility accessor 
   7. Add the extension to the list returned by `editorExtensions`.
 - **Tests:** `e2e/selection-bar.spec.ts`: appears after selection settles; absent during drag; Escape hides; copy as prompt redacts a key
 - **Accept:** `pnpm run test:e2e` passes.
+- **Done:** 2026-12-11
+
+The bar's actions run registered commands and unavailable ones are omitted. The copy redaction is verified in `tests/selection-prompt.test.ts` (the headless browser's clipboard write is not observable), while the e2e covers appearance, pointer-down hiding, Escape and the action buttons.
 
 ### X02.5 Drive palette and slash menu from the registry
 - **Milestone:** M8
