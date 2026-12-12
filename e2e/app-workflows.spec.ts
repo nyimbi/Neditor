@@ -754,6 +754,8 @@ test("syncs editor and preview scrolling and jumps preview headings to source", 
   await page.waitForTimeout(120);
 
   await previewPane.evaluate((element) => {
+    // The pane that last received a wheel event drives the other.
+    element.dispatchEvent(new WheelEvent("wheel", { deltaY: 10, bubbles: true }));
     element.scrollTop = 0;
     element.dispatchEvent(new Event("scroll", { bubbles: true }));
   });

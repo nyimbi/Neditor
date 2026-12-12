@@ -1739,6 +1739,7 @@ import CompareView from "./components/share/CompareView.vue";
 import StyleInspector from "./components/StyleInspector.vue";
 import { registerFormatCommands } from "./lib/format/commands";
 import { useCompare } from "./composables/useCompare";
+import { useScrollSync } from "./composables/useScrollSync";
 import { citationCompletion, registerCitationCommands } from "./lib/citations/editor";
 import { ghostTextExtension } from "./components/ai/ghostExtension";
 import { inlineAiBarExtension, setBarOpen } from "./components/ai/barExtension";
@@ -2656,10 +2657,7 @@ const previewTextCommit = createDebouncedTextCommit((docId, text) => store.updat
 let autosaveHandle = 0;
 let autoSnapshotHandle = 0;
 let scrollPersistHandle = 0;
-let scrollSyncReleaseHandle = 0;
-let lastControlledPreviewScrollTop = 0;
 let lastAutoSnapshotSignature = "";
-let syncingScroll = false;
 let restoringScroll = false;
 let modalReturnFocus: HTMLElement | null = null;
 const aiPasteOpen = ref(false);
@@ -3016,6 +3014,7 @@ import { WORKFLOW_PRESETS, presetById, type WorkflowPreset } from "./lib/workflo
 import { academicTemplatesByCategory } from "./lib/academicTemplates.js";
 import { BUILTIN_STYLE_RULES, runStyleGuide, mergeStyleGuideRules, type StyleGuideFinding } from "./lib/styleGuide.js";
 import { equationEditorTemplates } from "./lib/equationTemplates";
+import { figureCropPositionGrid, figureCropPositionPoints, figureCropPositions, type FigureCropPosition } from "./lib/figureCropPositions";
 import { agentPlaybookFocusOptions, agentPlaybookTargetOptions, documentMapFilterOptions } from "./lib/appOptionLists";
 import type { DocumentMapFilter } from "./types";
 
@@ -3926,7 +3925,6 @@ const buttonHelp = ref({ visible: false, text: "", x: 0, y: 0, placement: "botto
 const buttonHelpTooltipId = "button-help-tooltip";
 let buttonHelpDescribedButton: HTMLButtonElement | null = null;
 
-type FigureCropPosition = "center" | "top" | "bottom" | "left" | "right" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 type ClipboardItemLike = {
   types: string[];
@@ -4305,29 +4303,6 @@ const toolbarIconPathMap: Record<ToolbarIconName, string[]> = {
 
 const tableSnippet = `| Item | Value |\n| --- | ---: |\n| Revenue | 125000 |\n`;
 const codeFenceSnippet = "```markdown\n\n```\n";
-const figureCropPositions: FigureCropPosition[] = ["center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"];
-const figureCropPositionGrid: Record<FigureCropPosition, { x: -1 | 0 | 1; y: -1 | 0 | 1 }> = {
-  center: { x: 0, y: 0 },
-  top: { x: 0, y: -1 },
-  bottom: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-  right: { x: 1, y: 0 },
-  "top-left": { x: -1, y: -1 },
-  "top-right": { x: 1, y: -1 },
-  "bottom-left": { x: -1, y: 1 },
-  "bottom-right": { x: 1, y: 1 },
-};
-const figureCropPositionPoints: Record<FigureCropPosition, { x: number; y: number }> = {
-  center: { x: 50, y: 50 },
-  top: { x: 50, y: 12 },
-  bottom: { x: 50, y: 88 },
-  left: { x: 12, y: 50 },
-  right: { x: 88, y: 50 },
-  "top-left": { x: 12, y: 12 },
-  "top-right": { x: 88, y: 12 },
-  "bottom-left": { x: 12, y: 88 },
-  "bottom-right": { x: 88, y: 88 },
-};
 const calcSnippet = "```calc\nrevenue = 125000\ncost = 74000\nprofit = revenue - cost\n```\n";
 const equationSnippet = "$$\nE = mc^2\n$$ {#eq:energy}\n";
 const tocSnippet = "[TOC]\n";
@@ -4724,6 +4699,13 @@ const previewHtmlWithDiagnostics = computed(() =>
 );
 
 watch(previewHtmlWithDiagnostics, renderKatex);
+useScrollSync({
+  editorView: () => editorView,
+  previewScroll: () => previewPane.value,
+  previewContent: () => previewPane.value?.querySelector<HTMLElement>(".preview-document") ?? null,
+  enabled: computed(() => store.syncScrolling),
+  previewRevision: previewHtmlWithDiagnostics,
+});
 watch(
   () => dialectFromMetadata(active.value.compile?.metadata),
   (dialect) => reconfigureDialect(editorView, dialect),
@@ -14129,7 +14111,8 @@ function editorExtensions(label = "Markdown editor", syncPreviewScroll = true) {
       },
       scroll: () => {
         if (syncPreviewScroll) {
-          syncPreviewScrollFromEditor();
+          recordActiveScrollPosition();
+          scheduleScrollPositionPersist();
         } else {
           preservePreviewScrollFromSecondaryEditor();
         }
@@ -14742,52 +14725,16 @@ function syncPeerEditorViews(source: EditorView, transactions: readonly Transact
   refreshTableCursorCellPreview(source);
 }
 
-function syncPreviewScrollFromEditor() {
-  if (!editorView || !previewPane.value || syncingScroll) return;
-  syncingScroll = true;
-  syncScrollPosition(editorView.scrollDOM, previewPane.value);
-  lastControlledPreviewScrollTop = previewPane.value.scrollTop;
-  recordActiveScrollPosition();
-  scheduleScrollPositionPersist();
-  releaseScrollSyncLockAfterSettling();
-}
-
-function syncEditorScrollFromPreview() {
-  if (!editorView || !previewPane.value || syncingScroll) return;
-  syncingScroll = true;
-  lastControlledPreviewScrollTop = previewPane.value.scrollTop;
-  syncScrollPosition(previewPane.value, editorView.scrollDOM);
-  recordActiveScrollPosition();
-  scheduleScrollPositionPersist();
-  releaseScrollSyncLockAfterSettling();
-}
-
 function preservePreviewScrollFromSecondaryEditor() {
   const pane = previewPane.value;
-  if (!pane || syncingScroll) return;
-  const targetScrollTop = lastControlledPreviewScrollTop || pane.scrollTop;
+  if (!pane) return;
+  const targetScrollTop = pane.scrollTop;
   window.requestAnimationFrame(() => {
-    if (!previewPane.value || syncingScroll) return;
-    previewPane.value.scrollTop = targetScrollTop;
+    if (previewPane.value) previewPane.value.scrollTop = targetScrollTop;
   });
   window.setTimeout(() => {
-    if (!previewPane.value || syncingScroll) return;
-    previewPane.value.scrollTop = targetScrollTop;
+    if (previewPane.value) previewPane.value.scrollTop = targetScrollTop;
   }, 120);
-}
-
-function releaseScrollSyncLockAfterSettling() {
-  window.clearTimeout(scrollSyncReleaseHandle);
-  window.requestAnimationFrame(() => {
-    window.clearTimeout(scrollSyncReleaseHandle);
-    scrollSyncReleaseHandle = window.setTimeout(() => {
-      syncingScroll = false;
-    }, 80);
-  });
-}
-
-function syncScrollPosition(source: HTMLElement, target: HTMLElement) {
-  applyScrollRatio(target, readScrollRatio(source));
 }
 
 function readScrollRatio(element: HTMLElement) {
@@ -14824,6 +14771,7 @@ function recordActiveScrollPosition(persist = false) {
     persist,
   );
 }
+
 
 function scheduleScrollPositionPersist() {
   if (restoringScroll) return;
@@ -20953,7 +20901,6 @@ provide('previewPaneCtx', {
   previewDocumentStyle,
   handlePreviewClick,
   handlePreviewKeydown,
-  syncEditorScrollFromPreview,
   navigateToBlockRef,
   copyPreviewErrorForSupport,
   exportPreviewSummary,

@@ -329,6 +329,20 @@ export async function installTauriMock(page: Page): Promise<void> {
               .replace(/</g, "&lt;")
               .replace(/>/g, "&gt;")}</pre></section>`
           : "";
+        // A deterministic source-line preview for the scroll-sync tests.
+        const lineHtml = text.includes("scroll-map-fixture")
+          ? text
+              .split("\n")
+              .map((line, index) =>
+                line.trim()
+                  ? `<p data-source-line="${index + 1}" data-source-file="0">${line
+                      .replace(/&/g, "&amp;")
+                      .replace(/</g, "&lt;")
+                      .replace(/>/g, "&gt;")}</p>`
+                  : "",
+              )
+              .join("")
+          : "";
         return {
           ...EMPTY_COMPILE,
           format: {
@@ -348,7 +362,7 @@ export async function installTauriMock(page: Page): Promise<void> {
             brand: {},
             citations: {},
           },
-          html: mermaidHtml,
+          html: mermaidHtml + lineHtml,
           bibliography,
           semantic: { ...EMPTY_COMPILE.semantic, citation_references },
         };

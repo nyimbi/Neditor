@@ -255,6 +255,9 @@ Goldens are regenerated with `UPDATE_GOLDEN=1 cargo test --manifest-path src-tau
   6. Delete `syncScrollPosition`'s ratio logic except as the path used when the map has only its two end points.
 - **Tests:** `e2e/scroll-sync.spec.ts`: with a tall image and a long table, at 10 editor positions the matching heading is within a third of a viewport in the preview; preview-driven scrolling moves the editor; toggle off leaves panes independent
 - **Accept:** `pnpm run test:e2e` passes
+- **Done:** 2026-12-11
+
+`useScrollSync` builds the map from `[data-source-line][data-source-file="0"]` positions relative to the scroll content, rebuilds on preview updates and a `ResizeObserver`, marks the driver from wheel/pointerdown/touchstart/keydown, coalesces with one animation frame and pins at the ends. The status bar has the `Sync scrolling` toggle (default on). The plan's editor-line expression was wrong (`documentTop` is in screen coordinates); the corrected form is `rect.top - documentTop`. The old ratio sync was removed; the persisted scroll ratios still restore per document.
 
 ## P06 Styles and format profiles
 

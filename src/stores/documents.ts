@@ -376,6 +376,7 @@ const useDocumentsStoreBase = defineStore("documents", {
     presentationTransition: "fade" as string,
     pilotActivityPanel: "outline" as string,
     rails: allDefaultRails(),
+    syncScrolling: true,
     lastSidebarPanel: "files" as SidebarPanel,
     sidebarLayout: "tabs" as SidebarLayout,
     activeSidebarTab: null as string | null,

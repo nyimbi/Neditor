@@ -29,6 +29,14 @@
       {{ activeNudge }}
       <button type="button" @click="$emit('dismiss-nudge')" aria-label="Dismiss tip">✕</button>
     </span>
+    <button
+      type="button"
+      class="status-toggle"
+      :aria-pressed="store.syncScrolling"
+      @click="store.syncScrolling = !store.syncScrolling"
+    >
+      Sync scrolling
+    </button>
     <span v-if="store.uiMode !== 'writer'" class="keymap-status" :aria-label="`Editor keybinding mode: ${editorKeymapStatus}`">{{ editorKeymapStatus }}</span>
     <span
       v-if="previewTimingStatus && store.uiMode !== 'writer'"
